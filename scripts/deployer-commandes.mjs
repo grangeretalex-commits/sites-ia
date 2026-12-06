@@ -44,6 +44,7 @@ console.log(`Sites acceptés par le formulaire de contact : ${Object.keys(destin
 const vars = { DESTINATAIRES: JSON.stringify(destinataires) };
 if (process.env.MARQUE) vars.MARQUE = process.env.MARQUE;
 if (process.env.EXPEDITEUR) vars.EXPEDITEUR = process.env.EXPEDITEUR;
+if (process.env.ALERTE_EMAIL) vars.ALERTE_EMAIL = process.env.ALERTE_EMAIL;
 const config =
   fs.readFileSync(path.join(dossier, "wrangler.toml"), "utf8").replace("A_RENSEIGNER", base.uuid) +
   "\n[vars]\n" +

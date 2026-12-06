@@ -6,7 +6,8 @@
 //   GET  /admin/commande/<id>.json questionnaire au format de scripts/generer.mjs
 //   POST /admin/commande/<id>/statut  change le statut (nouvelle, en_cours, livree, annulee)
 //   POST /contact                  formulaire de contact des sites clients : message gardé en base,
-//                                  puis transmis par e-mail au client si RESEND_API_KEY est défini
+//                                  puis transmis par e-mail (au client, ou à ALERTE_EMAIL si défini)
+// Avec RESEND_API_KEY et ALERTE_EMAIL, chaque nouvelle commande est aussi signalée par e-mail.
 //   GET  /admin/messages           messages de contact reçus
 //
 // Le nom commercial n'est pas encore choisi : il se règle avec la variable MARQUE.
@@ -129,6 +130,13 @@ async function enregistrer(requete, env, marque) {
     .bind(formule, entreprise.nom, entreprise.email, entreprise.telephone, JSON.stringify(questionnaire))
     .run();
 
+  await envoyerEmail(env, {
+    a: env.ALERTE_EMAIL,
+    repondreA: entreprise.email,
+    sujet: `Nouvelle commande n°${res.meta.last_row_id} : ${entreprise.nom} (${FORMULES[formule]})`,
+    texte: `${entreprise.nom} · ${entreprise.metier} · ${entreprise.ville}\nTéléphone : ${entreprise.telephone}\nE-mail : ${entreprise.email}\n\nVoir la commande : ${new URL(requete.url).origin}/admin`,
+  }).catch((e) => console.error(e)); // une alerte qui échoue ne bloque pas la commande
+
   return html(
     page(marque, "Commande bien reçue",
       `<p>Merci ${echapper(entreprise.nom)} ! Votre demande n°${res.meta.last_row_id} (formule ${echapper(FORMULES[formule])}) est enregistrée.</p>
@@ -161,23 +169,36 @@ async function contact(requete, env) {
     .bind(site, nom, telephone, email || null, message)
     .run();
 
-  if (env.RESEND_API_KEY && env.EXPEDITEUR) {
-    const r = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from: env.EXPEDITEUR,
-        to: [destinataires[site]],
-        ...(email && { reply_to: email }),
-        subject: `Nouvelle demande de ${nom} via votre site`,
-        text: `Nom : ${nom}\nTéléphone : ${telephone}\nE-mail : ${email || "non renseigné"}\n\n${message}`,
-      }),
-    });
-    if (!r.ok) console.error("Envoi impossible", r.status, await r.text());
-    await env.DB.prepare("UPDATE messages SET envoi = ? WHERE id = ?").bind(r.ok ? "envoye" : "echec", meta.last_row_id).run();
+  // Sans domaine vérifié chez Resend, ALERTE_EMAIL reçoit tout (copie pour le gérant).
+  const ok = await envoyerEmail(env, {
+    a: env.ALERTE_EMAIL || destinataires[site],
+    repondreA: email,
+    sujet: env.ALERTE_EMAIL ? `[${site}] Nouvelle demande de ${nom}` : `Nouvelle demande de ${nom} via votre site`,
+    texte: `${env.ALERTE_EMAIL ? `Site : ${site} (client : ${destinataires[site]})\n` : ""}Nom : ${nom}\nTéléphone : ${telephone}\nE-mail : ${email || "non renseigné"}\n\n${message}`,
+  });
+  if (ok !== null) {
+    await env.DB.prepare("UPDATE messages SET envoi = ? WHERE id = ?").bind(ok ? "envoye" : "echec", meta.last_row_id).run();
   }
   // Le message est conservé même si l'e-mail échoue : le visiteur n'a pas à recommencer.
   return redirection(ajouterParam(retour, "envoye", "1"));
+}
+
+// Envoi via Resend. Renvoie null si l'envoi d'e-mails n'est pas configuré, sinon true/false.
+async function envoyerEmail(env, { a, repondreA, sujet, texte }) {
+  if (!env.RESEND_API_KEY || !a) return null;
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: env.EXPEDITEUR || "Sites <onboarding@resend.dev>",
+      to: [a],
+      ...(repondreA && { reply_to: repondreA }),
+      subject: sujet,
+      text: texte,
+    }),
+  });
+  if (!r.ok) console.error("Envoi impossible", r.status, await r.text());
+  return r.ok;
 }
 
 function ajouterParam(adresse, cle, valeur) {
