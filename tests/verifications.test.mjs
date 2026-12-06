@@ -250,3 +250,13 @@ test("boutique : formule, droits et famille du métier", async () => {
   const demo = JSON.parse(fs.readFileSync(path.resolve("clients/demo-boutique-vetements.site.json"), "utf8"));
   assert.equal(Site.parse(demo).formule, "boutique");
 });
+
+test("boutique : pièces uniques par défaut pour la seconde main", async () => {
+  const { modeBoutique } = await import("../workers/commandes/src/boutique.js");
+  const env = (valeur) => ({ DB: { prepare: () => ({ bind: () => ({ first: async () => valeur }) }) } });
+  assert.deepEqual(await modeBoutique(env("unique"), "x"), { mode: "unique", choisi: true });
+  assert.deepEqual(await modeBoutique(env("stock"), "x"), { mode: "stock", choisi: true });
+  assert.equal((await modeBoutique(env(null), "inconnu")).mode, "stock");
+  const demo = JSON.parse(fs.readFileSync(path.resolve("clients/demo-friperie.site.json"), "utf8"));
+  assert.equal(Site.parse(demo).formule, "boutique");
+});

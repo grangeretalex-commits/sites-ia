@@ -19,6 +19,7 @@ const contact = e.email ? `par e-mail à ${e.email} ou par téléphone au ${e.te
 
   <h2>3. Articles et prix</h2>
   <p>Les articles sont décrits avec le plus grand soin ; les photos ne sont pas contractuelles pour les nuances de couleur. Les prix sont indiqués en euros, toutes taxes comprises, hors frais de livraison. Les frais de livraison sont indiqués avant le paiement. Le prix applicable est celui affiché au moment de la commande.</p>
+  <p id="cgv-occasion" hidden>Articles d'occasion : chaque article est une pièce unique, vendue en un seul exemplaire. Son état (par exemple « Très bon état ») et ses éventuels défauts sont indiqués sur sa fiche ; les traces d'usage normales qui correspondent à l'état annoncé ne constituent pas un défaut. Pendant le paiement, l'article vous est réservé pendant 30 minutes au plus.</p>
 
   <h2>4. Commande et paiement</h2>
   <p>La commande est ferme après le paiement, réalisé par carte bancaire sur la plateforme sécurisée Stripe : vos coordonnées bancaires ne sont jamais transmises au vendeur. Une page de confirmation récapitule la commande et permet d'en suivre l'avancement. Les articles sont proposés dans la limite des stocks disponibles ; si un article venait à manquer après le paiement, vous seriez remboursé sans délai.</p>
@@ -28,12 +29,12 @@ const contact = e.email ? `par e-mail à ${e.email} ou par téléphone au ${e.te
 
   <h2>6. Droit de rétractation</h2>
   <p>Vous disposez d'un délai de <strong id="cgv-jours">14</strong> jours à compter de la réception de votre commande pour exercer votre droit de rétractation, sans avoir à motiver votre décision (articles L221-18 et suivants du Code de la consommation). Faites votre demande depuis la page <a href="/retours/">Retours</a> ou {contact}, en indiquant votre nom, votre numéro de commande et les articles concernés ; vous pouvez aussi utiliser le formulaire ci-dessous.</p>
-  <p>Renvoyez les articles dans les 14 jours suivant votre demande, neufs et non portés, avec leur étiquette. Les frais de renvoi sont à votre charge. Le vendeur vous rembourse la totalité des sommes versées, y compris les frais de livraison initiaux (sur la base du mode de livraison standard), au plus tard 14 jours après avoir été informé de votre décision ; il peut différer le remboursement jusqu'à la réception des articles. Le remboursement est fait avec le même moyen de paiement.</p>
+  <p>Renvoyez les articles dans les 14 jours suivant votre demande, <span id="cgv-etat-retour">neufs et non portés, avec leur étiquette</span>. Les frais de renvoi sont à votre charge. Le vendeur vous rembourse la totalité des sommes versées, y compris les frais de livraison initiaux (sur la base du mode de livraison standard), au plus tard 14 jours après avoir été informé de votre décision ; il peut différer le remboursement jusqu'à la réception des articles. Le remboursement est fait avec le même moyen de paiement.</p>
   <p>Ne peuvent pas être retournés, pour des raisons d'hygiène, les articles descellés après la livraison qui ne peuvent être renvoyés pour cette raison (sous-vêtements, maillots de bain portés, bijoux d'oreilles…).</p>
   <p><strong>Formulaire de rétractation</strong> (à envoyer {contact}) : « Je vous notifie par la présente ma rétractation du contrat portant sur la vente des articles ci-dessous : [articles] — Commandé le [date] / reçu le [date] — Numéro de commande : [n°] — Nom : [nom] — Adresse : [adresse] — Date et signature (si envoi papier). »</p>
 
   <h2>7. Garanties</h2>
-  <p>Les articles bénéficient de la garantie légale de conformité (articles L217-3 et suivants du Code de la consommation) pendant deux ans à compter de la délivrance, et de la garantie des vices cachés (articles 1641 et suivants du Code civil). En cas de défaut, contactez le vendeur {contact} : il vous propose la réparation ou le remplacement de l'article, ou à défaut son remboursement.</p>
+  <p>Les articles bénéficient de la garantie légale de conformité (articles L217-3 et suivants du Code de la consommation) pendant deux ans à compter de la délivrance<span id="cgv-garantie-occasion" hidden> (pour les articles d'occasion, les défauts qui apparaissent dans les 12 mois suivant la délivrance sont présumés exister au moment de la délivrance)</span>, et de la garantie des vices cachés (articles 1641 et suivants du Code civil). En cas de défaut, contactez le vendeur {contact} : il vous propose la réparation ou le remplacement de l'article, ou à défaut son remboursement.</p>
 
   <h2>8. Données personnelles</h2>
   <p>Vos coordonnées servent uniquement au traitement de votre commande et ne sont ni vendues ni utilisées à des fins publicitaires sans votre accord. Vous pouvez y accéder, les faire rectifier ou supprimer {contact}. Vous pouvez aussi adresser une réclamation à la CNIL (cnil.fr).</p>
@@ -45,6 +46,11 @@ const contact = e.email ? `par e-mail à ${e.email} ou par téléphone au ${e.te
   // Délai de retour et modes de livraison réglés par le commerçant.
   fetch(`${apiSite}/boutique`).then((r) => r.json()).then((d) => {
     const l = d.livraison || {};
+    if (d.mode === "unique") {
+      document.getElementById("cgv-occasion").hidden = false;
+      document.getElementById("cgv-garantie-occasion").hidden = false;
+      document.getElementById("cgv-etat-retour").textContent = "dans l'état où vous les avez reçus, non portés";
+    }
     if (l.retours_jours) document.getElementById("cgv-jours").textContent = l.retours_jours;
     if (l.modes?.length) {
       const p = document.createElement("p");

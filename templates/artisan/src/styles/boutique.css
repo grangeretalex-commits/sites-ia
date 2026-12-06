@@ -90,3 +90,12 @@ dialog.fiche-article::backdrop { background: rgba(10, 14, 20, .55); }
 .lien-panier .compte[hidden], [data-compte-panier][hidden] { display: none; }
 .panier-resume .bouton:disabled, #fiche-ajouter:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
 .etat-commande h1 { margin-bottom: 16px; }
+
+/* Pièces uniques (seconde main) */
+.article-carte .detail-piece { display: block; font-size: .85rem; color: var(--doux); margin: -2px 0 4px; }
+.fiche-piece { list-style: none; padding: 0; margin: 14px 0 6px; display: grid; gap: 6px; }
+.fiche-piece li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid rgba(0,0,0,.08); }
+.fiche-piece li span { color: var(--doux); }
+.panier-info { background: #fff6e5; border: 1px solid #f0d49b; color: #6b4a00; border-radius: 10px; padding: 12px 14px; margin: 0 0 16px; }
+.panier-info[hidden] { display: none; }
+.quantite[hidden], .fiche-piece[hidden] { display: none; }

@@ -17,11 +17,12 @@ const { limite = 0 } = Astro.props;
     <div class="fiche-texte">
       <h2 id="fiche-nom"></h2>
       <div class="prix-article" id="fiche-prix"></div>
+      <ul class="fiche-piece" id="fiche-piece" hidden></ul>
       <div class="choix-groupe" id="fiche-tailles" hidden><p>Taille</p><div class="options"></div></div>
       <div class="choix-groupe" id="fiche-couleurs" hidden><p>Couleur</p><div class="options"></div></div>
       <p class="fiche-stock" id="fiche-stock"></p>
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-        <div class="quantite"><button type="button" data-q="-1" aria-label="Un de moins">−</button><span id="fiche-quantite">1</span><button type="button" data-q="1" aria-label="Un de plus">+</button></div>
+        <div class="quantite" id="fiche-quantite-zone"><button type="button" data-q="-1" aria-label="Un de moins">−</button><span id="fiche-quantite">1</span><button type="button" data-q="1" aria-label="Un de plus">+</button></div>
         <button class="bouton" type="button" id="fiche-ajouter">Ajouter au panier</button>
       </div>
       <p id="fiche-retour" class="message-ok" aria-live="polite"></p>
@@ -47,10 +48,15 @@ const { limite = 0 } = Astro.props;
     const photo = (id) => `${apiSite}/boutique/photo/${id}`;
     const prix = (a) => { const p = el("span", { class: "prix-article" }, el("span", {}, euros(a.prix))); if (a.prix_barre) p.append(el("s", {}, euros(a.prix_barre))); return p; };
     const enStock = (a) => a.declinaisons.some((d) => d.stock > 0);
+    const libelleTaille = (t) => (t && !/^taille/i.test(t) ? `Taille ${t}` : t);
+    const detailPiece = (a) => [libelleTaille(a.declinaisons[0]?.taille), a.etat, a.marque].filter(Boolean);
 
     let donnees;
     try { donnees = await (await fetch(`${apiSite}/boutique`)).json(); } catch { grille.replaceChildren(el("p", { class: "boutique-message" }, "La boutique est momentanément indisponible. Réessayez dans un instant.")); return; }
     const articles = donnees.articles || [];
+    // Pièces uniques (seconde main) : une taille par article, pas de quantité.
+    const unique = donnees.mode === "unique";
+    $("fiche-quantite-zone").hidden = unique;
     const section = grille.closest("section");
     if (!articles.length) {
       if (limite && section) section.hidden = true;
@@ -70,7 +76,8 @@ const { limite = 0 } = Astro.props;
           a.photos[0] ? el("img", { src: photo(a.photos[0]), alt: a.nom, loading: "lazy", width: "400", height: "500" }) : el("span", { class: "sans-photo" }, "Photo à venir"));
         if (!enStock(a)) visuel.append(el("span", { class: "pastille" }, "Épuisé"));
         else if (a.prix_barre) visuel.append(el("span", { class: "pastille solde" }, `-${Math.round(100 - (a.prix / a.prix_barre) * 100)} %`));
-        const carte = el("button", { type: "button", class: "article-carte", "aria-label": `${a.nom}, ${euros(a.prix)}` }, visuel, el("span", { class: "nom" }, a.nom), prix(a));
+        const carte = el("button", { type: "button", class: "article-carte", "aria-label": `${a.nom}, ${euros(a.prix)}` }, visuel, el("span", { class: "nom" }, a.nom),
+          unique && detailPiece(a).length ? el("span", { class: "detail-piece" }, detailPiece(a).join(" · ")) : null, prix(a));
         carte.addEventListener("click", () => ouvrir(a));
         return carte;
       }));
@@ -94,6 +101,15 @@ const { limite = 0 } = Astro.props;
     let courant, taille, couleur, quantite = 1;
     const declinaison = () => courant.declinaisons.find((d) => d.taille === (taille ?? "") && d.couleur === (couleur ?? ""));
     function majChoix() {
+      if (unique) {
+        const d = courant.declinaisons[0], ajouter = $("fiche-ajouter"), dansPanier = window.Panier.lire().some((x) => x.declinaison === d?.id);
+        taille = d?.taille ?? ""; couleur = d?.couleur ?? "";
+        $("fiche-stock").textContent = d && d.stock > 0 ? "Pièce unique" : "Cette pièce vient d'être vendue.";
+        ajouter.disabled = !d || d.stock <= 0 || dansPanier;
+        ajouter.textContent = dansPanier ? "Déjà dans votre panier" : "Ajouter au panier";
+        if (dansPanier) $("fiche-retour").replaceChildren(el("a", { href: "/panier/" }, "Voir le panier"));
+        return;
+      }
       const tailles = [...new Set(courant.declinaisons.map((d) => d.taille))].filter(Boolean);
       const couleurs = [...new Set(courant.declinaisons.map((d) => d.couleur))].filter(Boolean);
       const groupe = (id, valeurs, actuelle, dispo, choisir) => {
@@ -130,6 +146,9 @@ const { limite = 0 } = Astro.props;
       $("fiche-nom").textContent = a.nom;
       $("fiche-prix").replaceChildren(...prix(a).childNodes);
       $("fiche-description").textContent = a.description || "";
+      const piece = $("fiche-piece");
+      piece.hidden = !unique;
+      if (unique) piece.replaceChildren(...[["Taille", a.declinaisons[0]?.taille], ["État", a.etat], ["Marque", a.marque]].filter(([, v]) => v).map(([k, v]) => el("li", {}, el("span", {}, k), el("strong", {}, v))));
       $("fiche-quantite").textContent = "1";
       const principale = $("fiche-photo");
       principale.hidden = !a.photos.length;
@@ -154,9 +173,10 @@ const { limite = 0 } = Astro.props;
     $("fiche-ajouter").addEventListener("click", () => {
       const d = declinaison();
       if (!d) return;
-      window.Panier.ajouter({ declinaison: d.id, quantite, article: courant.id, nom: courant.nom, taille: d.taille, couleur: d.couleur, prix: courant.prix, photo: courant.photos[0] || null });
+      window.Panier.ajouter({ declinaison: d.id, quantite: unique ? 1 : quantite, unique, article: courant.id, nom: courant.nom, taille: d.taille, couleur: d.couleur, prix: courant.prix, photo: courant.photos[0] || null });
       const r = $("fiche-retour");
       r.replaceChildren("Ajouté au panier ✓ ", el("a", { href: "/panier/" }, "Voir le panier"));
+      if (unique) { $("fiche-ajouter").disabled = true; $("fiche-ajouter").textContent = "Dans votre panier"; }
     });
     const lien = location.hash.match(/^#article-(\d+)$/);
     if (lien) { const a = articles.find((x) => x.id === Number(lien[1])); if (a) ouvrir(a); }
