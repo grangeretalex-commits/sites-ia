@@ -259,13 +259,17 @@ function nouveauMotDePasse() {
 // Crée (ou remplace) le mot de passe de l'espace d'un site. Renvoie le mot de passe en clair, à transmettre une fois.
 export async function creerAcces(env, site) {
   const mdp = nouveauMotDePasse();
+  await enregistrerMotDePasse(env, site, mdp);
+  return mdp;
+}
+
+async function enregistrerMotDePasse(env, site, mdp) {
   const sel = aleatoireHex(16);
   await env.DB.prepare(
     "INSERT INTO espaces (site, hash, sel) VALUES (?, ?, ?) ON CONFLICT (site) DO UPDATE SET hash = excluded.hash, sel = excluded.sel, cree_le = datetime('now')",
   )
     .bind(site, await hacher(mdp, sel), sel)
     .run();
-  return mdp;
 }
 
 export async function adminEspaces(requete, env, url, marque) {
@@ -287,27 +291,33 @@ export async function adminEspaces(requete, env, url, marque) {
   if (url.pathname === "/admin/espaces" && requete.method === "GET") {
     const compte = (table, statut) =>
       env.DB.prepare(`SELECT site, COUNT(*) AS n FROM ${table} WHERE statut = ? GROUP BY site`).bind(statut).all();
-    const [espaces, rdv, avis, photos, actus] = await Promise.all([
+    const [espaces, rdv, avis, photos, actus, suspendus] = await Promise.all([
       env.DB.prepare("SELECT site, cree_le FROM espaces").all(),
       compte("rendez_vous", "a_traiter"),
       compte("avis", "en_attente"),
       env.DB.prepare("SELECT site, COUNT(*) AS n FROM photos GROUP BY site").all(),
       env.DB.prepare("SELECT site, COUNT(*) AS n FROM actualites GROUP BY site").all(),
+      env.DB.prepare("SELECT site, valeur FROM reglages WHERE cle = 'suspendu'").all(),
     ]);
+    const horsLigne = Object.fromEntries(suspendus.results.map((x) => [x.site, x.valeur]));
     const parSite = (r) => Object.fromEntries(r.results.map((x) => [x.site, x.n ?? x.cree_le]));
     const [e, r, a, p, n] = [parSite(espaces), parSite(rdv), parSite(avis), parSite(photos), parSite(actus)];
     const lignes = Object.entries(sitesConnus(env))
       .map(([site, email]) => `<tr><td><strong>${echapper(site)}</strong><br><span class="doux">${echapper(email)}</span></td>
-          <td>${e[site] ? '<span class="badge ok">Accès créé</span>' : '<span class="badge">Pas d\'accès</span>'}</td>
+          <td>${horsLigne[site] ? `<span class="badge ko">Hors ligne${horsLigne[site] === "resiliation" ? " (résilié)" : ""}</span><br>` : ""}${e[site] ? '<span class="badge ok">Accès créé</span>' : '<span class="badge">Pas d\'accès</span>'}</td>
           <td>${r[site] ? `<span class="badge att">${r[site]} rendez-vous</span> ` : ""}${a[site] ? `<span class="badge att">${a[site]} avis</span>` : ""}${!r[site] && !a[site] ? '<span class="doux">Rien en attente</span>' : ""}</td>
           <td class="doux">${p[site] || 0} photo(s) · ${n[site] || 0} actualité(s)</td>
           <td><div class="actions"><a class="bouton secondaire" href="/espace/${site}">Ouvrir</a>
             <form class="enligne" method="post" action="/admin/espaces/${site}/acces"><button class="secondaire">${e[site] ? "Nouveau mot de passe" : "Créer l'accès"}</button></form>
+            <form class="enligne" method="post" action="/admin/espaces/${site}/suspension">${horsLigne[site]
+              ? '<input type="hidden" name="action" value="reactiver"><button class="secondaire">Remettre en ligne</button>'
+              : `<input type="hidden" name="action" value="suspendre"><button class="secondaire" onclick="return confirm('Mettre le site ${site} hors ligne ? Ses données sont gardées et vous pourrez le remettre en ligne.')">Mettre hors ligne</button>`}</form>
             <a class="bouton-lien" style="color:var(--ko)" href="/admin/supprimer/${site}">Supprimer le site</a></div></td></tr>`)
       .join("");
     return html(
       pageGestion({ marque, sousTitre: "Administration", titre: "Espaces clients", onglets: ongletsAdmin("espaces"),
-        contenu: `<p class="doux">Chaque artisan gère son site depuis son espace : rendez-vous, avis, photos, actualités et bandeau d'information. Votre mot de passe d'administration ouvre tous les espaces.</p>
+        contenu: `${{ suspendu: '<p class="badge att">Le site passe hors ligne d\'ici quelques minutes.</p>', reactive: '<p class="badge ok">Le site revient en ligne d\'ici quelques minutes.</p>' }[url.searchParams.get("suspension")] || ""}
+          <p class="doux">Chaque artisan gère son site depuis son espace : rendez-vous, avis, photos, actualités et bandeau d'information. Votre mot de passe d'administration ouvre tous les espaces. Un abonnement résilié dans Stripe met le site hors ligne automatiquement ; ses données sont gardées.</p>
           <div class="carte tableau"><table><tr><th>Site</th><th>Accès</th><th>En attente</th><th>Contenu</th><th></th></tr>${lignes}</table></div>` }),
     );
   }
@@ -325,6 +335,17 @@ async function espaceArtisan(requete, env, site, reste, marque) {
     const reserve = { "/photos": "photos", "/actualites": "actualites", "/tarifs": "tarifs", "/domaine": "domaine" }[reste]
       ?? (reste === "/assistant" && champ(f, "actif") === "oui" ? "assistant" : null);
     if (reserve && !permis(formule, reserve)) return new Response(`Cette fonction n'est pas comprise dans la formule ${NOMS[formule]}.`, { status: 403 });
+    if (reste === "/mot-de-passe") {
+      const nouveau = champ(f, "nouveau");
+      const erreur = nouveau.length < 10 ? "court" : nouveau !== champ(f, "confirmation") ? "different" : nouveau.includes(":") ? "caractere" : null;
+      if (erreur) return redirection(`/espace/${site}?mdp=${erreur}#compte`);
+      await enregistrerMotDePasse(env, site, nouveau);
+      // Le navigateur garde l'ancien mot de passe : on lui demande de s'identifier à nouveau.
+      return html(pageGestion({ marque, sousTitre: "Espace client", titre: "Mot de passe changé",
+        contenu: `<section class="carte"><p class="badge ok">Votre nouveau mot de passe est enregistré ✓</p>
+          <p>Votre navigateur va vous demander de vous identifier à nouveau : identifiant <strong>${echapper(site)}</strong> et votre nouveau mot de passe.</p>
+          <p><a class="bouton" href="/espace/${site}">Retourner à mon espace</a></p></section>` }));
+    }
     if (reste === "/formule") {
       const voulue = champ(f, "voulue");
       if (NOMS[voulue] && voulue !== formule) {
@@ -549,6 +570,7 @@ async function espaceArtisan(requete, env, site, reste, marque) {
   const aValider = avis.results.filter((a) => a.statut === "en_attente").length;
 
   const kpi = (valeur, libelle, lien, alerte) => `<a class="kpi${alerte ? " alerte" : ""}" href="${lien}"><b>${valeur}</b><span>${libelle}</span></a>`;
+  const erreurMdp = { court: "Le mot de passe doit faire au moins 10 caractères.", different: "Les deux mots de passe ne sont pas identiques.", caractere: "Le caractère « : » n'est pas accepté." }[new URL(requete.url).searchParams.get("mdp")];
   const etatGoogle = { ok: '<p class="badge ok">Bouton Google ajouté à votre site ✓</p>', invalide: '<p class="badge ko">Ce lien n\'est pas une adresse Google. Copiez le lien depuis votre fiche Google.</p>' }[new URL(requete.url).searchParams.get("google")] || "";
   return html(
     pageGestion({ marque, sousTitre: "Espace client", titre: `Mon site · ${site}`,
@@ -566,6 +588,7 @@ async function espaceArtisan(requete, env, site, reste, marque) {
         { href: "#domaine", libelle: "Domaine" },
         { href: "#parrainage", libelle: "Parrainage" },
         { href: "#messages", libelle: "Demandes et devis", nombre: demandesNouvelles },
+        { href: "#compte", libelle: "Mot de passe" },
       ],
       contenu: `<p class="doux">Votre formule : <strong>${NOMS[formule]}</strong></p>
       <div class="kpis">
@@ -668,7 +691,15 @@ async function espaceArtisan(requete, env, site, reste, marque) {
 
       <section class="carte" id="messages"><h2>Demandes et devis</h2>
         ${lignesMessages ? `<div class="tableau"><table><tr><th>Reçu le (UTC)</th><th>Visiteur</th><th>Demande</th><th>Suivi</th></tr>${lignesMessages}</table></div>` : "<p>Aucune demande pour l'instant.</p>"}
-        <p class="doux">« Répondre avec un devis » ouvre votre messagerie avec un modèle prêt à compléter. Pensez à passer la demande à « Devis envoyé », puis « Accepté » ou « Refusé ».</p></section>` }),
+        <p class="doux">« Répondre avec un devis » ouvre votre messagerie avec un modèle prêt à compléter. Pensez à passer la demande à « Devis envoyé », puis « Accepté » ou « Refusé ».</p></section>
+
+      <section class="carte" id="compte"><h2>Mon mot de passe</h2>
+        ${erreurMdp ? `<p class="badge ko">${erreurMdp}</p>` : ""}
+        <form method="post" action="/espace/${site}/mot-de-passe">
+          <label>Nouveau mot de passe <small>Au moins 10 caractères. Une phrase courte que vous retenez facilement fait un très bon mot de passe.</small>
+          <input type="password" name="nouveau" minlength="10" maxlength="200" autocomplete="new-password" required></label>
+          <label>Confirmez-le<input type="password" name="confirmation" minlength="10" maxlength="200" autocomplete="new-password" required></label>
+          <button>Changer mon mot de passe</button></form></section>` }),
   );
 }
 

@@ -209,3 +209,12 @@ test("dépense IA : coût estimé d'un appel", async () => {
   // Haiku 5.5 : 0,10 $ / 0,50 $ -> 2 000 + 300 jetons = 0,00035 $
   assert.equal(coutIA("claude-haiku-5-5", { input_tokens: 2000, output_tokens: 300 }), 350);
 });
+
+test("site hors ligne : retrouvé depuis l'adresse de la commande", async () => {
+  const { siteDeCommande } = await import("../workers/commandes/src/suspension.js");
+  const env = { DESTINATAIRES: JSON.stringify({ "plomberie-dupont": "a@b.fr", "jojo-frontignan": "c@d.fr" }) };
+  assert.equal(siteDeCommande(env, "https://site-jojo-frontignan.pages.dev"), "jojo-frontignan");
+  assert.equal(siteDeCommande(env, "https://site-plomberie-dupont.pages.dev/"), "plomberie-dupont");
+  assert.equal(siteDeCommande(env, "https://autre.pages.dev"), null);
+  assert.equal(siteDeCommande(env, null), null);
+});
