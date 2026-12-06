@@ -36,3 +36,6 @@ export const exemples = [
   { style: "chaleureux", nom: "Chaleureux", url: "https://demo-style-chaleureux.pages.dev", texte: "Tons crème, titres élégants." },
   { style: "epure", nom: "Épuré", url: "https://demo-style-epure.pages.dev", texte: "Blanc, sobre, grande typographie." },
 ];
+
+// Adresse de contact affichée (variable GitHub CONTACT_EMAIL). Vide = non affichée.
+export const contact = process.env.CONTACT_EMAIL || "";
