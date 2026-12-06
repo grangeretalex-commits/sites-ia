@@ -5,6 +5,9 @@
 //   GET  /admin                    liste des commandes (mot de passe ADMIN_MOT_DE_PASSE)
 //   GET  /admin/commande/<id>.json questionnaire au format de scripts/generer.mjs
 //   POST /admin/commande/<id>/statut  change le statut (nouvelle, en_cours, livree, annulee)
+//   POST /contact                  formulaire de contact des sites clients : message gardé en base,
+//                                  puis transmis par e-mail au client si RESEND_API_KEY est défini
+//   GET  /admin/messages           messages de contact reçus
 //
 // Le nom commercial n'est pas encore choisi : il se règle avec la variable MARQUE.
 
@@ -26,6 +29,9 @@ export default {
       }
       if (url.pathname === "/commande" && requete.method === "POST") {
         return await enregistrer(requete, env, marque);
+      }
+      if (url.pathname === "/contact" && requete.method === "POST") {
+        return await contact(requete, env);
       }
       if (url.pathname.startsWith("/admin")) {
         if (!autorise(requete, env)) {
@@ -130,6 +136,60 @@ async function enregistrer(requete, env, marque) {
   );
 }
 
+// ---------- Formulaires de contact des sites clients ----------
+
+async function contact(requete, env) {
+  const f = await requete.formData();
+  const retour = requete.headers.get("Referer") || "";
+  if (champ(f, "site_web")) return redirection(ajouterParam(retour, "envoye", "1")); // robot
+
+  // DESTINATAIRES : {"slug": "email du client"}, généré au déploiement depuis clients/*.site.json.
+  const destinataires = JSON.parse(env.DESTINATAIRES || "{}");
+  const site = champ(f, "site");
+  if (!(site in destinataires)) return new Response("Site inconnu.", { status: 400 });
+
+  const nom = champ(f, "nom").slice(0, 100);
+  const telephone = champ(f, "telephone").slice(0, 30);
+  const email = champ(f, "email").slice(0, 200);
+  const message = champ(f, "message");
+  if (!nom || !telephone || !message) return redirection(ajouterParam(retour, "erreur", "champs"));
+
+  const { meta } = await env.DB.prepare(
+    "INSERT INTO messages (site, nom, telephone, email, message) VALUES (?, ?, ?, ?, ?)",
+  )
+    .bind(site, nom, telephone, email || null, message)
+    .run();
+
+  if (env.RESEND_API_KEY && env.EXPEDITEUR) {
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: env.EXPEDITEUR,
+        to: [destinataires[site]],
+        ...(email && { reply_to: email }),
+        subject: `Nouvelle demande de ${nom} via votre site`,
+        text: `Nom : ${nom}\nTéléphone : ${telephone}\nE-mail : ${email || "non renseigné"}\n\n${message}`,
+      }),
+    });
+    if (!r.ok) console.error("Envoi impossible", r.status, await r.text());
+    await env.DB.prepare("UPDATE messages SET envoi = ? WHERE id = ?").bind(r.ok ? "envoye" : "echec", meta.last_row_id).run();
+  }
+  // Le message est conservé même si l'e-mail échoue : le visiteur n'a pas à recommencer.
+  return redirection(ajouterParam(retour, "envoye", "1"));
+}
+
+function ajouterParam(adresse, cle, valeur) {
+  try {
+    const u = new URL(adresse);
+    u.searchParams.set(cle, valeur);
+    u.hash = "contact";
+    return u.toString();
+  } catch {
+    return "/";
+  }
+}
+
 // ---------- Administration ----------
 
 function autorise(requete, env) {
@@ -174,6 +234,26 @@ async function admin(requete, env, url, marque) {
     }
     return redirection("/admin");
   }
+  if (url.pathname === "/admin/messages" && requete.method === "GET") {
+    const { results } = await env.DB.prepare(
+      "SELECT id, recu_le, site, nom, telephone, email, message, envoi FROM messages ORDER BY id DESC LIMIT 200",
+    ).all();
+    const lignes = results
+      .map(
+        (m) => `<tr><td>${m.id}</td><td>${echapper(m.recu_le)}</td><td>${echapper(m.site)}</td>
+          <td>${echapper(m.nom)}<br><a href="tel:${echapper(m.telephone)}">${echapper(m.telephone)}</a>
+          ${m.email ? `<br><a href="mailto:${echapper(m.email)}">${echapper(m.email)}</a>` : ""}</td>
+          <td style="white-space:pre-wrap">${echapper(m.message)}</td><td>${echapper(m.envoi)}</td></tr>`,
+      )
+      .join("");
+    return html(
+      page(marque, "Messages de contact",
+        `<p><a href="/admin">← Commandes</a></p>` +
+          (results.length
+            ? `<table><tr><th>N°</th><th>Reçu le (UTC)</th><th>Site</th><th>Visiteur</th><th>Message</th><th>E-mail au client</th></tr>${lignes}</table>`
+            : "<p>Aucun message pour l'instant.</p>")),
+    );
+  }
   if (url.pathname === "/admin" && requete.method === "GET") {
     const { results } = await env.DB.prepare(
       "SELECT id, recue_le, formule, nom_entreprise, email, telephone, statut FROM commandes ORDER BY id DESC LIMIT 200",
@@ -193,10 +273,11 @@ async function admin(requete, env, url, marque) {
       .join("");
     return html(
       page(marque, "Commandes",
-        results.length
+        `<p><a href="/admin/messages">Messages de contact des sites →</a></p>` +
+        (results.length
           ? `<table><tr><th>N°</th><th>Reçue le (UTC)</th><th>Entreprise</th><th>Formule</th><th>Contact</th><th>Statut</th><th></th></tr>${lignes}</table>
              <p class="aide">Le questionnaire téléchargé se donne tel quel à <code>node scripts/generer.mjs</code>.</p>`
-          : "<p>Aucune commande pour l'instant.</p>"),
+          : "<p>Aucune commande pour l'instant.</p>")),
     );
   }
   return new Response("Page introuvable.", { status: 404 });

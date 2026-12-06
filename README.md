@@ -39,7 +39,7 @@ Chaque client a son projet Cloudflare Pages (`site-<slug>` par défaut, ou `proj
 | `scripts/deployer.mjs` | Construction et mise en ligne des sites clients sur Cloudflare Pages |
 | `clients/` | Un fichier par client : c'est la source de vérité de son site |
 | `templates/artisan/` | Modèle de site pour les artisans : accueil, services, à propos, avis, FAQ, contact, mentions légales, données structurées pour Google et les assistants IA |
-| `workers/formulaires/` | Service Cloudflare qui reçoit les formulaires de tous les sites et les envoie par e-mail au client |
+| `workers/commandes/` | Service Cloudflare : questionnaire de commande, formulaires de contact de tous les sites (`/contact`), administration (`/admin`) |
 | `examples/` | Exemple fictif (questionnaire et contenu généré) |
 
 ## Garde-fous
@@ -60,3 +60,7 @@ Le Worker `workers/commandes` sert le questionnaire de commande (`/`) et l'espac
 Les commandes sont stockées dans la base D1 « commandes ». Depuis `/admin`, « Questionnaire » télécharge un fichier à donner tel quel à `node scripts/generer.mjs`.
 Mise en ligne automatique à chaque push sur `main` touchant `workers/commandes/` (workflow « Mise en ligne des commandes »).
 Le jeton Cloudflare doit avoir les droits Workers Scripts : Edit et D1 : Edit.
+
+### Formulaires de contact des sites
+
+Chaque site envoie son formulaire à `https://<service commandes>/contact`. Le message est enregistré (visible dans `/admin/messages`) puis, si le secret `RESEND_API_KEY` et la variable `EXPEDITEUR` existent, envoyé par e-mail à l'adresse `entreprise.email` du fichier client.
