@@ -99,17 +99,17 @@ const moyenne = site.avis.length ? site.avis.reduce((s, a) => s + a.note, 0) / s
     </div>
   </section>
 
-  <!-- ---------- Réalisations ---------- -->
-  {site.photos.realisations.length > 0 && (
-    <section id="realisations" class="section-alt">
+  <!-- ---------- Réalisations (photos du site + photos ajoutées depuis l'espace de l'artisan) ---------- -->
+  {(site.photos.realisations.length > 0 || apiSite) && (
+    <section id="realisations" class="section-alt" hidden={site.photos.realisations.length === 0}>
       <div class="conteneur">
-        <div class="entete-section revele">
+        <div class="entete-section">
           <span class="surtitre">Réalisations</span>
           <h2>Quelques chantiers récents</h2>
         </div>
-        <div class="galerie">
+        <div class="galerie" id="galerie-liste">
           {site.photos.realisations.map((r) => (
-            <figure class="revele">
+            <figure>
               <img src={`/photos/${r.fichier}`} alt={r.legende} loading="lazy" width="600" height="450" />
               <figcaption>{r.legende}</figcaption>
             </figure>

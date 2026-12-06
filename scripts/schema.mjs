@@ -66,7 +66,7 @@ export const Site = z.object({
   couleurs: z.object({ principale: z.string(), accent: z.string() }),
   // Style graphique : moderne (sobre et contrasté), chaleureux (tons crème, titres à empattements),
   // epure (blanc, grande typographie).
-  style: z.enum(["moderne", "chaleureux", "epure"]).default("moderne"),
+  style: z.enum(["moderne", "chaleureux", "epure", "nature", "prestige", "energique"]).default("moderne"),
   // Photos du client, rangées dans clients/photos/<slug>/ (jamais de photos trouvées sur Internet).
   photos: z
     .object({

@@ -93,3 +93,70 @@ export function motDePasseBasic(requete) {
     return null;
   }
 }
+
+// Mise en page des espaces de gestion (administration et espace de l'artisan).
+// onglets : [{ href, libelle, actif, nombre }]
+export function pageGestion({ marque, sousTitre = "", titre, onglets = [], contenu }) {
+  const nav = onglets
+    .map((o) => `<a href="${o.href}"${o.actif ? ' class="actif"' : ""}>${echapper(o.libelle)}${o.nombre ? ` <span class="compteur">${o.nombre}</span>` : ""}</a>`)
+    .join("");
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>${echapper(titre)} · ${echapper(marque)}</title>
+<style>${CSS_GESTION}</style></head><body>
+<header class="g-haut"><div class="g-c"><span class="g-marque">${echapper(marque)}${sousTitre ? ` <small>${echapper(sousTitre)}</small>` : ""}</span>
+<nav>${nav}</nav></div></header>
+<main class="g-c"><h1>${echapper(titre)}</h1>${contenu}</main></body></html>`;
+}
+
+const CSS_GESTION = `
+:root{--p:#1f4e79;--a:#f2a900;--t:#14202e;--d:#5b6677;--l:#e3e8ef;--f:#f4f6f9;--ok:#15803d;--ko:#b91c1c;--att:#b45309}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--f);color:var(--t);line-height:1.5;font-size:15px}
+.g-c{max-width:1180px;margin:0 auto;padding:0 20px}
+.g-haut{background:#fff;border-bottom:1px solid var(--l);position:sticky;top:0;z-index:10}
+.g-haut .g-c{display:flex;align-items:center;gap:28px;min-height:62px;flex-wrap:wrap}
+.g-marque{font-weight:800;color:var(--p);font-size:1.1rem}.g-marque small{color:var(--d);font-weight:500;font-size:.85rem}
+.g-haut nav{display:flex;gap:4px;overflow-x:auto}
+.g-haut nav a{padding:8px 14px;border-radius:8px;color:var(--d);text-decoration:none;font-weight:600;white-space:nowrap}
+.g-haut nav a:hover{background:var(--f);color:var(--t)}.g-haut nav a.actif{background:color-mix(in srgb,var(--p) 10%,#fff);color:var(--p)}
+.compteur{display:inline-block;min-width:20px;padding:0 6px;border-radius:999px;background:var(--a);color:#14202e;font-size:.75rem;text-align:center}
+main{padding-top:28px;padding-bottom:60px}h1{font-size:1.6rem;margin:0 0 22px;letter-spacing:-.01em}
+h2{font-size:1.15rem;margin:0 0 14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:26px}
+.kpi{background:#fff;border:1px solid var(--l);border-radius:14px;padding:16px 18px;text-decoration:none;color:inherit;display:block}
+a.kpi:hover{border-color:var(--p)}
+.kpi b{display:block;font-size:1.8rem;letter-spacing:-.02em}.kpi span{color:var(--d);font-size:.88rem}
+.kpi.alerte{border-color:var(--a);background:color-mix(in srgb,var(--a) 8%,#fff)}
+.carte{background:#fff;border:1px solid var(--l);border-radius:14px;padding:20px;margin-bottom:20px}
+.carte.vide{text-align:center;color:var(--d);padding:40px}
+table{border-collapse:collapse;width:100%}th{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--d);font-weight:600;text-align:left;padding:10px;border-bottom:1px solid var(--l)}
+td{padding:12px 10px;border-bottom:1px solid var(--l);vertical-align:top}tr:last-child td{border-bottom:0}
+tr.neuf td{background:#fffaf0}
+.tableau{overflow-x:auto}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.78rem;font-weight:700;background:var(--f);color:var(--d);white-space:nowrap}
+.badge.ok{background:#dcfce7;color:var(--ok)}.badge.ko{background:#fee2e2;color:var(--ko)}.badge.att{background:#fef3c7;color:var(--att)}.badge.info{background:#dbeafe;color:#1d4ed8}
+a{color:var(--p)}.doux{color:var(--d);font-size:.88rem}
+label{display:block;font-weight:600;margin:0 0 14px}label small{display:block;font-weight:400;color:var(--d)}
+input,textarea,select{display:block;width:100%;margin-top:6px;padding:10px 12px;border:1.5px solid var(--l);border-radius:9px;font:inherit;background:#fff}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--p)}
+td select{width:auto;margin:0;padding:6px 8px}
+button,.bouton{display:inline-block;background:var(--p);color:#fff;border:0;border-radius:9px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none}
+button.secondaire,.bouton.secondaire{background:#fff;color:var(--t);box-shadow:inset 0 0 0 1.5px var(--l)}
+button.petit{padding:5px 11px;font-size:.82rem;border-radius:7px}button.danger{background:#fff;color:var(--ko);box-shadow:inset 0 0 0 1.5px #fecaca}
+form.enligne{display:inline}
+.actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.grille2{display:grid;grid-template-columns:1fr 1fr;gap:20px}@media(max-width:860px){.grille2{grid-template-columns:1fr}}
+.vignettes{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:16px}
+.vignette{margin:0;background:var(--f);border-radius:10px;overflow:hidden}.vignette img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.vignette figcaption{padding:6px 8px;font-size:.82rem}.vignette form{padding:0 8px 8px}
+.secret{background:var(--f);border:1px dashed var(--p);border-radius:10px;padding:14px 16px;font-size:1.05rem}
+`;
+
+// Onglets de l'administration.
+export const ongletsAdmin = (actif, aTraiter = 0) => [
+  { href: "/admin", libelle: "Tableau de bord", actif: actif === "tableau", nombre: aTraiter },
+  { href: "/admin/messages", libelle: "Messages", actif: actif === "messages" },
+  { href: "/admin/espaces", libelle: "Espaces clients", actif: actif === "espaces" },
+  { href: "/", libelle: "Questionnaire ↗" },
+];
+

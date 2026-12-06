@@ -1,5 +1,6 @@
-import { LIMITE, page, champ, echapper, html, redirection, envoyerEmail, egaliteConstante, ajouterParam } from "./outils.js";
-import { routeDynamique, adminEspaces } from "./dynamique.js";
+import { pageGestion, ongletsAdmin, LIMITE, page, champ, echapper, html, redirection, envoyerEmail, egaliteConstante, ajouterParam } from "./outils.js";
+import { routeDynamique, adminEspaces, creerAcces } from "./dynamique.js";
+import { pageQuestionnaire, STYLES } from "./questionnaire.js";
 
 // Worker « commandes » : questionnaire de commande public + espace d'administration.
 //
@@ -28,6 +29,12 @@ const FORMULES = {
   premium: "Premium (1 290 € + 99 €/mois)",
 };
 const STATUTS = ["nouvelle", "a_verifier", "en_cours", "livree", "payee", "impayee", "resiliee", "annulee"];
+const LIBELLES_STATUTS = {
+  nouvelle: "Nouvelle", a_verifier: "À vérifier", en_cours: "Site en ligne, à valider", livree: "Livrée",
+  payee: "Payée", impayee: "Impayée", resiliee: "Résiliée", annulee: "Annulée",
+};
+const TONS_STATUTS = { nouvelle: "att", a_verifier: "ko", en_cours: "att", livree: "info", payee: "ok", impayee: "ko", resiliee: "", annulee: "" };
+const badge = (ton, texte) => `<span class="badge ${ton || ""}">${echapper(texte)}</span>`;
 // Montants Stripe en centimes : frais de création (une fois) + abonnement mensuel.
 const TARIFS = {
   essentiel: { creation: 19000, mensuel: 1900 },
@@ -41,7 +48,7 @@ export default {
     const marque = env.MARQUE || "Votre site pro en 48 h";
     try {
       if (url.pathname === "/" && requete.method === "GET") {
-        return html(pageQuestionnaire(marque, url.searchParams.get("formule")));
+        return html(pageQuestionnaire(marque, FORMULES, url.searchParams.get("formule")));
       }
       if (url.pathname === "/commande" && requete.method === "POST") {
         return await enregistrer(requete, env, marque);
@@ -137,7 +144,7 @@ async function enregistrer(requete, env, marque) {
     formule,
     entreprise,
     couleurs: { principale: couleur(champ(f, "couleur_principale"), "#1f4e79"), accent: couleur(champ(f, "couleur_accent"), "#f2a900") },
-    style: ["moderne", "chaleureux", "epure"].includes(champ(f, "style")) ? champ(f, "style") : "moderne",
+    style: Object.hasOwn(STYLES, champ(f, "style")) ? champ(f, "style") : "auto",
     reponses: {
       services: champ(f, "services"),
       ce_qui_vous_distingue: champ(f, "ce_qui_vous_distingue"),
@@ -260,17 +267,26 @@ async function admin(requete, env, url, marque) {
   }
   const genere = url.pathname.match(/^\/admin\/api\/commande\/(\d+)\/genere$/);
   if (genere && requete.method === "POST") {
-    const { ok, site } = await requete.json();
+    const { ok, site, slug } = await requete.json();
     const id = Number(genere[1]);
     await env.DB.prepare("UPDATE commandes SET statut = ?, site = ? WHERE id = ?")
       .bind(ok ? "en_cours" : "a_verifier", ok ? site : null, id)
       .run();
     const c = await env.DB.prepare("SELECT nom_entreprise FROM commandes WHERE id = ?").bind(id).first();
+    // Accès à l'espace de l'artisan créé d'office (une seule fois) et transmis dans l'e-mail.
+    let acces = "";
+    if (ok && /^[a-z0-9-]{1,60}$/.test(slug || "")) {
+      const existe = await env.DB.prepare("SELECT 1 FROM espaces WHERE site = ?").bind(slug).first();
+      if (!existe) {
+        const mdp = await creerAcces(env, slug);
+        acces = `\n\nEspace du client (rendez-vous, avis, photos, actualités) :\n${url.origin}/espace/${slug}\nIdentifiant : ${slug}\nMot de passe : ${mdp}\n(à lui transmettre ; tu peux en créer un nouveau dans ${url.origin}/admin/espaces)`;
+      }
+    }
     await envoyerEmail(env, {
       a: env.ALERTE_EMAIL,
       sujet: ok ? `Site en ligne : ${c?.nom_entreprise} (commande n°${id})` : `Génération à vérifier : commande n°${id}`,
       texte: ok
-        ? `Le site de ${c?.nom_entreprise} est en ligne : ${site}\n\nRelis-le, puis crée le lien de paiement dans ${url.origin}/admin et envoie les deux au client.`
+        ? `Le site de ${c?.nom_entreprise} est en ligne : ${site}\n\nRelis-le, puis crée le lien de paiement dans ${url.origin}/admin et envoie les deux au client.${acces}`
         : `La génération automatique de la commande n°${id} a échoué. Voir les journaux GitHub Actions.`,
     }).catch(() => {});
     return Response.json({ ok: true });
@@ -294,53 +310,74 @@ async function admin(requete, env, url, marque) {
     ).all();
     const lignes = results
       .map(
-        (m) => `<tr><td>${m.id}</td><td>${echapper(m.recu_le)}</td><td>${echapper(m.site)}</td>
-          <td>${echapper(m.nom)}<br><a href="tel:${echapper(m.telephone)}">${echapper(m.telephone)}</a>
+        (m) => `<tr><td class="doux">${echapper(m.recu_le.slice(0, 16))}</td><td><a href="/espace/${echapper(m.site)}">${echapper(m.site)}</a></td>
+          <td><strong>${echapper(m.nom)}</strong><br><a href="tel:${echapper(m.telephone)}">${echapper(m.telephone)}</a>
           ${m.email ? `<br><a href="mailto:${echapper(m.email)}">${echapper(m.email)}</a>` : ""}</td>
-          <td style="white-space:pre-wrap">${echapper(m.message)}</td><td>${echapper(m.envoi)}</td></tr>`,
+          <td style="white-space:pre-wrap">${echapper(m.message)}</td><td>${badge(m.envoi === "envoye" ? "ok" : m.envoi === "echec" ? "ko" : "", { envoye: "E-mail envoyé", echec: "Échec e-mail", non_envoye: "Non envoyé" }[m.envoi] || m.envoi)}</td></tr>`,
       )
       .join("");
     return html(
-      page(marque, "Messages de contact",
-        `<p><a href="/admin">← Commandes</a></p>` +
-          (results.length
-            ? `<table><tr><th>N°</th><th>Reçu le (UTC)</th><th>Site</th><th>Visiteur</th><th>Message</th><th>E-mail au client</th></tr>${lignes}</table>`
-            : "<p>Aucun message pour l'instant.</p>")),
+      pageGestion({ marque, sousTitre: "Administration", titre: "Messages des sites clients", onglets: ongletsAdmin("messages"),
+        contenu: results.length
+          ? `<div class="carte tableau"><table><tr><th>Reçu (UTC)</th><th>Site</th><th>Visiteur</th><th>Message</th><th>E-mail</th></tr>${lignes}</table></div>`
+          : `<div class="carte vide">Aucun message pour l'instant.</div>` }),
     );
   }
   if (url.pathname === "/admin" && requete.method === "GET") {
-    const { results } = await env.DB.prepare(
-      "SELECT id, recue_le, formule, nom_entreprise, email, telephone, statut, lien_paiement, site FROM commandes ORDER BY id DESC LIMIT 200",
-    ).all();
-    const lignes = results
+    const [commandes, rdv, avis, messages] = await Promise.all([
+      env.DB.prepare("SELECT id, recue_le, formule, nom_entreprise, email, telephone, statut, lien_paiement, site FROM commandes ORDER BY id DESC LIMIT 200").all(),
+      env.DB.prepare("SELECT COUNT(*) AS n FROM rendez_vous WHERE statut = 'a_traiter'").first("n"),
+      env.DB.prepare("SELECT COUNT(*) AS n FROM avis WHERE statut = 'en_attente'").first("n"),
+      env.DB.prepare("SELECT COUNT(*) AS n FROM messages WHERE recu_le > datetime('now', '-7 days')").first("n"),
+    ]);
+    const c = commandes.results;
+    const aTraiter = c.filter((x) => ["nouvelle", "a_verifier", "en_cours"].includes(x.statut)).length;
+    const payees = c.filter((x) => x.statut === "payee");
+    const mensuel = payees.reduce((s, x) => s + (TARIFS[x.formule]?.mensuel || 0), 0) / 100;
+    const enLigne = c.filter((x) => x.site && !["annulee", "resiliee"].includes(x.statut)).length;
+    const kpi = (valeur, libelle, lien, alerte) =>
+      `<a class="kpi${alerte ? " alerte" : ""}" href="${lien}"><b>${valeur}</b><span>${libelle}</span></a>`;
+    const lignes = c
       .map(
-        (c) => `<tr>
-          <td>${c.id}</td><td>${echapper(c.recue_le)}</td><td>${echapper(c.nom_entreprise)}</td>
-          <td>${echapper(c.formule)}</td><td><a href="tel:${echapper(c.telephone)}">${echapper(c.telephone)}</a><br>
-          <a href="mailto:${echapper(c.email)}">${echapper(c.email)}</a></td>
-          <td><form method="post" action="/admin/commande/${c.id}/statut">
-            <select name="statut" onchange="this.form.submit()">${STATUTS.map(
-              (s) => `<option ${s === c.statut ? "selected" : ""}>${s}</option>`,
+        (x) => `<tr${["nouvelle", "a_verifier", "en_cours"].includes(x.statut) ? ' class="neuf"' : ""}>
+          <td><strong>n°${x.id}</strong><br><span class="doux">${echapper(x.recue_le.slice(0, 10).split("-").reverse().join("/"))}</span></td>
+          <td><strong>${echapper(x.nom_entreprise)}</strong><br>${badge("info", FORMULES[x.formule]?.split(" (")[0] || x.formule)}</td>
+          <td><a href="tel:${echapper(x.telephone)}">${echapper(x.telephone)}</a><br><a href="mailto:${echapper(x.email)}" class="doux">${echapper(x.email)}</a></td>
+          <td>${x.site ? `<a href="${echapper(x.site)}" target="_blank" rel="noopener">Voir le site ↗</a><br>` : '<span class="doux">Pas encore de site</span><br>'}
+            <a href="/admin/commande/${x.id}.json" class="doux">Questionnaire</a></td>
+          <td>${badge(TONS_STATUTS[x.statut], LIBELLES_STATUTS[x.statut] || x.statut)}
+            <form method="post" action="/admin/commande/${x.id}/statut" style="margin-top:6px">
+            <select name="statut" onchange="this.form.submit()" aria-label="Changer le statut">${STATUTS.map(
+              (st) => `<option value="${st}" ${st === x.statut ? "selected" : ""}>${LIBELLES_STATUTS[st]}</option>`,
             ).join("")}</select></form></td>
-          <td><a href="/admin/commande/${c.id}.json">Questionnaire</a>${c.site ? `<br><a href="${echapper(c.site)}" target="_blank">Voir le site</a>` : ""}</td>
           <td>${
-            c.statut === "payee" || c.statut === "resiliee"
-              ? "Payé"
-              : c.lien_paiement
-                ? `<a href="${echapper(c.lien_paiement)}" target="_blank">Lien de paiement</a><br><small>à envoyer au client</small>`
+            x.statut === "payee" || x.statut === "resiliee"
+              ? badge("ok", "Payé")
+              : x.lien_paiement
+                ? `<a href="${echapper(x.lien_paiement)}" target="_blank" rel="noopener">Lien de paiement ↗</a><br><span class="doux">à envoyer au client</span>`
                 : env.STRIPE_SECRET_KEY
-                  ? `<form method="post" action="/admin/commande/${c.id}/paiement"><button>Créer le lien de paiement</button></form>`
-                  : "<small>Stripe non configuré</small>"
+                  ? `<form method="post" action="/admin/commande/${x.id}/paiement"><button class="petit">Créer le lien</button></form>`
+                  : '<span class="doux">Stripe non configuré</span>'
           }</td></tr>`,
       )
       .join("");
     return html(
-      page(marque, "Commandes",
-        `<p><a href="/admin/messages">Messages de contact des sites →</a> · <a href="/admin/espaces">Espaces clients (rendez-vous, avis, actualités) →</a></p>` +
-        (results.length
-          ? `<table><tr><th>N°</th><th>Reçue le (UTC)</th><th>Entreprise</th><th>Formule</th><th>Contact</th><th>Statut</th><th></th><th>Paiement</th></tr>${lignes}</table>
-             <p class="aide">Le questionnaire téléchargé se donne tel quel à <code>node scripts/generer.mjs</code>.</p>`
-          : "<p>Aucune commande pour l'instant.</p>")),
+      pageGestion({ marque, sousTitre: "Administration", titre: "Tableau de bord", onglets: ongletsAdmin("tableau", aTraiter),
+        contenu: `<div class="kpis">
+            ${kpi(aTraiter, "commandes à traiter", "#commandes", aTraiter > 0)}
+            ${kpi(enLigne, "sites en ligne", "#commandes")}
+            ${kpi(payees.length, "clients payants", "#commandes")}
+            ${kpi(mensuel.toLocaleString("fr-FR") + " €", "revenu mensuel récurrent", "#commandes")}
+            ${kpi(rdv, "rendez-vous à traiter (tous sites)", "/admin/espaces", rdv > 0)}
+            ${kpi(avis, "avis à valider (tous sites)", "/admin/espaces", avis > 0)}
+            ${kpi(messages, "messages reçus en 7 jours", "/admin/messages")}
+          </div>
+          <div class="carte tableau" id="commandes"><h2>Commandes</h2>${
+            c.length
+              ? `<table><tr><th>Commande</th><th>Entreprise</th><th>Contact</th><th>Site</th><th>Statut</th><th>Paiement</th></tr>${lignes}</table>`
+              : `<p class="doux">Aucune commande pour l'instant. Le questionnaire : <a href="/">${echapper(url.origin)}</a></p>`
+          }</div>
+          <p class="doux">Questionnaire de commande à partager : <a href="/" target="_blank">${echapper(url.origin)}/</a></p>` }),
     );
   }
   return new Response("Page introuvable.", { status: 404 });
@@ -435,50 +472,3 @@ async function webhookStripe(requete, env) {
 
 // ---------- Pages ----------
 
-function pageQuestionnaire(marque, formuleChoisie) {
-  const options = Object.entries(FORMULES)
-    .map(([v, l]) => `<label class="choix"><input type="radio" name="formule" value="${v}" required ${v === (formuleChoisie || "pro") ? "checked" : ""}> ${l}</label>`)
-    .join("");
-  const t = (nom, libelle, attrs = "") => `<label>${libelle}<input name="${nom}" ${attrs}></label>`;
-  const z = (nom, libelle, aide = "", attrs = "") =>
-    `<label>${libelle}${aide ? `<small>${aide}</small>` : ""}<textarea name="${nom}" rows="3" maxlength="${LIMITE}" ${attrs}></textarea></label>`;
-  return page(marque, "Commander votre site",
-    `<p>Répondez à ces questions (10 minutes environ). Nous rédigeons le site à partir de vos réponses et vous le montrons avant toute mise en ligne.</p>
-    <form method="post" action="/commande">
-      <fieldset><legend>Formule</legend>${options}</fieldset>
-      <fieldset><legend>Votre entreprise</legend>
-        ${t("nom", "Nom de l'entreprise *", "required maxlength=120")}
-        ${t("metier", "Métier *", 'required maxlength=120 placeholder="Plombier chauffagiste"')}
-        ${t("adresse", "Adresse *", "required maxlength=200")}
-        <div class="duo">${t("code_postal", "Code postal *", 'required inputmode="numeric" pattern="[0-9]{5}"')}${t("ville", "Ville *", "required maxlength=120")}</div>
-        <div class="duo">${t("telephone", "Téléphone *", 'required type="tel" maxlength=30')}${t("email", "E-mail *", 'required type="email" maxlength=200')}</div>
-        <div class="duo">${t("siret", "SIRET", "maxlength=20")}${t("forme_juridique", "Forme juridique", 'maxlength=80 placeholder="Micro-entreprise, SARL…"')}</div>
-        ${t("dirigeant", "Nom du dirigeant", "maxlength=120")}
-        ${z("horaires", "Horaires", "Une ligne par créneau, par exemple « Lundi au vendredi : 8h - 18h »")}
-        ${z("zone_intervention", "Communes où vous intervenez", "Séparées par des virgules")}
-      </fieldset>
-      <fieldset><legend>Votre activité</legend>
-        ${z("services", "Quels services proposez-vous ? *", "", "required")}
-        ${z("ce_qui_vous_distingue", "Qu'est-ce qui vous distingue ?", "Délais, garanties, savoir-faire… Uniquement des faits vrais.")}
-        ${z("clientele", "Qui sont vos clients ?")}
-        ${z("questions_frequentes", "Quelles questions vos clients vous posent-ils souvent ?")}
-        ${z("marques", "Marques ou matériaux utilisés")}
-        ${t("ton_souhaite", "Ton souhaité", 'maxlength=120 placeholder="Simple, rassurant, professionnel"')}
-      </fieldset>
-      <fieldset><legend>Style du site</legend>
-        <label class="choix"><input type="radio" name="style" value="moderne" checked> Moderne : contrasté, couleurs franches</label>
-        <label class="choix"><input type="radio" name="style" value="chaleureux"> Chaleureux : tons crème, titres élégants</label>
-        <label class="choix"><input type="radio" name="style" value="epure"> Épuré : blanc, sobre, grande typographie</label>
-      </fieldset>
-      <fieldset><legend>Couleurs</legend>
-        <div class="duo"><label>Couleur principale<input type="color" name="couleur_principale" value="#1f4e79"></label>
-        <label>Couleur d'accent<input type="color" name="couleur_accent" value="#f2a900"></label></div>
-      </fieldset>
-      ${z("commentaire", "Autre chose à nous dire ?")}
-      <input class="cache" name="site_web" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <label class="choix"><input type="checkbox" name="consentement" value="oui" required>
-        J'accepte que ces informations servent à créer mon site et à me recontacter. *</label>
-      <button type="submit">Envoyer ma commande</button>
-      <p class="aide">Aucun paiement à cette étape. * champs obligatoires.</p>
-    </form>`);
-}

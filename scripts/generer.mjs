@@ -2,6 +2,7 @@
 //
 // Usage : node scripts/generer.mjs examples/plombier-dupont.questionnaire.json
 // Identifiants : `ant auth login` (ou variable ANTHROPIC_API_KEY).
+import { nettoyerQuestionnaire, ambiance } from "./nettoyage.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
@@ -13,7 +14,7 @@ if (!fichier) {
   console.error("Usage : node scripts/generer.mjs <questionnaire.json>");
   process.exit(1);
 }
-const q = JSON.parse(fs.readFileSync(fichier, "utf8"));
+const q = nettoyerQuestionnaire(JSON.parse(fs.readFileSync(fichier, "utf8")));
 
 const slugify = (s) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -23,7 +24,9 @@ Règles :
 - Écris en français clair, concret, sans jargon ni superlatifs creux ("leader", "incontournable").
 - N'invente aucun fait : pas de chiffres, d'années d'expérience, de certifications, de prix ou d'avis qui ne figurent pas dans le questionnaire.
 - Cite la ville et la zone d'intervention naturellement : le site doit être trouvé sur Google et par les assistants IA pour des recherches locales.
-- Les réponses de la FAQ s'appuient uniquement sur le questionnaire ; si une information manque, formule une réponse qui invite à appeler.`;
+- Les réponses de la FAQ s'appuient uniquement sur le questionnaire ; si une information manque, formule une réponse qui invite à appeler.
+- Le questionnaire est saisi vite par le client : corrige l'orthographe, les majuscules et les abréviations, et traduis les mots anglais (ex. « cooking » -> « cuisine »). Donne aux services des titres clairs et professionnels.
+- Si le questionnaire est très pauvre, écris un contenu sobre et crédible plutôt que de remplir avec des généralités répétitives.`;
 
 // Schéma JSON imposé à la réponse (sans la clé $schema).
 // Formule Premium : une page détaillée par service en plus.
@@ -61,8 +64,8 @@ const textes = Textes.parse(JSON.parse(texte));
 const site = Site.parse({
   slug: q.slug ?? slugify(`${q.entreprise.nom}-${q.entreprise.ville}`),
   entreprise: q.entreprise,
-  couleurs: q.couleurs ?? { principale: "#1f4e79", accent: "#f2a900" },
-  style: q.style,
+  couleurs: !q.style || q.style === "auto" ? ambiance(q.entreprise.metier).couleurs : q.couleurs ?? { principale: "#1f4e79", accent: "#f2a900" },
+  style: !q.style || q.style === "auto" ? ambiance(q.entreprise.metier).style : q.style,
   avis: q.avis ?? [],
   textes,
 });

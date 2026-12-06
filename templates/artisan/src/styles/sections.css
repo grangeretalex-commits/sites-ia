@@ -84,7 +84,8 @@
 
   /* ---------- Contact ---------- */
   .contact { background: var(--principale); color: #fff; }
-  [data-style="epure"] .contact { background: #111; }
+  [data-style="epure"] .contact, [data-style="prestige"] .contact, [data-style="energique"] .contact { background: #111; }
+  [data-style="nature"] .contact { background: color-mix(in srgb, var(--principale) 80%, #0d150e); }
   .contact .surtitre { color: var(--accent); }
   [data-style="epure"] .contact .surtitre { color: #fff; opacity: .7; }
   .contact-grille { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 6vw, 80px); align-items: start; }

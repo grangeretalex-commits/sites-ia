@@ -11,10 +11,13 @@
 //   GET  /admin/espaces                  liste des sites et de leurs accès
 //   POST /admin/espaces/<site>/acces     crée ou renouvelle le mot de passe de l'artisan (affiché une fois)
 
-import { page, champ, echapper, html, redirection, envoyerEmail, egaliteConstante, ajouterParam, motDePasseBasic } from "./outils.js";
+import { pageGestion, ongletsAdmin, champ, echapper, html, redirection, envoyerEmail, egaliteConstante, ajouterParam, motDePasseBasic } from "./outils.js";
 
 const STATUTS_RDV = { a_traiter: "À traiter", confirme: "Confirmé", refuse: "Refusé", fait: "Fait" };
 const MOMENTS = ["Matin", "Après-midi", "Indifférent"];
+const TYPES_PHOTO = ["image/jpeg", "image/png", "image/webp"];
+const TAILLE_MAX_PHOTO = 1.5 * 1024 * 1024; // une ligne D1 est limitée à 2 Mo
+const MAX_PHOTOS = 24;
 const ITERATIONS = 100000; // maximum accepté par PBKDF2 sur Cloudflare Workers
 
 const sitesConnus = (env) => JSON.parse(env.DESTINATAIRES || "{}");
@@ -22,6 +25,8 @@ const sitesConnus = (env) => JSON.parse(env.DESTINATAIRES || "{}");
 // ---------- Aiguillage ----------
 
 export async function routeDynamique(requete, env, url, marque) {
+  const photo = url.pathname.match(/^\/api\/sites\/([a-z0-9-]+)\/photos\/(\d+)$/);
+  if (photo && requete.method === "GET") return imagePhoto(env, photo[1], Number(photo[2]));
   const api = url.pathname.match(/^\/api\/sites\/([a-z0-9-]+)\/(contenu|avis|rendez-vous)$/);
   if (api) {
     const [, site, action] = api;
@@ -56,15 +61,25 @@ function cors() {
 // ---------- API publique ----------
 
 async function contenu(env, site) {
-  const [annonce, actualites, avis] = await Promise.all([
+  const [annonce, actualites, avis, photos] = await Promise.all([
     env.DB.prepare("SELECT texte FROM annonces WHERE site = ?").bind(site).first(),
     env.DB.prepare("SELECT titre, texte, publie_le FROM actualites WHERE site = ? ORDER BY id DESC LIMIT 6").bind(site).all(),
     env.DB.prepare("SELECT auteur, note, texte, recu_le FROM avis WHERE site = ? AND statut = 'publie' ORDER BY id DESC LIMIT 12").bind(site).all(),
+    env.DB.prepare("SELECT id, legende FROM photos WHERE site = ? ORDER BY id DESC LIMIT 24").bind(site).all(),
   ]);
   return Response.json(
-    { annonce: annonce?.texte || null, actualites: actualites.results, avis: avis.results },
+    { annonce: annonce?.texte || null, actualites: actualites.results, avis: avis.results, photos: photos.results },
     { headers: { ...cors(), "Cache-Control": "public, max-age=30" } },
   );
+}
+
+async function imagePhoto(env, site, id) {
+  const p = await env.DB.prepare("SELECT type, donnees FROM photos WHERE id = ? AND site = ?").bind(id, site).first();
+  if (!p) return new Response("Photo introuvable.", { status: 404 });
+  // Une photo n'est jamais modifiée (un nouvel envoi = un nouveau numéro) : cache long.
+  return new Response(new Uint8Array(p.donnees), {
+    headers: { "Content-Type": p.type, "Cache-Control": "public, max-age=31536000, immutable", ...cors() },
+  });
 }
 
 async function nouvelAvis(requete, env, site) {
@@ -153,51 +168,58 @@ function nouveauMotDePasse() {
 
 // ---------- Administration des accès ----------
 
+// Crée (ou remplace) le mot de passe de l'espace d'un site. Renvoie le mot de passe en clair, à transmettre une fois.
+export async function creerAcces(env, site) {
+  const mdp = nouveauMotDePasse();
+  const sel = aleatoireHex(16);
+  await env.DB.prepare(
+    "INSERT INTO espaces (site, hash, sel) VALUES (?, ?, ?) ON CONFLICT (site) DO UPDATE SET hash = excluded.hash, sel = excluded.sel, cree_le = datetime('now')",
+  )
+    .bind(site, await hacher(mdp, sel), sel)
+    .run();
+  return mdp;
+}
+
 export async function adminEspaces(requete, env, url, marque) {
   const acces = url.pathname.match(/^\/admin\/espaces\/([a-z0-9-]+)\/acces$/);
   if (acces && requete.method === "POST") {
     const site = acces[1];
     if (!(site in sitesConnus(env))) return new Response("Site inconnu.", { status: 404 });
-    const mdp = nouveauMotDePasse();
-    const sel = aleatoireHex(16);
-    await env.DB.prepare(
-      "INSERT INTO espaces (site, hash, sel) VALUES (?, ?, ?) ON CONFLICT (site) DO UPDATE SET hash = excluded.hash, sel = excluded.sel, cree_le = datetime('now')",
-    )
-      .bind(site, await hacher(mdp, sel), sel)
-      .run();
+    const mdp = await creerAcces(env, site);
     const adresse = `${url.origin}/espace/${site}`;
     return html(
-      page(marque, `Accès de ${site}`,
-        `<p>À transmettre à l'artisan (ce mot de passe ne sera plus affiché) :</p>
-         <p style="font-size:1.15rem">Adresse : <a href="${adresse}">${adresse}</a><br>
-         Identifiant : <strong>${echapper(site)}</strong><br>Mot de passe : <strong><code>${mdp}</code></strong></p>
-         <p class="aide">Un nouveau clic sur « Créer l'accès » remplace ce mot de passe.</p>
-         <p><a href="/admin/espaces">← Espaces clients</a></p>`),
+      pageGestion({ marque, sousTitre: "Administration", titre: `Accès de ${site}`, onglets: ongletsAdmin("espaces"),
+        contenu: `<div class="carte"><p>À transmettre à l'artisan. Ce mot de passe ne sera plus affiché.</p>
+         <div class="secret">Adresse : <a href="${adresse}">${adresse}</a><br>
+         Identifiant : <strong>${echapper(site)}</strong><br>Mot de passe : <strong><code>${mdp}</code></strong></div>
+         <p class="doux">Un nouveau clic sur « Nouveau mot de passe » remplace celui-ci.</p>
+         <p><a class="bouton secondaire" href="/admin/espaces">← Espaces clients</a></p></div>` }),
     );
   }
   if (url.pathname === "/admin/espaces" && requete.method === "GET") {
-    const { results } = await env.DB.prepare(
-      `SELECT s.site, s.cree_le,
-         (SELECT COUNT(*) FROM rendez_vous r WHERE r.site = s.site AND r.statut = 'a_traiter') AS rdv,
-         (SELECT COUNT(*) FROM avis a WHERE a.site = s.site AND a.statut = 'en_attente') AS avis
-       FROM espaces s`,
-    ).all();
-    const infos = Object.fromEntries(results.map((r) => [r.site, r]));
+    const compte = (table, statut) =>
+      env.DB.prepare(`SELECT site, COUNT(*) AS n FROM ${table} WHERE statut = ? GROUP BY site`).bind(statut).all();
+    const [espaces, rdv, avis, photos, actus] = await Promise.all([
+      env.DB.prepare("SELECT site, cree_le FROM espaces").all(),
+      compte("rendez_vous", "a_traiter"),
+      compte("avis", "en_attente"),
+      env.DB.prepare("SELECT site, COUNT(*) AS n FROM photos GROUP BY site").all(),
+      env.DB.prepare("SELECT site, COUNT(*) AS n FROM actualites GROUP BY site").all(),
+    ]);
+    const parSite = (r) => Object.fromEntries(r.results.map((x) => [x.site, x.n ?? x.cree_le]));
+    const [e, r, a, p, n] = [parSite(espaces), parSite(rdv), parSite(avis), parSite(photos), parSite(actus)];
     const lignes = Object.entries(sitesConnus(env))
-      .map(([site, email]) => {
-        const i = infos[site];
-        return `<tr><td><strong>${echapper(site)}</strong><br><small>${echapper(email)}</small></td>
-          <td>${i ? `Créé le ${echapper(i.cree_le)}` : "Pas encore d'accès"}</td>
-          <td>${i ? `${i.rdv} rendez-vous à traiter<br>${i.avis} avis à valider` : ""}</td>
-          <td><a href="/espace/${site}">Ouvrir l'espace</a>
-            <form method="post" action="/admin/espaces/${site}/acces"><button>${i ? "Nouveau mot de passe" : "Créer l'accès"}</button></form></td></tr>`;
-      })
+      .map(([site, email]) => `<tr><td><strong>${echapper(site)}</strong><br><span class="doux">${echapper(email)}</span></td>
+          <td>${e[site] ? '<span class="badge ok">Accès créé</span>' : '<span class="badge">Pas d\'accès</span>'}</td>
+          <td>${r[site] ? `<span class="badge att">${r[site]} rendez-vous</span> ` : ""}${a[site] ? `<span class="badge att">${a[site]} avis</span>` : ""}${!r[site] && !a[site] ? '<span class="doux">Rien en attente</span>' : ""}</td>
+          <td class="doux">${p[site] || 0} photo(s) · ${n[site] || 0} actualité(s)</td>
+          <td><div class="actions"><a class="bouton secondaire" href="/espace/${site}">Ouvrir</a>
+            <form class="enligne" method="post" action="/admin/espaces/${site}/acces"><button class="secondaire">${e[site] ? "Nouveau mot de passe" : "Créer l'accès"}</button></form></div></td></tr>`)
       .join("");
     return html(
-      page(marque, "Espaces clients",
-        `<p><a href="/admin">← Commandes</a></p>
-         <p>Chaque artisan a son espace pour gérer ses rendez-vous, ses avis, ses actualités et le bandeau d'information de son site.</p>
-         <table><tr><th>Site</th><th>Accès</th><th>En attente</th><th></th></tr>${lignes}</table>`),
+      pageGestion({ marque, sousTitre: "Administration", titre: "Espaces clients", onglets: ongletsAdmin("espaces"),
+        contenu: `<p class="doux">Chaque artisan gère son site depuis son espace : rendez-vous, avis, photos, actualités et bandeau d'information. Votre mot de passe d'administration ouvre tous les espaces.</p>
+          <div class="carte tableau"><table><tr><th>Site</th><th>Accès</th><th>En attente</th><th>Contenu</th><th></th></tr>${lignes}</table></div>` }),
     );
   }
   return null;
@@ -226,7 +248,23 @@ async function espaceArtisan(requete, env, site, reste, marque) {
       if (titre && texte) await env.DB.prepare("INSERT INTO actualites (site, titre, texte) VALUES (?, ?, ?)").bind(site, titre, texte).run();
       return retour;
     }
-    let m = reste.match(/^\/actualites\/(\d+)\/supprimer$/);
+    if (reste === "/photos") {
+      const fichier = f.get("photo");
+      const nombre = await env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE site = ?").bind(site).first("n");
+      if (!fichier || typeof fichier === "string" || !TYPES_PHOTO.includes(fichier.type)) return new Response("Format non accepté (JPEG, PNG ou WebP).", { status: 400 });
+      if (fichier.size > TAILLE_MAX_PHOTO) return new Response("Photo trop lourde (1,5 Mo maximum).", { status: 400 });
+      if (nombre >= MAX_PHOTOS) return new Response(`${MAX_PHOTOS} photos maximum : supprimez-en une d'abord.`, { status: 400 });
+      await env.DB.prepare("INSERT INTO photos (site, type, donnees, legende) VALUES (?, ?, ?, ?)")
+        .bind(site, fichier.type, await fichier.arrayBuffer(), champ(f, "legende").slice(0, 120))
+        .run();
+      return retour;
+    }
+    let m = reste.match(/^\/photos\/(\d+)\/supprimer$/);
+    if (m) {
+      await env.DB.prepare("DELETE FROM photos WHERE id = ? AND site = ?").bind(Number(m[1]), site).run();
+      return retour;
+    }
+    m = reste.match(/^\/actualites\/(\d+)\/supprimer$/);
     if (m) {
       await env.DB.prepare("DELETE FROM actualites WHERE id = ? AND site = ?").bind(Number(m[1]), site).run();
       return retour;
@@ -249,13 +287,21 @@ async function espaceArtisan(requete, env, site, reste, marque) {
   if (reste !== "" && reste !== "/") return new Response("Page introuvable.", { status: 404 });
 
   const q = (sql) => env.DB.prepare(sql).bind(site);
-  const [annonce, rdv, avis, actualites, messages] = await Promise.all([
+  const [annonce, rdv, avis, actualites, messages, photos] = await Promise.all([
     q("SELECT texte FROM annonces WHERE site = ?").first(),
     q("SELECT * FROM rendez_vous WHERE site = ? ORDER BY statut = 'a_traiter' DESC, date_souhaitee, id DESC LIMIT 100").all(),
     q("SELECT * FROM avis WHERE site = ? ORDER BY statut = 'en_attente' DESC, id DESC LIMIT 100").all(),
     q("SELECT * FROM actualites WHERE site = ? ORDER BY id DESC LIMIT 50").all(),
     q("SELECT recu_le, nom, telephone, email, message FROM messages WHERE site = ? ORDER BY id DESC LIMIT 50").all(),
+    q("SELECT id, legende FROM photos WHERE site = ? ORDER BY id DESC").all(),
   ]);
+  const vignettes = photos.results
+    .map(
+      (p) => `<figure class="vignette"><img src="/api/sites/${site}/photos/${p.id}" alt="" loading="lazy">
+        <figcaption>${echapper(p.legende) || "<em>Sans légende</em>"}</figcaption>
+        <form method="post" action="/espace/${site}/photos/${p.id}/supprimer" onsubmit="return confirm('Supprimer cette photo du site ?')"><button class="petit danger">Supprimer</button></form></figure>`,
+    )
+    .join("");
 
   const lignesRdv = rdv.results
     .map(
@@ -291,40 +337,79 @@ async function espaceArtisan(requete, env, site, reste, marque) {
   const aTraiter = rdv.results.filter((r) => r.statut === "a_traiter").length;
   const aValider = avis.results.filter((a) => a.statut === "en_attente").length;
 
+  const kpi = (valeur, libelle, lien, alerte) => `<a class="kpi${alerte ? " alerte" : ""}" href="${lien}"><b>${valeur}</b><span>${libelle}</span></a>`;
   return html(
-    page(`${marque} · Espace client`, "Mon site",
-      `<style>body{max-width:60rem}.neuf{background:#fff8e6}.petit{padding:.3rem .7rem;font-size:.85rem;margin:.2rem 0}
-        section{margin:2rem 0}h2{font-size:1.25rem;border-bottom:2px solid #1f4e79;padding-bottom:.3rem}ul.actus{padding-left:1.1rem}ul.actus li{margin-bottom:1rem}
-        .resume{display:flex;gap:1rem;flex-wrap:wrap}.resume a{flex:1;min-width:10rem;background:#f2f5f9;border-radius:.6rem;padding:1rem;text-decoration:none;color:inherit}.resume strong{font-size:1.6rem;display:block}</style>
-      <div class="resume">
-        <a href="#rendez-vous"><strong>${aTraiter}</strong>rendez-vous à traiter</a>
-        <a href="#avis"><strong>${aValider}</strong>avis à valider</a>
-        <a href="#messages"><strong>${messages.results.length}</strong>messages reçus</a>
+    pageGestion({ marque, sousTitre: "Espace client", titre: `Mon site · ${site}`,
+      onglets: [
+        { href: "#rendez-vous", libelle: "Rendez-vous", nombre: aTraiter },
+        { href: "#avis", libelle: "Avis", nombre: aValider },
+        { href: "#photos", libelle: "Photos" },
+        { href: "#actualites", libelle: "Actualités" },
+        { href: "#annonce", libelle: "Bandeau" },
+        { href: "#messages", libelle: "Messages" },
+      ],
+      contenu: `<div class="kpis">
+        ${kpi(aTraiter, "rendez-vous à traiter", "#rendez-vous", aTraiter > 0)}
+        ${kpi(aValider, "avis à valider", "#avis", aValider > 0)}
+        ${kpi(messages.results.length, "messages reçus", "#messages")}
+        ${kpi(photos.results.length, "photos en ligne", "#photos")}
       </div>
 
-      <section id="rendez-vous"><h2>Demandes de rendez-vous</h2>
-        ${lignesRdv ? `<table><tr><th>Date souhaitée</th><th>Client</th><th>Demande</th><th>État</th></tr>${lignesRdv}</table>` : "<p>Aucune demande pour l'instant.</p>"}
-        <p class="aide">Appelez le client pour fixer l'heure, puis passez la demande à « Confirmé ».</p></section>
+      <section class="carte" id="rendez-vous"><h2>Demandes de rendez-vous</h2>
+        ${lignesRdv ? `<div class="tableau"><table><tr><th>Date souhaitée</th><th>Client</th><th>Demande</th><th>État</th></tr>${lignesRdv}</table></div>` : "<p>Aucune demande pour l'instant.</p>"}
+        <p class="doux">Appelez le client pour fixer l'heure, puis passez la demande à « Confirmé ».</p></section>
 
-      <section id="avis"><h2>Avis clients</h2>
-        ${lignesAvis ? `<table><tr><th>Note</th><th>Avis</th><th>État</th></tr>${lignesAvis}</table>` : "<p>Aucun avis pour l'instant.</p>"}
-        <p class="aide">Un avis n'apparaît sur votre site qu'après avoir cliqué sur « Publier ».</p></section>
+      <section class="carte" id="avis"><h2>Avis clients</h2>
+        ${lignesAvis ? `<div class="tableau"><table><tr><th>Note</th><th>Avis</th><th>État</th></tr>${lignesAvis}</table></div>` : "<p>Aucun avis pour l'instant.</p>"}
+        <p class="doux">Un avis n'apparaît sur votre site qu'après avoir cliqué sur « Publier ».</p></section>
 
-      <section id="actualites"><h2>Actualités</h2>
+      <section class="carte" id="photos"><h2>Photos de vos réalisations</h2>
+        <form method="post" action="/espace/${site}/photos" enctype="multipart/form-data" id="envoi-photo">
+          <label>Photo <small>Prise avec votre téléphone, elle est réduite automatiquement avant l'envoi.</small>
+          <input type="file" name="photo" accept="image/*" required></label>
+          <label>Légende <small>Ex. : « Salle de bain refaite à Sète »</small><input name="legende" maxlength="120"></label>
+          <button>Ajouter au site</button> <span id="etat-photo" class="doux"></span></form>
+        ${vignettes ? `<div class="vignettes">${vignettes}</div>` : "<p>Aucune photo pour l'instant. Les photos de chantiers rendent un site beaucoup plus convaincant.</p>"}
+        <script>
+          // Réduit la photo (1600 px, JPEG) avant l'envoi : rapide sur mobile et léger pour le site.
+          document.getElementById("envoi-photo").addEventListener("submit", async (ev) => {
+            ev.preventDefault();
+            const form = ev.target, etat = document.getElementById("etat-photo");
+            const fichier = form.photo.files[0];
+            if (!fichier) return;
+            etat.textContent = "Préparation…";
+            try {
+              const img = await createImageBitmap(fichier);
+              const r = Math.min(1, 1600 / Math.max(img.width, img.height));
+              const c = new OffscreenCanvas(Math.round(img.width * r), Math.round(img.height * r));
+              c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+              const blob = await c.convertToBlob({ type: "image/jpeg", quality: 0.82 });
+              const fd = new FormData();
+              fd.append("photo", blob, "photo.jpg");
+              fd.append("legende", form.legende.value);
+              etat.textContent = "Envoi…";
+              const rep = await fetch(form.action, { method: "POST", body: fd, credentials: "same-origin" });
+              if (!rep.ok && !rep.redirected) throw new Error(await rep.text());
+              location.reload();
+            } catch (e) { etat.textContent = "Échec : " + (e.message || "réessayez avec une autre photo"); }
+          });
+        </script></section>
+
+      <section class="carte" id="actualites"><h2>Actualités</h2>
         <form method="post" action="/espace/${site}/actualites">
           <label>Titre<input name="titre" maxlength="120" required placeholder="Ex. : Nouveau : pose de pompes à chaleur"></label>
           <label>Texte<textarea name="texte" rows="4" maxlength="1500" required></textarea></label>
           <button>Publier sur le site</button></form>
-        ${listeActus ? `<ul class="actus">${listeActus}</ul>` : ""}</section>
+        ${listeActus ? `<ul class="actus" style="padding-left:18px;margin-top:18px">${listeActus}</ul>` : ""}</section>
 
-      <section id="annonce"><h2>Bandeau d'information</h2>
+      <section class="carte" id="annonce"><h2>Bandeau d'information</h2>
         <form method="post" action="/espace/${site}/annonce">
           <label>Message affiché en haut du site <small>Ex. : « Fermé du 23 au 31 décembre, urgences au 06… ». Videz le champ pour le retirer.</small>
           <input name="texte" maxlength="300" value="${echapper(annonce?.texte || "")}"></label>
           <button>Enregistrer</button></form></section>
 
-      <section id="messages"><h2>Messages de contact</h2>
-        ${lignesMessages ? `<table><tr><th>Reçu le (UTC)</th><th>Visiteur</th><th>Message</th></tr>${lignesMessages}</table>` : "<p>Aucun message pour l'instant.</p>"}</section>`),
+      <section class="carte" id="messages"><h2>Messages de contact</h2>
+        ${lignesMessages ? `<div class="tableau"><table><tr><th>Reçu le (UTC)</th><th>Visiteur</th><th>Message</th></tr>${lignesMessages}</table></div>` : "<p>Aucun message pour l'instant.</p>"}</section>` }),
   );
 }
 
