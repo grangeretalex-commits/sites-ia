@@ -60,6 +60,7 @@ wrangler(["d1", "migrations", "apply", NOM_BASE, "--remote", "--config", configG
 const secrets = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "secrets-")), "secrets.json");
 const valeursSecretes = { ADMIN_MOT_DE_PASSE: process.env.ADMIN_MOT_DE_PASSE };
 if (process.env.RESEND_API_KEY) valeursSecretes.RESEND_API_KEY = process.env.RESEND_API_KEY;
+if (process.env.STRIPE_SECRET_KEY) valeursSecretes.STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY;
 fs.writeFileSync(secrets, JSON.stringify(valeursSecretes), { mode: 0o600 });
 const args = ["deploy", "--config", configGeneree, "--secrets-file", secrets];
 let sortie;
@@ -70,7 +71,36 @@ try {
 }
 console.log(sortie);
 
-const adresse = sortie.match(/https:\/\/\S+\.workers\.dev/)?.[0];
+let adresse = sortie.match(/https:\/\/\S+\.workers\.dev/)?.[0];
+
+// 5. Stripe : crée une seule fois le point de réception des événements (webhook), puis redéploie
+//    avec son secret. Stripe ne redonne jamais ce secret : on ne le crée que s'il n'existe pas.
+if (process.env.STRIPE_SECRET_KEY && adresse) {
+  const auth = { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}` };
+  const cible = `${adresse}/stripe/webhook`;
+  const liste = await (await fetch("https://api.stripe.com/v1/webhook_endpoints?limit=100", { headers: auth })).json();
+  if (liste.error) throw new Error(`Stripe : ${liste.error.message}`);
+  if (liste.data.some((w) => w.url === cible)) {
+    console.log(`Webhook Stripe déjà en place : ${cible}`);
+  } else {
+    const params = new URLSearchParams({ url: cible, description: "Commandes : paiements et abonnements" });
+    for (const e of ["checkout.session.completed", "invoice.paid", "invoice.payment_failed", "customer.subscription.deleted"]) {
+      params.append("enabled_events[]", e);
+    }
+    const w = await (await fetch("https://api.stripe.com/v1/webhook_endpoints", { method: "POST", headers: auth, body: params })).json();
+    if (w.error) throw new Error(`Stripe : ${w.error.message}`);
+    const dossierSecrets = fs.mkdtempSync(path.join(os.tmpdir(), "secrets-"));
+    const fichier = path.join(dossierSecrets, "secrets.json");
+    fs.writeFileSync(fichier, JSON.stringify({ ...valeursSecretes, STRIPE_WEBHOOK_SECRET: w.secret }), { mode: 0o600 });
+    try {
+      wrangler(["deploy", "--config", configGeneree, "--secrets-file", fichier]);
+    } finally {
+      fs.rmSync(dossierSecrets, { recursive: true, force: true });
+    }
+    console.log(`Webhook Stripe créé : ${cible}`);
+  }
+}
+
 console.log(adresse ? `Questionnaire en ligne : ${adresse}\nAdministration : ${adresse}/admin` : "Adresse non trouvée dans la sortie.");
 if (process.env.GITHUB_STEP_SUMMARY && adresse) {
   fs.appendFileSync(
