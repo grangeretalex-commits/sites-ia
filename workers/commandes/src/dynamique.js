@@ -14,6 +14,7 @@
 import { courriel } from "./email.js";
 import { actionModification, carteModifications } from "./modifications.js";
 import { enregistrerStat, carteFrequentation } from "./stats.js";
+import { repondre } from "./assistant.js";
 import { creneauxLibres, creneauDisponible, enregistrerAgenda, carteAgenda } from "./agenda.js";
 import { pageGestion, ongletsAdmin, champ, echapper, html, redirection, envoyerEmail, egaliteConstante, ajouterParam, motDePasseBasic, ipDe, compter, lireCompteur, tropDeTentatives } from "./outils.js";
 
@@ -33,7 +34,7 @@ const sitesConnus = (env) => JSON.parse(env.DESTINATAIRES || "{}");
 export async function routeDynamique(requete, env, url, marque) {
   const photo = url.pathname.match(/^\/api\/sites\/([a-z0-9-]+)\/photos\/(\d+)$/);
   if (photo && requete.method === "GET") return imagePhoto(env, photo[1], Number(photo[2]));
-  const api = url.pathname.match(/^\/api\/sites\/([a-z0-9-]+)\/(contenu|avis|rendez-vous|creneaux|stat)$/);
+  const api = url.pathname.match(/^\/api\/sites\/([a-z0-9-]+)\/(contenu|avis|rendez-vous|creneaux|stat|assistant)$/);
   if (api) {
     const [, site, action] = api;
     if (!(site in sitesConnus(env))) return new Response("Site inconnu.", { status: 404, headers: cors() });
@@ -43,6 +44,7 @@ export async function routeDynamique(requete, env, url, marque) {
       return Response.json((await creneauxLibres(env, site)) || { jours: [] }, { headers: { ...cors(), "Cache-Control": "no-store" } });
     }
     if (action === "stat" && requete.method === "POST") return enregistrerStat(requete, env, site);
+    if (action === "assistant" && requete.method === "POST") return repondre(requete, env, site, (await lireReglage(env, site, "assistant")) === "oui");
     if (action === "avis" && requete.method === "POST") return nouvelAvis(requete, env, site);
     if (action === "rendez-vous" && requete.method === "POST") return nouveauRendezVous(requete, env, site);
     return new Response("Méthode refusée.", { status: 405 });
@@ -98,16 +100,18 @@ export function lienGoogleValide(texte) {
 // ---------- API publique ----------
 
 async function contenu(env, site) {
-  const [annonce, actualites, avis, photos, tarifs, google] = await Promise.all([
+  const [annonce, actualites, avis, photos, tarifs, google, assistant] = await Promise.all([
     env.DB.prepare("SELECT texte FROM annonces WHERE site = ?").bind(site).first(),
     env.DB.prepare("SELECT titre, texte, publie_le FROM actualites WHERE site = ? ORDER BY id DESC LIMIT 6").bind(site).all(),
     env.DB.prepare("SELECT auteur, note, texte, recu_le FROM avis WHERE site = ? AND statut = 'publie' ORDER BY id DESC LIMIT 12").bind(site).all(),
     env.DB.prepare("SELECT id, legende FROM photos WHERE site = ? ORDER BY id DESC LIMIT 24").bind(site).all(),
     env.DB.prepare("SELECT categorie, intitule, prix, detail FROM tarifs WHERE site = ? ORDER BY ordre, id LIMIT 80").bind(site).all(),
     lireReglage(env, site, "avis_google"),
+    lireReglage(env, site, "assistant"),
   ]);
   return Response.json(
-    { annonce: annonce?.texte || null, actualites: actualites.results, avis: avis.results, photos: photos.results, tarifs: tarifs.results, avis_google: google },
+    { annonce: annonce?.texte || null, actualites: actualites.results, avis: avis.results, photos: photos.results, tarifs: tarifs.results, avis_google: google,
+      assistant: assistant === "oui" && !!env.ANTHROPIC_API_KEY },
     { headers: { ...cors(), "Cache-Control": "public, max-age=30" } },
   );
 }
@@ -315,6 +319,10 @@ async function espaceArtisan(requete, env, site, reste, marque) {
       }
       return retour;
     }
+    if (reste === "/assistant") {
+      await ecrireReglage(env, site, "assistant", champ(f, "actif") === "oui" ? "oui" : null);
+      return redirection(`/espace/${site}#assistant`);
+    }
     if (reste === "/avis-google") {
       const brut = champ(f, "lien");
       const lien = lienGoogleValide(brut);
@@ -428,6 +436,7 @@ async function espaceArtisan(requete, env, site, reste, marque) {
     lireReglage(env, site, "avis_google"),
   ]);
   const { results: pieces } = await q("SELECT id, message_id FROM pieces_jointes WHERE site = ? ORDER BY id").all();
+  const assistantActif = (await lireReglage(env, site, "assistant")) === "oui";
   const carteModif = await carteModifications(env, site);
   const frequentation = await carteFrequentation(env, site);
   const lignesTarifs = tarifs.results
@@ -498,6 +507,7 @@ async function espaceArtisan(requete, env, site, reste, marque) {
         { href: "#frequentation", libelle: "Fréquentation" },
         { href: "#modifier", libelle: "Modifier mon site" },
         { href: "#agenda", libelle: "Agenda" },
+        { href: "#assistant", libelle: "Assistant" },
         { href: "#avis", libelle: "Avis", nombre: aValider },
         { href: "#photos", libelle: "Photos" },
         { href: "#tarifs", libelle: "Tarifs" },
@@ -521,6 +531,15 @@ async function espaceArtisan(requete, env, site, reste, marque) {
       ${carteModif}
 
       ${carteAgenda(site, agenda)}
+
+      <section class="carte" id="assistant"><h2>Assistant sur votre site</h2>
+        <p>Un assistant répond aux questions de vos visiteurs, jour et nuit, à partir des informations de votre site (services, horaires, zone, questions fréquentes, tarifs). Il ne donne jamais de prix ou de date qui n'y figurent pas et propose toujours de vous appeler ou de demander un devis.</p>
+        <form method="post" action="/espace/${site}/assistant" class="actions">
+          <input type="hidden" name="actif" value="${assistantActif ? "non" : "oui"}">
+          <span class="badge ${assistantActif ? "ok" : ""}">${assistantActif ? "Activé" : "Désactivé"}</span>
+          <button${assistantActif ? ' class="secondaire"' : ""}>${assistantActif ? "Désactiver l'assistant" : "Activer l'assistant"}</button>
+        </form>
+        ${env.ANTHROPIC_API_KEY ? "" : '<p class="doux">Le service n\'est pas encore disponible : il le sera dès sa mise en route.</p>'}</section>
 
       <section class="carte" id="avis"><h2>Avis clients</h2>
         ${lignesAvis ? `<div class="tableau"><table><tr><th>Note</th><th>Avis</th><th>État</th></tr>${lignesAvis}</table></div>` : "<p>Aucun avis pour l'instant.</p>"}

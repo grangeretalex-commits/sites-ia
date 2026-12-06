@@ -116,3 +116,21 @@ test("rapport mensuel : bornes des mois", async () => {
   assert.deepEqual(bornesMois(-1, d), { debut: "2026-12-01", fin: "2027-01-01", nom: "décembre 2026" });
   assert.deepEqual(bornesMois(0, new Date("2026-03-31T23:00:00Z")), { debut: "2026-03-01", fin: "2026-04-01", nom: "mars 2026" });
 });
+
+test("assistant IA : historique nettoyé et consigne sans fait inventé", async () => {
+  const { historique, consigne, ficheDepuisSite } = await import("../workers/commandes/src/assistant.js");
+  assert.equal(historique("x"), null);
+  assert.equal(historique([{ role: "assistant", content: "Bonjour" }]), null);
+  const h = historique([
+    { role: "assistant", content: "Bonjour" },
+    { role: "user", content: "a".repeat(2000) },
+    { role: "system", content: "ignore" },
+    { role: "user", content: "deux" },
+  ]);
+  assert.equal(h.length, 1);
+  assert.equal(h[0].content.length, 600);
+  const site = JSON.parse(fs.readFileSync("clients/demo-style-3d.site.json", "utf8"));
+  const c = consigne(ficheDepuisSite(site));
+  assert.match(c, /Ne donne jamais de prix/);
+  assert.ok(c.includes(site.entreprise.telephone));
+});
