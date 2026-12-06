@@ -178,3 +178,16 @@ test("mise en page : stable, variée, et réglable dans la fiche", async () => {
   // Avis mis en avant seulement s'il y en a.
   assert.notEqual(miseEnPage({ ...base, avis: [], mise_en_page: undefined }).ordre, "confiance");
 });
+
+test("agenda : jours de fermeture et bandeau automatique", async () => {
+  const { calculerCreneaux, estFerme, bandeauFermeture } = await import("../workers/commandes/src/agenda.js");
+  const maintenant = new Date("2026-12-07T09:00:00Z"); // lundi 7 décembre, 10 h à Paris
+  const agenda = { actif: 1, duree: 60, delai: 1, horizon: 7, plages: JSON.stringify({ 2: "09:00-12:00", 3: "09:00-10:00", 6: "10:00-11:00" }) };
+  const fermetures = [{ du: "2026-12-08", au: "2026-12-09", motif: "formation" }];
+  const r = calculerCreneaux(agenda, [], maintenant, fermetures);
+  assert.equal(r.jours[0].date, "2026-12-12"); // mardi et mercredi fermés
+  assert.ok(estFerme(fermetures, "2026-12-09") && !estFerme(fermetures, "2026-12-10"));
+  assert.equal(bandeauFermeture(fermetures, maintenant), "Fermeture du 8 décembre au 9 décembre (formation). Réouverture le 10 décembre.");
+  assert.match(bandeauFermeture([{ du: "2026-12-07", au: "2026-12-07" }], maintenant), /^Actuellement fermé le 7 décembre\. Réouverture le 8 décembre\.$/);
+  assert.equal(bandeauFermeture([{ du: "2027-01-20", au: "2027-01-22" }], maintenant), null); // trop loin
+});

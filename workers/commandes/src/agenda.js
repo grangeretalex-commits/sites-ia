@@ -39,8 +39,29 @@ const jourSemaine = (iso) => ((new Date(`${iso}T12:00:00Z`).getUTCDay() + 6) % 7
 const libelleJour = (iso) =>
   new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));
 
-/** Calcul pur (testable) : créneaux libres à partir des réglages et des rendez-vous déjà pris. */
-export function calculerCreneaux(agenda, pris, maintenant = new Date()) {
+/** Vrai si la date (AAAA-MM-JJ) tombe dans un jour de fermeture. */
+export const estFerme = (fermetures, date) => (fermetures || []).some((f) => f.du <= date && date <= f.au);
+
+const dateCourte = (iso) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));
+
+/** Bandeau automatique : fermeture en cours ou qui commence dans les 10 jours. */
+export function bandeauFermeture(fermetures, maintenant = new Date()) {
+  const { date: aujourdhui } = maintenantParis(maintenant);
+  const limite = ajouterJours(aujourdhui, 10);
+  const f = (fermetures || []).filter((x) => x.au >= aujourdhui && x.du <= limite).sort((a, b) => (a.du < b.du ? -1 : 1))[0];
+  if (!f) return null;
+  const periode = f.du === f.au ? `le ${dateCourte(f.du)}` : `du ${dateCourte(f.du)} au ${dateCourte(f.au)}`;
+  const reouverture = dateCourte(ajouterJours(f.au, 1));
+  return `${f.du <= aujourdhui ? "Actuellement fermé" : "Fermeture"} ${periode}${f.motif ? ` (${f.motif})` : ""}. Réouverture le ${reouverture}.`;
+}
+
+export async function fermeturesDuSite(env, site) {
+  const { results } = await env.DB.prepare("SELECT id, du, au, motif FROM fermetures WHERE site = ? AND au >= date('now', '-1 day') ORDER BY du").bind(site).all();
+  return results;
+}
+
+/** Calcul pur (testable) : créneaux libres à partir des réglages, des rendez-vous déjà pris et des jours de fermeture. */
+export function calculerCreneaux(agenda, pris, maintenant = new Date(), fermetures = []) {
   if (!agenda?.actif) return null;
   const plages = JSON.parse(agenda.plages || "{}");
   const occupes = new Set(pris.map((r) => `${r.date_souhaitee} ${r.heure}`));
@@ -48,6 +69,7 @@ export function calculerCreneaux(agenda, pris, maintenant = new Date()) {
   const jours = [];
   for (let i = agenda.delai; i <= Math.max(agenda.delai, agenda.horizon); i++) {
     const date = ajouterJours(aujourdhui, i);
+    if (estFerme(fermetures, date)) continue;
     const heures = [];
     for (const [debut, fin] of lirePlages(plages[jourSemaine(date)])) {
       for (let t = debut; t + agenda.duree <= fin; t += agenda.duree) {
@@ -69,7 +91,7 @@ export async function creneauxLibres(env, site) {
   )
     .bind(site, ...STATUTS_OCCUPES)
     .all();
-  return calculerCreneaux(agenda, results);
+  return calculerCreneaux(agenda, results, new Date(), await fermeturesDuSite(env, site));
 }
 
 /** Vrai si le créneau demandé est proposé et encore libre. */
@@ -96,8 +118,25 @@ export async function enregistrerAgenda(env, site, f) {
     .run();
 }
 
-/** Carte « Agenda en ligne » de l'espace artisan. */
-export function carteAgenda(site, agenda) {
+/** Ajoute ou supprime un jour (ou une période) de fermeture. Renvoie un message d'erreur, ou "" si tout va bien. */
+export async function enregistrerFermeture(env, site, f) {
+  const iso = /^\d{4}-\d{2}-\d{2}$/;
+  const du = champ(f, "du");
+  const au = champ(f, "au") || du;
+  if (!iso.test(du) || !iso.test(au) || au < du) return "dates";
+  const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM fermetures WHERE site = ? AND au >= date('now')").bind(site).first();
+  if (n >= 30) return "trop";
+  await env.DB.prepare("INSERT INTO fermetures (site, du, au, motif) VALUES (?, ?, ?, ?)").bind(site, du, au, champ(f, "motif").slice(0, 60) || null).run();
+  return "";
+}
+export async function supprimerFermeture(env, site, id) {
+  await env.DB.prepare("DELETE FROM fermetures WHERE id = ? AND site = ?").bind(id, site).run();
+}
+
+const dateLongue = (iso) => new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));
+
+/** Carte « Agenda en ligne » de l'espace artisan (avec les jours de fermeture). */
+export function carteAgenda(site, agenda, fermetures = [], erreur = "") {
   const plages = JSON.parse(agenda?.plages || "{}");
   const defaut = { 1: "09:00-12:00, 14:00-18:00", 2: "09:00-12:00, 14:00-18:00", 3: "09:00-12:00, 14:00-18:00", 4: "09:00-12:00, 14:00-18:00", 5: "09:00-12:00, 14:00-18:00" };
   const valeurs = agenda ? plages : defaut;
@@ -115,5 +154,18 @@ export function carteAgenda(site, agenda) {
       </div>
       <label>Jusqu'à<select name="horizon">${[7, 14, 21, 30, 60].map((d) => `<option value="${d}" ${d === (agenda?.horizon ?? 21) ? "selected" : ""}>${d} jours à l'avance</option>`).join("")}</select></label>
       <button>Enregistrer l'agenda</button>
+    </form>
+    <h3 id="fermetures" style="margin-top:28px">Jours de fermeture</h3>
+    <p class="doux">Congés, jour férié, formation : ces jours-là, personne ne peut réserver, et un bandeau prévient vos visiteurs 10 jours avant.</p>
+    ${erreur === "dates" ? '<p class="badge ko">Dates invalides : la date de fin doit être après la date de début.</p>' : erreur === "trop" ? '<p class="badge ko">30 fermetures au plus : supprimez-en une ancienne.</p>' : ""}
+    ${fermetures.length ? `<ul class="liste">${fermetures.map((x) => `<li style="display:flex;justify-content:space-between;gap:12px;align-items:center"><span><strong>${x.du === x.au ? `Le ${dateLongue(x.du)}` : `Du ${dateLongue(x.du)} au ${dateLongue(x.au)}`}</strong>${x.motif ? ` · ${echapper(x.motif)}` : ""}</span>
+      <form method="post" action="/espace/${site}/fermeture/${x.id}/supprimer" style="margin:0"><button class="secondaire" style="padding:6px 12px">Supprimer</button></form></li>`).join("")}</ul>` : '<p class="doux">Aucune fermeture prévue.</p>'}
+    <form method="post" action="/espace/${site}/fermeture">
+      <div class="duo">
+        <label>Du<input type="date" name="du" required></label>
+        <label>Au (inclus) <small class="doux">vide = un seul jour</small><input type="date" name="au"></label>
+      </div>
+      <label>Motif <small class="doux">(facultatif, affiché aux visiteurs)</small><input name="motif" maxlength="60" placeholder="Ex. : congés d'été"></label>
+      <button>Ajouter la fermeture</button>
     </form></section>`;
 }
