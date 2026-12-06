@@ -25,7 +25,11 @@ export const TextesIA = z.object({
 
 // Le site complet = faits du questionnaire + textes de l'IA.
 export const Site = z.object({
-  slug: z.string(),
+  slug: z.string().regex(/^[a-z0-9-]+$/, "slug : minuscules, chiffres et tirets uniquement"),
+  // Nom du projet Cloudflare Pages (par défaut : site-<slug>).
+  projet_pages: z.string().regex(/^[a-z0-9-]{1,58}$/).optional(),
+  // Domaine du client une fois branché (ex. plomberie-dupont.fr).
+  domaine: z.string().optional(),
   entreprise: z.object({
     nom: z.string(),
     metier: z.string(),

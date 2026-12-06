@@ -1,0 +1,56 @@
+# Met en ligne les sites clients sur Cloudflare Pages.
+# - Un fichier clients/*.site.json ajouté ou modifié : seul ce site est redéployé.
+# - Le modèle ou les scripts modifiés, ou lancement manuel : tous les sites sont redéployés.
+# Secrets requis : CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
+# Variable optionnelle (Settings → Variables) : FORM_ENDPOINT.
+name: Mise en ligne des sites
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "clients/**"
+      - "templates/**"
+      - "scripts/**"
+      - "package-lock.json"
+      - ".github/workflows/deploiement-sites.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploiement-sites
+  cancel-in-progress: false
+
+jobs:
+  deployer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Choisir les sites à déployer
+        id: choix
+        env:
+          AVANT: ${{ github.event.before }}
+          EVENEMENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENEMENT" != "push" ] || ! git cat-file -e "$AVANT^{commit}" 2>/dev/null; then
+            echo "fichiers=" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          changes=$(git diff --name-only "$AVANT" HEAD)
+          if echo "$changes" | grep -qvE '^clients/'; then
+            echo "fichiers=" >> "$GITHUB_OUTPUT"   # modèle ou scripts touchés : tout redéployer
+          else
+            echo "fichiers=$(echo "$changes" | grep -E '\.site\.json$' | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Construire et mettre en ligne
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          FORM_ENDPOINT: ${{ vars.FORM_ENDPOINT }}
+          FICHIERS: ${{ steps.choix.outputs.fichiers }}
+        run: node scripts/deployer.mjs $FICHIERS
