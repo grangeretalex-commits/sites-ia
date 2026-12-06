@@ -90,6 +90,136 @@
         "question": "Dans quelles communes intervenez-vous ?",
         "reponse": "Villeurbanne, Lyon, Vaulx-en-Velin, Bron et Caluire-et-Cuire."
       }
+    ],
+    "pages_services": [
+      {
+        "slug": "depannage-fuite-debouchage-villeurbanne",
+        "titre_seo": "Dépannage fuite et débouchage à Villeurbanne | Plomberie Dupont",
+        "description_seo": "Fuite d'eau ou canalisation bouchée à Villeurbanne ou Lyon Est ? Intervention le jour même en cas d'urgence, devis gratuit et écrit avant toute intervention.",
+        "titre": "Dépannage de fuite et débouchage à Villeurbanne",
+        "introduction": "Une fuite sous l'évier, un WC qui déborde, une canalisation qui ne s'écoule plus : ce sont des urgences. Nous intervenons le jour même à Villeurbanne et à Lyon Est, avec un devis écrit avant de commencer.",
+        "sections": [
+          {
+            "titre": "Comment se passe une intervention",
+            "texte": "Vous appelez, nous fixons ensemble un créneau, le jour même en cas d'urgence. Sur place, nous cherchons l'origine de la fuite ou du bouchon, puis nous vous remettons un devis gratuit et écrit. Les travaux ne commencent qu'avec votre accord. C'est toujours le même artisan qui se déplace : vous savez à qui vous avez affaire."
+          },
+          {
+            "titre": "Les situations les plus fréquentes",
+            "texte": "Fuite sur un raccord, un flexible ou un robinet, joint fatigué, siphon bouché, évacuation de douche lente, WC qui ne se vide plus. Certaines réparations se font en une seule visite ; pour d'autres, il faut commander une pièce. Dans tous les cas, nous vous expliquons ce que nous faisons et pourquoi."
+          },
+          {
+            "titre": "En attendant notre arrivée",
+            "texte": "En cas de fuite, fermez le robinet d'arrivée d'eau (souvent près du compteur) et coupez l'électricité si l'eau approche d'une prise. Épongez et placez un récipient sous la fuite. Pour un bouchon, évitez les produits chimiques agressifs : ils abîment les canalisations et compliquent l'intervention."
+          },
+          {
+            "titre": "Où intervenons-nous ?",
+            "texte": "Nous intervenons à Villeurbanne, Lyon, Vaulx-en-Velin, Bron et Caluire-et-Cuire. Pour une autre commune proche, appelez-nous : nous vous dirons tout de suite si nous pouvons venir."
+          }
+        ],
+        "faq": [
+          {
+            "question": "Venez-vous le samedi pour une fuite ?",
+            "reponse": "Le samedi, nous intervenons pour les urgences uniquement. Appelez-nous pour savoir si nous pouvons venir."
+          },
+          {
+            "question": "Le devis est-il payant ?",
+            "reponse": "Non, le devis est gratuit et écrit, et il vous est remis avant toute intervention."
+          }
+        ]
+      },
+      {
+        "slug": "chauffe-eau-villeurbanne",
+        "titre_seo": "Installation et remplacement de chauffe-eau à Villeurbanne",
+        "description_seo": "Chauffe-eau en panne ou à remplacer à Villeurbanne et Lyon Est ? Installation, remplacement, devis gratuit et écrit. Atlantic et autres marques.",
+        "titre": "Installation et remplacement de chauffe-eau",
+        "introduction": "Plus d'eau chaude, une fuite au pied du ballon ou un appareil trop ancien : nous installons et remplaçons votre chauffe-eau à Villeurbanne et dans les communes voisines.",
+        "sections": [
+          {
+            "titre": "Réparer ou remplacer ?",
+            "texte": "Une résistance ou un thermostat se remplace souvent. Si la cuve fuit, le remplacement s'impose. Nous diagnostiquons sur place et vous indiquons clairement les deux options, avec un devis écrit et gratuit pour chacune."
+          },
+          {
+            "titre": "Le jour de l'installation",
+            "texte": "Nous vidangeons et déposons l'ancien appareil, installons le nouveau, vérifions les raccordements et la sécurité, puis remettons en eau. Nous vous montrons les réglages utiles et l'entretien à prévoir."
+          },
+          {
+            "titre": "Marques",
+            "texte": "Nous travaillons notamment avec Atlantic. Si vous avez une préférence ou un appareil déjà acheté, dites-le-nous lors de votre appel."
+          }
+        ],
+        "faq": [
+          {
+            "question": "Combien coûte un déplacement ?",
+            "reponse": "Appelez-nous : nous vous indiquons le prix du déplacement avant de venir, et le devis des travaux est gratuit."
+          },
+          {
+            "question": "Reprenez-vous l'ancien chauffe-eau ?",
+            "reponse": "Posez-nous la question lors de votre appel, nous vous dirons comment nous procédons."
+          }
+        ]
+      },
+      {
+        "slug": "entretien-chaudiere-gaz-villeurbanne",
+        "titre_seo": "Entretien de chaudière gaz à Villeurbanne | Plomberie Dupont",
+        "description_seo": "Entretien annuel de chaudière gaz à Villeurbanne et Lyon Est : Saunier Duval, Atlantic, Frisquet. Prenez rendez-vous par téléphone.",
+        "titre": "Entretien de chaudière gaz",
+        "introduction": "L'entretien annuel de votre chaudière gaz garde votre installation sûre et efficace. Nous l'assurons à Villeurbanne et à Lyon Est, notamment sur les chaudières Saunier Duval, Atlantic et Frisquet.",
+        "sections": [
+          {
+            "titre": "Ce que nous vérifions",
+            "texte": "Nettoyage du corps de chauffe et du brûleur, contrôle des organes de sécurité, de l'étanchéité et de l'évacuation des fumées, réglages. Nous vous remettons l'attestation d'entretien à la fin de la visite."
+          },
+          {
+            "titre": "Quand prendre rendez-vous",
+            "texte": "Idéalement avant l'hiver, pour éviter les pannes au moment où vous avez le plus besoin de chauffage. Appelez-nous pour fixer un créneau qui vous convient."
+          },
+          {
+            "titre": "En cas de panne",
+            "texte": "Chaudière en sécurité, plus d'eau chaude, bruit inhabituel : appelez-nous. Nous vous disons s'il s'agit d'une urgence et quand nous pouvons passer."
+          }
+        ],
+        "faq": [
+          {
+            "question": "Quelles marques de chaudière entretenez-vous ?",
+            "reponse": "Notamment Saunier Duval, Atlantic et Frisquet. Pour une autre marque, appelez-nous."
+          },
+          {
+            "question": "L'entretien est-il obligatoire ?",
+            "reponse": "Oui, l'entretien annuel des chaudières gaz est obligatoire. Nous vous remettons l'attestation après la visite."
+          }
+        ]
+      },
+      {
+        "slug": "renovation-salle-de-bain-villeurbanne",
+        "titre_seo": "Rénovation de salle de bain à Villeurbanne | Plomberie Dupont",
+        "description_seo": "Rénovation de salle de bain à Villeurbanne et Lyon Est : remplacement des équipements et de la plomberie. Devis gratuit et écrit.",
+        "titre": "Rénovation de salle de bain",
+        "introduction": "Remplacer une baignoire par une douche, changer les équipements, refaire la plomberie : nous rénovons votre salle de bain à Villeurbanne et dans les communes voisines.",
+        "sections": [
+          {
+            "titre": "Votre projet, étape par étape",
+            "texte": "Nous venons voir la pièce, écoutons ce que vous voulez et vous remettons un devis gratuit et écrit. Une fois le devis accepté, nous fixons les dates ensemble et vous savez à l'avance combien de temps la salle de bain sera indisponible."
+          },
+          {
+            "titre": "Ce que nous prenons en charge",
+            "texte": "Dépose des anciens équipements, reprise des alimentations et des évacuations, pose de la douche ou de la baignoire, du lavabo, du WC et de la robinetterie. Pour les autres corps de métier, nous en parlons ensemble lors de la visite."
+          },
+          {
+            "titre": "Un seul interlocuteur",
+            "texte": "C'est toujours le même artisan qui suit votre chantier, du devis à la fin des travaux. Une question pendant le chantier ? Vous savez qui appeler."
+          }
+        ],
+        "faq": [
+          {
+            "question": "Les devis sont-ils gratuits ?",
+            "reponse": "Oui, le devis est gratuit et écrit."
+          },
+          {
+            "question": "Intervenez-vous dans les appartements en copropriété ?",
+            "reponse": "Oui, nous travaillons pour des propriétaires, des locataires et quelques syndics."
+          }
+        ]
+      }
     ]
   },
   "projet_pages": "demo-plomberie",

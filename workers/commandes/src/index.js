@@ -109,6 +109,7 @@ async function enregistrer(requete, env, marque) {
 
   const couleur = (v, defaut) => (/^#[0-9a-f]{6}$/i.test(v) ? v : defaut);
   const questionnaire = {
+    formule,
     entreprise,
     couleurs: { principale: couleur(champ(f, "couleur_principale"), "#1f4e79"), accent: couleur(champ(f, "couleur_accent"), "#f2a900") },
     style: ["moderne", "chaleureux", "epure"].includes(champ(f, "style")) ? champ(f, "style") : "moderne",

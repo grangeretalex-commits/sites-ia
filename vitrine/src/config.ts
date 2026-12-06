@@ -27,7 +27,7 @@ export const offres = [
     prix: "1 290 €",
     mois: "99 €/mois",
     pour: "Pour dominer votre secteur.",
-    inclus: ["Tout le Pro", "Une page par service et par ville", "Nom de domaine à votre nom", "Suivi des visites et des appels", "Modifications illimitées"],
+    inclus: ["Tout le Pro", "Une page détaillée pour chaque service", "Nom de domaine à votre nom", "Suivi des visites et des appels", "Modifications illimitées"],
   },
 ];
 
