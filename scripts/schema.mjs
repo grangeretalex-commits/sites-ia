@@ -48,6 +48,8 @@ export const Site = z.object({
   slug: z.string().regex(/^[a-z0-9-]+$/, "slug : minuscules, chiffres et tirets uniquement"),
   // Nom du projet Cloudflare Pages (par défaut : site-<slug>).
   projet_pages: z.string().regex(/^[a-z0-9-]{1,58}$/).optional(),
+  // Formule achetée (absente pour les sites de démonstration : tout est compris).
+  formule: z.enum(["essentiel", "pro", "premium"]).optional(),
   // Démo de prospection (site d'aperçu non indexé, avec bandeau « Je le veux »).
   demo: z.object({ pour: z.string() }).optional(),
   // Domaine du client une fois branché (ex. plomberie-dupont.fr).

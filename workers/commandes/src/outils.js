@@ -135,7 +135,7 @@ td{padding:12px 10px;border-bottom:1px solid var(--l);vertical-align:top}tr:last
 tr.neuf td{background:#fffaf0}
 .tableau{overflow-x:auto}
 .badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.78rem;font-weight:700;background:var(--f);color:var(--d);white-space:nowrap}
-.badge.ok{background:#dcfce7;color:var(--ok)}.badge.ko{background:#fee2e2;color:var(--ko)}.badge.att{background:#fef3c7;color:var(--att)}.badge.info{background:#dbeafe;color:#1d4ed8}
+.carte.verrou{border:1.5px dashed var(--l);background:var(--f)}.carte.verrou h2 .badge{vertical-align:middle;margin-left:6px}.badge.ok{background:#dcfce7;color:var(--ok)}.badge.ko{background:#fee2e2;color:var(--ko)}.badge.att{background:#fef3c7;color:var(--att)}.badge.info{background:#dbeafe;color:#1d4ed8}
 a{color:var(--p)}.doux{color:var(--d);font-size:.88rem}
 label{display:block;font-weight:600;margin:0 0 14px}label small{display:block;font-weight:400;color:var(--d)}
 input,textarea,select{display:block;width:100%;margin-top:6px;padding:10px 12px;border:1.5px solid var(--l);border-radius:9px;font:inherit;background:#fff}

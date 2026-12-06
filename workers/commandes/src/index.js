@@ -8,6 +8,7 @@ import { adminRapport, envoyerRapports } from "./stats.js";
 import { apiDomaines } from "./domaines.js";
 import { siteDuCode, codePropre, recompenserParrain } from "./parrainage.js";
 import { candidature, adminPartenaires, partenaireDuCode } from "./partenaires.js";
+import { formuleDuSite, permis } from "./formules.js";
 
 // Worker « commandes » : questionnaire de commande public + espace d'administration.
 //
@@ -265,7 +266,9 @@ async function contact(requete, env) {
   const prestation = champ(f, "prestation").slice(0, 120);
   if (!nom || !telephone || !message) return redirection(ajouterParam(retour, "erreur", "champs"));
   // Photos jointes (demande de devis) : 3 au plus, réduites dans le navigateur avant l'envoi.
-  const photos = f.getAll("photos").filter((p) => typeof p !== "string" && p.size > 0).slice(0, 3);
+  // (comprises à partir de la formule Pro ; sinon ignorées)
+  const avecPhotos = permis(await formuleDuSite(env, site), "devis_photos");
+  const photos = avecPhotos ? f.getAll("photos").filter((p) => typeof p !== "string" && p.size > 0).slice(0, 3) : [];
   if (photos.some((p) => !["image/jpeg", "image/png", "image/webp"].includes(p.type) || p.size > 1.5 * 1024 * 1024)) {
     return redirection(ajouterParam(retour, "erreur", "photos"));
   }
@@ -430,6 +433,13 @@ async function admin(requete, env, url, marque) {
     await creerLienPaiement(env, Number(paiement[1]), url.origin, marque);
     return redirection("/admin");
   }
+  // Changement de formule (après accord du client ; le prix de l'abonnement se change dans Stripe).
+  const formule = url.pathname.match(/^\/admin\/commande\/(\d+)\/formule$/);
+  if (formule && requete.method === "POST") {
+    const nouvelle = champ(await requete.formData(), "formule");
+    if (nouvelle in FORMULES) await env.DB.prepare("UPDATE commandes SET formule = ? WHERE id = ?").bind(nouvelle, Number(formule[1])).run();
+    return redirection("/admin");
+  }
   const statut = url.pathname.match(/^\/admin\/commande\/(\d+)\/statut$/);
   if (statut && requete.method === "POST") {
     const nouveau = champ(await requete.formData(), "statut");
@@ -475,7 +485,10 @@ async function admin(requete, env, url, marque) {
       .map(
         (x) => `<tr${["nouvelle", "a_verifier", "en_cours"].includes(x.statut) ? ' class="neuf"' : ""}>
           <td><strong>n°${x.id}</strong><br><span class="doux">${echapper(x.recue_le.slice(0, 10).split("-").reverse().join("/"))}</span></td>
-          <td><strong>${echapper(x.nom_entreprise)}</strong><br>${badge("info", FORMULES[x.formule]?.split(" (")[0] || x.formule)}</td>
+          <td><strong>${echapper(x.nom_entreprise)}</strong><br>
+            <form method="post" action="/admin/commande/${x.id}/formule" style="margin-top:6px"><select name="formule" onchange="this.form.submit()" aria-label="Changer la formule">${Object.keys(FORMULES).map(
+              (k) => `<option value="${k}" ${k === x.formule ? "selected" : ""}>${FORMULES[k].split(" (")[0]}</option>`,
+            ).join("")}</select></form></td>
           <td><a href="tel:${echapper(x.telephone)}">${echapper(x.telephone)}</a><br><a href="mailto:${echapper(x.email)}" class="doux">${echapper(x.email)}</a></td>
           <td>${x.site ? `<a href="${echapper(x.site)}" target="_blank" rel="noopener">Voir le site ↗</a><br>` : '<span class="doux">Pas encore de site</span><br>'}
             <a href="/admin/commande/${x.id}.json" class="doux">Questionnaire</a></td>
