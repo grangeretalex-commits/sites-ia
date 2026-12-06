@@ -1,0 +1,85 @@
+{
+  "slug": "menuiserie-dubois-exemple-dijon",
+  "entreprise": {
+    "nom": "Menuiserie Dubois (exemple)",
+    "metier": "Menuisier",
+    "ville": "Dijon",
+    "code_postal": "21000",
+    "adresse": "12 rue des Artisans",
+    "telephone": "03 80 00 00 00",
+    "email": "test@example.com",
+    "horaires": [],
+    "zone_intervention": []
+  },
+  "couleurs": {
+    "principale": "#1f4e79",
+    "accent": "#f2a900"
+  },
+  "style": "chaleureux",
+  "photos": {
+    "realisations": []
+  },
+  "avis": [],
+  "textes": {
+    "seo": {
+      "titre": "Menuisier à Dijon – Menuiserie Dubois, bois français",
+      "description": "Menuiserie Dubois, atelier familial à Dijon depuis 1998 : fenêtres et portes en bois, cuisines sur mesure, escaliers, dressings. Bois français."
+    },
+    "accueil": {
+      "titre": "Votre menuisier à Dijon, atelier familial depuis 1998",
+      "sous_titre": "Fenêtres, portes, cuisines, escaliers et dressings en bois français, fabriqués par notre atelier familial à Dijon.",
+      "appel_action": "Demander un devis gratuit"
+    },
+    "services": [
+      {
+        "titre": "Fenêtres et portes en bois",
+        "description": "Nous réalisons vos fenêtres et portes en bois français pour votre logement à Dijon. Un appel suffit pour parler de votre projet."
+      },
+      {
+        "titre": "Cuisines sur mesure",
+        "description": "Nous concevons des cuisines en bois adaptées à votre pièce et à votre façon de cuisiner. Chaque cuisine est faite sur mesure dans notre atelier dijonnais."
+      },
+      {
+        "titre": "Escaliers",
+        "description": "Nous fabriquons des escaliers en bois pensés pour votre intérieur. Parlons ensemble de l'espace disponible et du style souhaité."
+      },
+      {
+        "titre": "Dressings et placards",
+        "description": "Nous créons des dressings et placards sur mesure pour gagner de la place chez vous. Le bois français apporte chaleur et solidité à vos rangements."
+      }
+    ],
+    "a_propos": "Depuis 1998, notre atelier familial de menuiserie travaille le bois au 12 rue des Artisans, à Dijon. Nous fabriquons des fenêtres et des portes en bois, des cuisines sur mesure, des escaliers ainsi que des dressings et des placards. Notre choix est simple : nous utilisons du bois français. Chaque projet commence par un échange pour comprendre vos besoins, vos envies et les contraintes de votre logement, puis nous le réalisons dans notre atelier. Vous avez un projet de menuiserie à Dijon ou dans les environs ? Appelez-nous au 03 80 00 00 00 ou écrivez-nous : nous prendrons le temps d'en parler avec vous.",
+    "points_forts": [
+      "Atelier familial depuis 1998",
+      "Bois français",
+      "Fabrication sur mesure à Dijon",
+      "Un seul atelier pour fenêtres, portes, cuisines, escaliers et rangements"
+    ],
+    "faq": [
+      {
+        "question": "Quel bois utilisez-vous ?",
+        "reponse": "Nous travaillons du bois français pour nos fenêtres, portes, cuisines, escaliers, dressings et placards."
+      },
+      {
+        "question": "Depuis quand existe la Menuiserie Dubois ?",
+        "reponse": "Notre atelier familial est installé à Dijon depuis 1998, au 12 rue des Artisans."
+      },
+      {
+        "question": "Intervenez-vous en dehors de Dijon ?",
+        "reponse": "Notre atelier est basé à Dijon. Pour savoir si nous pouvons intervenir chez vous, appelez-nous au 03 80 00 00 00."
+      },
+      {
+        "question": "Comment obtenir un devis ?",
+        "reponse": "Contactez-nous par téléphone au 03 80 00 00 00 ou par e-mail à test@example.com en décrivant votre projet. Nous reviendrons vers vous pour en discuter."
+      },
+      {
+        "question": "Quels sont vos délais de réalisation ?",
+        "reponse": "Les délais dépendent de chaque projet. Le plus simple est de nous appeler au 03 80 00 00 00 pour en parler."
+      },
+      {
+        "question": "Faites-vous uniquement du sur-mesure ?",
+        "reponse": "Nos cuisines, dressings et placards sont réalisés sur mesure. Pour vos fenêtres, portes ou escaliers, appelez-nous afin que nous étudiions votre projet ensemble."
+      }
+    ]
+  }
+}
