@@ -162,6 +162,7 @@ export const ongletsAdmin = (actif, aTraiter = 0) => [
   { href: "/admin/demos", libelle: "Démos prospects", actif: actif === "demos" },
   { href: "/admin/rapport", libelle: "Rapports", actif: actif === "rapports" },
   { href: "/admin/partenaires", libelle: "Revendeurs", actif: actif === "partenaires" },
+  { href: "/admin/ia", libelle: "Dépense IA", actif: actif === "ia" },
   { href: "/", libelle: "Questionnaire ↗" },
 ];
 

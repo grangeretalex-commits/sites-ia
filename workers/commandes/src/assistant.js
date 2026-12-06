@@ -5,6 +5,7 @@
 //
 // Coût maîtrisé : modèle Claude Haiku 5.5, réponses courtes, et plafonds par visiteur, par site et au total.
 import Anthropic from "@anthropic-ai/sdk";
+import { noterDepense } from "./depenses.js";
 import fiches from "./fiches.json" with { type: "json" };
 import { compter, lireCompteur, ipDe } from "./outils.js";
 
@@ -89,6 +90,7 @@ export async function repondre(requete, env, site, actif) {
       system: consigne(f, tarifs),
       messages,
     });
+    await noterDepense(env, { source: "assistant", site, modele: "claude-haiku-5-5", usage: r.usage }).catch(() => {});
     const texte = r.stop_reason === "refusal" ? "" : r.content.filter((b) => b.type === "text").map((b) => b.text).join("").trim();
     return json({ reponse: texte || `Je préfère vous laisser voir cela directement avec ${f.nom} : appelez le ${f.telephone}.` });
   } catch (e) {

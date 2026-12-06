@@ -8,6 +8,7 @@ import path from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { Site, TextesIA, TextesPremium } from "./schema.mjs";
+import { noterDepense } from "./depense-ia.mjs";
 
 const fichier = process.argv[2];
 if (!fichier) {
@@ -48,6 +49,8 @@ const reponse = await client.beta.messages.create({
   system: SYSTEME,
   messages: [{ role: "user", content: `Questionnaire du client :\n${JSON.stringify(q, null, 2)}` }],
 });
+
+await noterDepense({ source: "generation", site: q.slug, modele: reponse.model || "claude-opus-5-5", usage: reponse.usage });
 
 if (reponse.stop_reason === "refusal") {
   console.error("Le modèle a refusé la demande :", reponse.stop_details);

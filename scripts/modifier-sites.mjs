@@ -15,6 +15,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { Site, TextesIA, TextesPremium } from "./schema.mjs";
 import { OPTIONS, miseEnPage } from "./mise-en-page.mjs";
+import { noterDepense } from "./depense-ia.mjs";
 
 // Mise en page à enregistrer : seulement les choix demandés (ou déjà imposés), le reste reste automatique.
 function retenue(actuel, sortie) {
@@ -136,6 +137,7 @@ for (const d of demandes) {
         },
       ],
     });
+    await noterDepense({ source: "modification", site: d.site, modele: r.model || "claude-opus-5-5", usage: r.usage });
     if (r.stop_reason !== "end_turn") throw new Error(`réponse incomplète (${r.stop_reason})`);
     const sortie = Reponse.parse(JSON.parse(r.content.filter((b) => b.type === "text").map((b) => b.text).join("")));
     console.log(`Jetons : ${r.usage.input_tokens} en entrée, ${r.usage.output_tokens} en sortie.`);
