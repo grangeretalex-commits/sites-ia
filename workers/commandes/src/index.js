@@ -9,6 +9,9 @@
 //                                  puis transmis par e-mail (au client, ou à ALERTE_EMAIL si défini)
 // Avec RESEND_API_KEY et ALERTE_EMAIL, chaque nouvelle commande est aussi signalée par e-mail.
 //   GET  /admin/messages           messages de contact reçus
+//   POST /admin/commande/<id>/paiement  crée le lien de paiement Stripe (création + abonnement mensuel)
+//   POST /stripe/webhook           événements Stripe : paiement reçu, impayé, résiliation
+//   GET  /paiement/merci           page affichée au client après paiement
 //
 // Le nom commercial n'est pas encore choisi : il se règle avec la variable MARQUE.
 
@@ -17,7 +20,13 @@ const FORMULES = {
   pro: "Pro (490 € + 49 €/mois)",
   premium: "Premium (1 290 € + 99 €/mois)",
 };
-const STATUTS = ["nouvelle", "en_cours", "livree", "annulee"];
+const STATUTS = ["nouvelle", "en_cours", "livree", "payee", "impayee", "resiliee", "annulee"];
+// Montants Stripe en centimes : frais de création (une fois) + abonnement mensuel.
+const TARIFS = {
+  essentiel: { creation: 19000, mensuel: 1900 },
+  pro: { creation: 49000, mensuel: 4900 },
+  premium: { creation: 129000, mensuel: 9900 },
+};
 const LIMITE = 2000; // caractères max par champ texte
 
 export default {
@@ -30,6 +39,12 @@ export default {
       }
       if (url.pathname === "/commande" && requete.method === "POST") {
         return await enregistrer(requete, env, marque);
+      }
+      if (url.pathname === "/stripe/webhook" && requete.method === "POST") {
+        return await webhookStripe(requete, env);
+      }
+      if (url.pathname === "/paiement/merci" && requete.method === "GET") {
+        return html(page(marque, "Paiement reçu", "<p>Merci ! Votre paiement est bien enregistré. Nous mettons votre site en ligne et vous tenons au courant.</p>"));
       }
       if (url.pathname === "/contact" && requete.method === "POST") {
         return await contact(requete, env);
@@ -249,6 +264,11 @@ async function admin(requete, env, url, marque) {
       },
     });
   }
+  const paiement = url.pathname.match(/^\/admin\/commande\/(\d+)\/paiement$/);
+  if (paiement && requete.method === "POST") {
+    await creerLienPaiement(env, Number(paiement[1]), url.origin, marque);
+    return redirection("/admin");
+  }
   const statut = url.pathname.match(/^\/admin\/commande\/(\d+)\/statut$/);
   if (statut && requete.method === "POST") {
     const nouveau = champ(await requete.formData(), "statut");
@@ -279,7 +299,7 @@ async function admin(requete, env, url, marque) {
   }
   if (url.pathname === "/admin" && requete.method === "GET") {
     const { results } = await env.DB.prepare(
-      "SELECT id, recue_le, formule, nom_entreprise, email, telephone, statut FROM commandes ORDER BY id DESC LIMIT 200",
+      "SELECT id, recue_le, formule, nom_entreprise, email, telephone, statut, lien_paiement FROM commandes ORDER BY id DESC LIMIT 200",
     ).all();
     const lignes = results
       .map(
@@ -291,19 +311,115 @@ async function admin(requete, env, url, marque) {
             <select name="statut" onchange="this.form.submit()">${STATUTS.map(
               (s) => `<option ${s === c.statut ? "selected" : ""}>${s}</option>`,
             ).join("")}</select></form></td>
-          <td><a href="/admin/commande/${c.id}.json">Questionnaire</a></td></tr>`,
+          <td><a href="/admin/commande/${c.id}.json">Questionnaire</a></td>
+          <td>${
+            c.statut === "payee" || c.statut === "resiliee"
+              ? "Payé"
+              : c.lien_paiement
+                ? `<a href="${echapper(c.lien_paiement)}" target="_blank">Lien de paiement</a><br><small>à envoyer au client</small>`
+                : env.STRIPE_SECRET_KEY
+                  ? `<form method="post" action="/admin/commande/${c.id}/paiement"><button>Créer le lien de paiement</button></form>`
+                  : "<small>Stripe non configuré</small>"
+          }</td></tr>`,
       )
       .join("");
     return html(
       page(marque, "Commandes",
         `<p><a href="/admin/messages">Messages de contact des sites →</a></p>` +
         (results.length
-          ? `<table><tr><th>N°</th><th>Reçue le (UTC)</th><th>Entreprise</th><th>Formule</th><th>Contact</th><th>Statut</th><th></th></tr>${lignes}</table>
+          ? `<table><tr><th>N°</th><th>Reçue le (UTC)</th><th>Entreprise</th><th>Formule</th><th>Contact</th><th>Statut</th><th></th><th>Paiement</th></tr>${lignes}</table>
              <p class="aide">Le questionnaire téléchargé se donne tel quel à <code>node scripts/generer.mjs</code>.</p>`
           : "<p>Aucune commande pour l'instant.</p>")),
     );
   }
   return new Response("Page introuvable.", { status: 404 });
+}
+
+// ---------- Paiement Stripe ----------
+
+// Appel à l'API Stripe (format formulaire, comme l'attend Stripe).
+async function stripe(env, chemin, params) {
+  const r = await fetch(`https://api.stripe.com/v1/${chemin}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(params),
+  });
+  const donnees = await r.json();
+  if (!r.ok) throw new Error(`Stripe ${r.status} : ${donnees.error?.message}`);
+  return donnees;
+}
+
+// Lien Stripe Checkout : frais de création + abonnement mensuel, dans un seul paiement.
+async function creerLienPaiement(env, id, origine, marque) {
+  const c = await env.DB.prepare("SELECT id, formule, nom_entreprise, email FROM commandes WHERE id = ?").bind(id).first();
+  const tarif = c && TARIFS[c.formule];
+  if (!tarif || !env.STRIPE_SECRET_KEY) return;
+  const nomFormule = c.formule[0].toUpperCase() + c.formule.slice(1);
+  const session = await stripe(env, "checkout/sessions", {
+    mode: "subscription",
+    customer_email: c.email,
+    client_reference_id: String(c.id),
+    locale: "fr",
+    "line_items[0][quantity]": "1",
+    "line_items[0][price_data][currency]": "eur",
+    "line_items[0][price_data][unit_amount]": String(tarif.mensuel),
+    "line_items[0][price_data][recurring][interval]": "month",
+    "line_items[0][price_data][product_data][name]": `${marque} · Abonnement ${nomFormule}`,
+    "line_items[1][quantity]": "1",
+    "line_items[1][price_data][currency]": "eur",
+    "line_items[1][price_data][unit_amount]": String(tarif.creation),
+    "line_items[1][price_data][product_data][name]": `${marque} · Création du site (${nomFormule})`,
+    "metadata[commande]": String(c.id),
+    "subscription_data[metadata][commande]": String(c.id),
+    "subscription_data[description]": `Site de ${c.nom_entreprise}`,
+    success_url: `${origine}/paiement/merci`,
+    cancel_url: `${origine}/`,
+  });
+  await env.DB.prepare("UPDATE commandes SET lien_paiement = ? WHERE id = ?").bind(session.url, id).run();
+}
+
+// Vérifie la signature Stripe (HMAC SHA-256 de « horodatage.corps »), tolérance 5 minutes.
+async function signatureValide(corps, entete, secret) {
+  const morceaux = Object.fromEntries(entete.split(",").map((x) => x.split("=")));
+  const horodatage = Number(morceaux.t);
+  if (!horodatage || Math.abs(Date.now() / 1000 - horodatage) > 300) return false;
+  const signatures = entete.split(",").filter((x) => x.startsWith("v1=")).map((x) => x.slice(3));
+  const cle = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = await crypto.subtle.sign("HMAC", cle, new TextEncoder().encode(`${horodatage}.${corps}`));
+  const attendu = [...new Uint8Array(mac)].map((o) => o.toString(16).padStart(2, "0")).join("");
+  return signatures.some((s) => egaliteConstante(s, attendu));
+}
+
+async function webhookStripe(requete, env) {
+  const corps = await requete.text();
+  if (!env.STRIPE_WEBHOOK_SECRET || !(await signatureValide(corps, requete.headers.get("Stripe-Signature") || "", env.STRIPE_WEBHOOK_SECRET))) {
+    return new Response("Signature invalide.", { status: 400 });
+  }
+  const evenement = JSON.parse(corps);
+  const o = evenement.data.object;
+  const changer = (statut, clause, valeur) =>
+    env.DB.prepare(`UPDATE commandes SET statut = ? WHERE ${clause} = ?`).bind(statut, valeur).run();
+
+  if (evenement.type === "checkout.session.completed" && o.metadata?.commande) {
+    const id = Number(o.metadata.commande);
+    await env.DB.prepare("UPDATE commandes SET statut = 'payee', stripe_client = ?, stripe_abonnement = ? WHERE id = ?")
+      .bind(o.customer, o.subscription, id)
+      .run();
+    await envoyerEmail(env, {
+      a: env.ALERTE_EMAIL,
+      sujet: `Paiement reçu : commande n°${id} (${(o.amount_total / 100).toFixed(2).replace(".", ",")} €)`,
+      texte: `La commande n°${id} est payée. Le site peut être mis en ligne.`,
+    }).catch(() => {});
+  } else if (evenement.type === "invoice.payment_failed" && o.subscription) {
+    await changer("impayee", "stripe_abonnement", o.subscription);
+    await envoyerEmail(env, { a: env.ALERTE_EMAIL, sujet: "Paiement mensuel refusé", texte: `Abonnement ${o.subscription} : paiement refusé. Voir le tableau de bord Stripe.` }).catch(() => {});
+  } else if (evenement.type === "invoice.paid" && o.subscription && o.billing_reason === "subscription_cycle") {
+    await env.DB.prepare("UPDATE commandes SET statut = 'payee' WHERE stripe_abonnement = ? AND statut = 'impayee'").bind(o.subscription).run();
+  } else if (evenement.type === "customer.subscription.deleted") {
+    await changer("resiliee", "stripe_abonnement", o.id);
+    await envoyerEmail(env, { a: env.ALERTE_EMAIL, sujet: "Abonnement résilié", texte: `Abonnement ${o.id} résilié : penser à mettre le site hors ligne.` }).catch(() => {});
+  }
+  return new Response("ok");
 }
 
 // ---------- Pages ----------
