@@ -17,12 +17,12 @@ const LIBELLES = {
 };
 
 // Lance un workflow GitHub (repository_dispatch). Sans jeton, le passage horaire du workflow prend le relais.
-export async function declencher(env, type) {
+export async function declencher(env, type, client_payload) {
   if (!env.GITHUB_DECLENCHEUR) return;
   await fetch(`https://api.github.com/repos/${env.GITHUB_DEPOT || "grangeretalex-commits/sites-ia"}/dispatches`, {
     method: "POST",
     headers: { Authorization: `Bearer ${env.GITHUB_DECLENCHEUR}`, Accept: "application/vnd.github+json", "User-Agent": "service-commandes" },
-    body: JSON.stringify({ event_type: type }),
+    body: JSON.stringify({ event_type: type, ...(client_payload && { client_payload }) }),
   }).catch((e) => console.error(e));
 }
 

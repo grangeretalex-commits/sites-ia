@@ -11,6 +11,7 @@ import { candidature, adminPartenaires, partenaireDuCode } from "./partenaires.j
 import { formuleDuSite, permis } from "./formules.js";
 import { adminDepenses } from "./depenses.js";
 import { adminSuppression } from "./suppression.js";
+import { adminSuspension, suspendre, siteDeCommande } from "./suspension.js";
 
 // Worker « commandes » : questionnaire de commande public + espace d'administration.
 //
@@ -342,6 +343,8 @@ async function admin(requete, env, url, marque) {
   if (depenses) return depenses;
   const suppression = await adminSuppression(requete, env, url, marque);
   if (suppression) return suppression;
+  const suspension = await adminSuspension(requete, env, url);
+  if (suspension) return suspension;
   if (requete.method === "GET") {
     const rapport = await adminRapport(env, url, marque);
     if (rapport) return rapport;
@@ -632,7 +635,15 @@ async function webhookStripe(requete, env) {
     await env.DB.prepare("UPDATE commandes SET statut = 'payee' WHERE stripe_abonnement = ? AND statut = 'impayee'").bind(o.subscription).run();
   } else if (evenement.type === "customer.subscription.deleted") {
     await changer("resiliee", "stripe_abonnement", o.id);
-    await envoyerEmail(env, { a: env.ALERTE_EMAIL, ...courriel({ marque: env.MARQUE || "Votre site pro", sujet: "Abonnement résilié", etiquette: "Résiliation", ton: "attente", titre: "Un abonnement a été résilié", intro: "Pense à mettre le site hors ligne.", details: [["Abonnement", o.id]], boutons: [{ texte: "Ouvrir l'administration", url: `${new URL(requete.url).origin}/admin` }] }) }).catch(() => {});
+    // Fin de l'abonnement (fin du mois payé, ou impayés) : le site passe hors ligne, ses données sont gardées.
+    const c = await env.DB.prepare("SELECT id, nom_entreprise, site FROM commandes WHERE stripe_abonnement = ?").bind(o.id).first();
+    const site = siteDeCommande(env, c?.site);
+    if (site) await suspendre(env, site, "resiliation");
+    await envoyerEmail(env, { a: env.ALERTE_EMAIL, ...courriel({ marque: env.MARQUE || "Votre site pro", sujet: "Abonnement résilié", etiquette: "Résiliation", ton: "attente", titre: "Un abonnement a été résilié",
+      intro: site
+        ? `Le site ${site} est mis hors ligne automatiquement (page « momentanément indisponible »). Ses données sont gardées : vous pouvez le remettre en ligne depuis Espaces clients, ou le supprimer.`
+        : "Aucun site retrouvé pour cet abonnement : mettez le site hors ligne depuis Espaces clients.",
+      details: [["Commande", c ? `n°${c.id} · ${c.nom_entreprise}` : ""], ["Abonnement", o.id]], boutons: [{ texte: "Espaces clients", url: `${new URL(requete.url).origin}/admin/espaces` }] }) }).catch(() => {});
   }
   return new Response("ok");
 }
