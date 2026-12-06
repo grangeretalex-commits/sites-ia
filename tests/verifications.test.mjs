@@ -158,3 +158,23 @@ test("revendeurs : commission plafonnée à la durée prévue", async () => {
   assert.equal(commission(pro, 40), Math.round(9800 + 490 * COMMISSION.mois));
   assert.equal(commission(undefined, 3), 0);
 });
+
+test("mise en page : stable, variée, et réglable dans la fiche", async () => {
+  const { miseEnPage, OPTIONS } = await import("../scripts/mise-en-page.mjs");
+  const fiches = fs.readdirSync("clients").filter((f) => f.endsWith(".site.json")).map((f) => JSON.parse(fs.readFileSync(path.join("clients", f), "utf8")));
+  for (const s of fiches) {
+    const mp = miseEnPage(s);
+    assert.deepEqual(mp, miseEnPage(s)); // toujours le même choix pour un site
+    for (const [k, v] of Object.entries(OPTIONS)) assert.ok(v.includes(mp[k]), `${s.slug} : ${k}`);
+  }
+  // Deux clients du même métier et du même style n'ont pas forcément le même site.
+  const base = fiches.find((s) => s.slug === "plomberie-dupont-villeurbanne") ?? fiches[0];
+  const variantes = new Set(Array.from({ length: 30 }, (_, i) => JSON.stringify(miseEnPage({ ...base, slug: `client-${i}`, mise_en_page: undefined }))));
+  assert.ok(variantes.size >= 8, `seulement ${variantes.size} mises en page différentes`);
+  const heros = new Set(Array.from({ length: 30 }, (_, i) => miseEnPage({ ...base, slug: `client-${i}` }).hero));
+  assert.ok(heros.size >= 3);
+  // Choix imposé dans la fiche.
+  assert.equal(miseEnPage({ ...base, mise_en_page: { hero: "magazine", services: "liste" } }).hero, "magazine");
+  // Avis mis en avant seulement s'il y en a.
+  assert.notEqual(miseEnPage({ ...base, avis: [], mise_en_page: undefined }).ordre, "confiance");
+});

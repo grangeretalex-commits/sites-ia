@@ -1,0 +1,57 @@
+---
+// Avis clients : ceux du site, ceux validés depuis l'espace de l'artisan, et le formulaire pour en laisser un.
+import { site, apiSite } from "../../site";
+const { alt = false } = Astro.props;
+const avisVisibles = site.avis.length > 0 || !!apiSite;
+---
+  {avisVisibles && (
+    <section id="avis" class={alt ? "section-alt" : undefined}>
+      <div class="conteneur">
+        <div class="entete-section revele">
+          <span class="surtitre">Avis clients</span>
+          <h2>Ils nous ont fait confiance</h2>
+        </div>
+        <div class="avis" id="avis-liste">
+          {site.avis.map((a) => (
+            <blockquote class="revele">
+              <p class="etoiles" aria-label={`${a.note} sur 5`}>{"★".repeat(a.note)}<span>{"★".repeat(5 - a.note)}</span></p>
+              <p>« {a.texte} »</p>
+              <cite>{a.auteur}</cite>
+            </blockquote>
+          ))}
+        </div>
+        {site.avis.length === 0 && <p class="avis-vide" id="avis-vide">Soyez le premier à donner votre avis.</p>}
+        {apiSite && (
+          <details class="donner-avis" id="donner-avis">
+            <summary class="bouton secondaire">Laisser un avis</summary>
+            <form class="formulaire" method="post" action={`${apiSite}/avis`}>
+              <input type="text" name="site_web" tabindex="-1" autocomplete="off" class="piege" aria-hidden="true" />
+              <fieldset class="notation">
+                <legend>Votre note</legend>
+                <div class="choix-etoiles">
+                {[5, 4, 3, 2, 1].map((n) => (
+                  <>
+                    <input type="radio" name="note" id={`note-${n}`} value={n} required checked={n === 5} />
+                    <label for={`note-${n}`} title={`${n} sur 5`}>★</label>
+                  </>
+                ))}
+                </div>
+              </fieldset>
+              <label>Votre prénom et l'initiale de votre nom<input name="auteur" maxlength="80" required placeholder="Ex. : Marie L." /></label>
+              <label>Votre avis<textarea name="texte" rows="4" maxlength="1000" required></textarea></label>
+              <button class="bouton" type="submit">Envoyer mon avis</button>
+              <p class="mention">Votre avis sera publié après vérification par l'entreprise.</p>
+            </form>
+          </details>
+        )}
+        {apiSite && (
+          <a class="bouton secondaire avis-google" id="avis-google" hidden target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.8 3.6-4.9 6.7-4.9z"/></svg>
+            Laisser un avis Google
+          </a>
+        )}
+        <p class="retour" id="retour-avis" role="status"></p>
+      </div>
+    </section>
+  )}
+

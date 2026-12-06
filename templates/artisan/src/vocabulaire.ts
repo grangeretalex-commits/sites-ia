@@ -1,6 +1,7 @@
 // Mots du site adaptés au métier : un salon de coiffure ne parle pas de « chantiers »,
 // un restaurant affiche « La carte » et prend des réservations.
 import { site } from "./site";
+import { familleDuMetier } from "../../../scripts/mise-en-page.mjs";
 
 type Famille = "chantier" | "salon" | "restaurant" | "atelier" | "coach";
 
@@ -51,9 +52,8 @@ const base: Vocabulaire = {
   schemaType: "LocalBusiness",
 };
 
-const familles: { mots: RegExp; v: Partial<Vocabulaire> }[] = [
+const familles: { v: Partial<Vocabulaire> }[] = [
   {
-    mots: /restaur|pizz|brasser|bistro|creper|traiteur|cafe|bar a|burger|snack|food|cantine|sushi|kebab|boulang|patiss|glacier/,
     v: {
       famille: "restaurant", surPlace: true, zoneTitre: "Nous trouver", servicesNav: "Notre cuisine", servicesTitre: "Ce que nous vous proposons",
       realisationsSurtitre: "En images", realisationsTitre: "Un avant-goût",
@@ -66,7 +66,6 @@ const familles: { mots: RegExp; v: Partial<Vocabulaire> }[] = [
     },
   },
   {
-    mots: /coiff|barb|esthet|beaute|ongl|manucur|massag|spa|institut|maquill|tatou/,
     v: {
       famille: "salon", surPlace: true, zoneTitre: "Nous trouver", servicesNav: "Prestations", servicesTitre: "Nos prestations",
       realisationsSurtitre: "Réalisations", realisationsTitre: "Quelques créations récentes",
@@ -80,7 +79,6 @@ const familles: { mots: RegExp; v: Partial<Vocabulaire> }[] = [
     },
   },
   {
-    mots: /garag|carross|mecani|auto|moto|velo|pneu|controle tech|cordonn/,
     v: {
       famille: "atelier", surPlace: true, zoneTitre: "Nous trouver",
       realisationsSurtitre: "L'atelier", realisationsTitre: "Quelques réparations récentes",
@@ -93,7 +91,6 @@ const familles: { mots: RegExp; v: Partial<Vocabulaire> }[] = [
     },
   },
   {
-    mots: /coach|sport|fitness|yoga|pilates|danse|cours|professeur|prof |musique|formation|natation|boxe/,
     v: {
       famille: "coach", surPlace: false, zoneTitre: "Séances à", servicesNav: "Séances", servicesTitre: "Ce que je vous propose",
       realisationsSurtitre: "En images", realisationsTitre: "Les séances en images",
@@ -116,7 +113,8 @@ const typesChantier: [RegExp, string][] = [
 
 export function vocabulaire(metier: string): Vocabulaire {
   const m = sansAccents(metier);
-  const f = familles.find((x) => x.mots.test(m));
+  const fam = familleDuMetier(metier);
+  const f = familles.find((x) => x.v.famille === fam);
   if (f) {
     const v = { ...base, ...f.v };
     if (v.famille === "salon") v.schemaType = /coiff|barb/.test(m) ? "HairSalon" : "BeautySalon";

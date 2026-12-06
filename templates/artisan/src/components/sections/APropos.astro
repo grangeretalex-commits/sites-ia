@@ -1,0 +1,37 @@
+---
+import { site } from "../../site";
+import { lienPlan } from "../../vocabulaire";
+import { voc } from "../../vocabulaire";
+import { coche } from "../../pictos";
+const { alt = false } = Astro.props;
+const e = site.entreprise;
+const t = site.textes;
+---
+  <section id="a-propos" class={alt ? "section-alt" : undefined}>
+    <div class="conteneur apropos">
+      <div class="revele">
+        <span class="surtitre">À propos</span>
+        <h2>{e.nom.replace(/\s*\(.*?\)\s*/g, " ").trim()}</h2>
+        <p class="apropos-texte">{t.a_propos}</p>
+        {e.dirigeant && <p class="signature">{e.dirigeant}{e.forme_juridique ? ` · ${e.forme_juridique}` : ""}</p>}
+      </div>
+      <div class="apropos-cote revele">
+        <ul class="atouts">
+          {t.points_forts.map((p) => <li><span class="coche"><Fragment set:html={coche} /></span>{p}</li>)}
+        </ul>
+        {voc.surPlace ? (
+          <div class="zone">
+            <p><strong>Adresse</strong></p>
+            <p>{e.adresse && <>{e.adresse}, </>}{e.code_postal} {e.ville} · <a href={lienPlan} target="_blank" rel="noopener">Voir le plan ↗</a></p>
+            {e.zone_intervention.length > 1 && <p class="doux-zone">Clients de {e.zone_intervention.slice(0, 6).join(", ")}{e.zone_intervention.length > 6 ? "…" : ""}</p>}
+          </div>
+        ) : (
+          <div class="zone">
+            <p><strong>Zone d'intervention</strong> · {e.zone_intervention.length} communes</p>
+            <ul class="puces">{e.zone_intervention.map((z) => <li>{z}</li>)}</ul>
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+

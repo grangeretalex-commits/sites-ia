@@ -1,0 +1,66 @@
+---
+// Services, présentés de trois façons selon la mise en page du site :
+// grille de cartes, liste numérotée, ou titre fixe à gauche et services en colonne.
+import { site } from "../../site";
+import { voc } from "../../vocabulaire";
+import { icone } from "../../pictos";
+import { mp } from "../../mise-en-page";
+const { alt = true } = Astro.props;
+const t = site.textes;
+const pages = t.pages_services ?? [];
+const num = (i: number) => String(i + 1).padStart(2, "0");
+---
+<section id="services" class={`services-${mp.services}${alt ? " section-alt" : ""}`}>
+  {mp.services === "colonne" ? (
+    <div class="conteneur services-colonnes">
+      <div class="entete-section entete-fixe revele">
+        <span class="surtitre">{voc.servicesNav}</span>
+        <h2>{voc.servicesTitre}</h2>
+        <p>{t.accueil.sous_titre}</p>
+        <a class="bouton" href="#contact">{t.accueil.appel_action}</a>
+      </div>
+      <div class="services services--colonne">
+        {t.services.map((s, i) => (
+          <article class="service revele">
+            <span class="icone" set:html={icone(i)} />
+            <div>
+              <h3>{s.titre}</h3>
+              <p>{s.description}</p>
+              {pages[i] && <a class="en-savoir" href={`/services/${pages[i].slug}/`}>En savoir plus →</a>}
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  ) : (
+    <div class="conteneur">
+      <div class={`entete-section revele${mp.services === "liste" ? " entete-large" : ""}`}>
+        <span class="surtitre">{voc.servicesNav}</span>
+        <h2>{voc.servicesTitre}</h2>
+      </div>
+      {mp.services === "liste" ? (
+        <ol class="services services--liste">
+          {t.services.map((s, i) => (
+            <li class="service revele">
+              <span class="numero" aria-hidden="true">{num(i)}</span>
+              <h3>{s.titre}</h3>
+              <p>{s.description}</p>
+              {pages[i] && <a class="en-savoir" href={`/services/${pages[i].slug}/`}>En savoir plus →</a>}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <div class="services">
+          {t.services.map((s, i) => (
+            <article class="service revele" style={`transition-delay:${(i % 3) * 80}ms`}>
+              <span class="icone" set:html={icone(i)} />
+              <h3>{s.titre}</h3>
+              <p>{s.description}</p>
+              {pages[i] && <a class="en-savoir" href={`/services/${pages[i].slug}/`}>En savoir plus →</a>}
+            </article>
+          ))}
+        </div>
+      )}
+    </div>
+  )}
+</section>

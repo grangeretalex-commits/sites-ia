@@ -14,6 +14,19 @@ import { execFileSync, spawnSync } from "node:child_process";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { Site, TextesIA, TextesPremium } from "./schema.mjs";
+import { OPTIONS, miseEnPage } from "./mise-en-page.mjs";
+
+// Mise en page à enregistrer : seulement les choix demandés (ou déjà imposés), le reste reste automatique.
+function retenue(actuel, sortie) {
+  const courant = miseEnPage(actuel);
+  const auto = miseEnPage({ ...actuel, style: sortie.style, mise_en_page: undefined });
+  const garde = {};
+  for (const [k, v] of Object.entries(sortie.mise_en_page)) {
+    const voulu = v !== courant[k] || actuel.mise_en_page?.[k] === v;
+    if (voulu && v !== auto[k]) garde[k] = v;
+  }
+  return Object.keys(garde).length ? garde : undefined;
+}
 
 const MODE = process.env.MODE === "publier" ? "publier" : "proposer";
 const BASE = (process.env.COMMANDES_URL || "https://commandes.pingouin2311.workers.dev").replace(/\/$/, "");
@@ -72,7 +85,9 @@ const SYSTEME = `Tu modifies le site vitrine d'une petite entreprise française 
 Tu reçois la fiche actuelle du site (JSON) et la demande, écrite vite, parfois sans ponctuation.
 Règles :
 - Applique la demande, et seulement elle : ne réécris pas ce qui n'est pas concerné.
-- Tu peux modifier les textes, les horaires, la zone d'intervention, les couleurs (#rrggbb), le style et l'animation.
+- Tu peux modifier les textes, les horaires, la zone d'intervention, les couleurs (#rrggbb), le style, l'animation et la mise en page
+  (hero : carte, centre, magazine ou plein ; services : grille, liste ou colonne ; entete : classique, centre ou flottant ;
+  decor : droit, vague, biseau ou defilant ; ordre : classique, presentation ou confiance).
 - Garde le même ton, une orthographe soignée, et le référencement local (ville, zone).
 - N'invente aucun fait que le gérant n'a pas donné (prix, chiffres, certifications, avis).
 - Refuse (acceptee = false) si la demande : change le téléphone, l'adresse, l'e-mail, le nom ou les photos (notre équipe s'en charge) ;
@@ -94,6 +109,7 @@ for (const d of demandes) {
       couleurs: z.object({ principale: z.string().describe("#rrggbb"), accent: z.string().describe("#rrggbb") }),
       style: Site.shape.style.unwrap(),
       animation: Site.shape.animation.unwrap(),
+      mise_en_page: z.object(Object.fromEntries(Object.entries(OPTIONS).map(([k, v]) => [k, z.enum(v)]))),
       textes: Textes,
     });
     const { $schema, ...schema } = z.toJSONSchema(Reponse);
@@ -103,6 +119,7 @@ for (const d of demandes) {
       couleurs: actuel.couleurs,
       style: actuel.style,
       animation: actuel.animation,
+      mise_en_page: miseEnPage(actuel),
       textes: actuel.textes,
     };
     const r = await client.beta.messages.create({
@@ -134,6 +151,7 @@ for (const d of demandes) {
       couleurs: { principale: hex(sortie.couleurs.principale, actuel.couleurs.principale), accent: hex(sortie.couleurs.accent, actuel.couleurs.accent) },
       style: sortie.style,
       animation: sortie.animation,
+      mise_en_page: retenue(actuel, sortie),
       textes: sortie.textes,
     });
 
