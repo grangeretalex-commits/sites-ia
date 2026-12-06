@@ -43,7 +43,8 @@ const dossier = fs.mkdtempSync(path.join(os.tmpdir(), "commandes-"));
 const generes = []; // { id, fichier }
 for (const { id, questionnaire: q } of commandes) {
   let slug = slugify(`${q.entreprise.nom}-${q.entreprise.ville}`).slice(0, 50) || `client-${id}`;
-  if (fs.existsSync(path.join("clients", `${slug}.site.json`))) slug = `${slug}-${id}`;
+  // Régénération forcée : on garde la même adresse (le site existant est remplacé).
+  if (!idForce && fs.existsSync(path.join("clients", `${slug}.site.json`))) slug = `${slug}-${id}`;
   const entree = path.join(dossier, `${id}.json`);
   fs.writeFileSync(entree, JSON.stringify({ ...q, slug }));
   console.log(`\n=== Commande n°${id} : ${q.entreprise.nom} -> ${slug}`);
