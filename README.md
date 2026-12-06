@@ -89,4 +89,4 @@ Avec le secret GitHub `STRIPE_SECRET_KEY` (clé de test `sk_test_…` d'abord), 
 ## Génération automatique
 
 Le workflow « Génération automatique des sites » prend chaque commande au statut `nouvelle`, fait rédiger les textes par Claude (`ANTHROPIC_API_KEY`), met le site en ligne, enregistre le fichier client dans le dépôt et envoie l'adresse du site par e-mail (`ALERTE_EMAIL`). La commande passe en `en_cours` (ou `a_verifier` en cas d'échec).
-Il est lancé tout de suite après chaque commande si le service de commandes a le secret `GITHUB_DECLENCHEUR` (jeton GitHub à granularité fine, dépôt sites-ia, droit Contents en écriture), sinon chaque heure.
+Il est lancé tout de suite après chaque commande si le service de commandes a le secret `JETON_DECLENCHEUR` (jeton GitHub à granularité fine, dépôt sites-ia, droit Contents en écriture), sinon chaque heure.
