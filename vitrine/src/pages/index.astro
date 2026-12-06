@@ -1,7 +1,7 @@
 ---
 import "@fontsource-variable/inter";
 import "@fontsource-variable/manrope";
-import { marque, commande, offres, exemples } from "../config";
+import { marque, commande, offres, exemples, contact } from "../config";
 
 const titre = `${marque} · Le site de votre entreprise en 48 h, sans engagement`;
 const description = "Site professionnel pour artisans et indépendants : rédigé pour vous, en ligne en 48 h, visible sur Google. Dès 190 € puis 19 €/mois, sans engagement.";
@@ -142,7 +142,7 @@ const faq = [
               </article>
             ))}
           </div>
-          <p class="note">Aucun paiement à la commande : vous validez votre site avant de payer.</p>
+          <p class="note">Aucun paiement à la commande : vous validez votre site avant de payer. <a href="/conditions-de-vente/">Conditions de vente</a>.</p>
         </div>
       </section>
 
@@ -175,7 +175,12 @@ const faq = [
     <footer>
       <div class="conteneur">
         <span>© {new Date().getFullYear()} {marque}</span>
-        <a href="/mentions-legales/">Mentions légales</a>
+        <span class="liens">
+          {contact && <a href={`mailto:${contact}`}>{contact}</a>}
+          <a href={commande}>Commander</a>
+          <a href="/conditions-de-vente/">Conditions de vente</a>
+          <a href="/mentions-legales/">Mentions légales</a>
+        </span>
       </div>
     </footer>
 
@@ -281,6 +286,7 @@ const faq = [
       footer { background: #0f172a; color: #94a3b8; padding: 28px 0; font-size: .9rem; }
       footer .conteneur { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
       footer a { color: #fff; }
+      footer .liens { display: flex; gap: 20px; flex-wrap: wrap; }
     </style>
   </body>
 </html>
