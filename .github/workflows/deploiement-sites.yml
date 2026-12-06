@@ -48,9 +48,13 @@ jobs:
           if echo "$changes" | grep -qvE '^clients/'; then
             echo "fichiers=" >> "$GITHUB_OUTPUT"   # modèle ou scripts touchés : tout redéployer
           else
-            echo "fichiers=$(echo "$changes" | grep -E '\.site\.json$' | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+            # Seuls les sites ajoutés ou modifiés (un site supprimé n'a rien à mettre en ligne).
+            fichiers=$(git diff --name-only --diff-filter=AMR "$AVANT" HEAD | grep -E '\.site\.json$' | tr '\n' ' ')
+            echo "fichiers=$fichiers" >> "$GITHUB_OUTPUT"
+            if [ -z "$fichiers" ]; then echo "rien=1" >> "$GITHUB_OUTPUT"; fi
           fi
       - name: Construire et mettre en ligne
+        if: steps.choix.outputs.rien != '1'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
