@@ -191,3 +191,13 @@ test("agenda : jours de fermeture et bandeau automatique", async () => {
   assert.match(bandeauFermeture([{ du: "2026-12-07", au: "2026-12-07" }], maintenant), /^Actuellement fermé le 7 décembre\. Réouverture le 8 décembre\.$/);
   assert.equal(bandeauFermeture([{ du: "2027-01-20", au: "2027-01-22" }], maintenant), null); // trop loin
 });
+
+test("formules : chaque fonction réservée à la formule qui l'annonce", async () => {
+  const { permis, formuleMinimale } = await import("../workers/commandes/src/formules.js");
+  assert.ok(!permis("essentiel", "photos") && !permis("essentiel", "assistant"));
+  assert.ok(permis("pro", "tarifs") && permis("pro", "devis_photos") && !permis("pro", "domaine"));
+  assert.ok(permis("premium", "domaine") && permis("premium", "animation_3d"));
+  assert.ok(permis(undefined, "domaine")); // site de démonstration
+  assert.equal(formuleMinimale("actualites"), "pro");
+  assert.equal(formuleMinimale("domaine"), "premium");
+});

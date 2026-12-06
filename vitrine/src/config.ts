@@ -10,7 +10,7 @@ export const offres = [
     prix: "Création offerte",
     mois: "19 €/mois",
     pour: "Pour exister sur Google, simplement.",
-    inclus: ["Site une page, 6 styles au choix", "Textes rédigés pour vous", "Bouton d'appel et carte de vos horaires", "Prise de rendez-vous en ligne", "Avis clients et bouton avis Google", "Rapport de visites chaque mois"],
+    inclus: ["Site une page, 6 styles au choix", "Textes rédigés pour vous", "Bouton d'appel et carte de vos horaires", "Prise de rendez-vous en ligne et jours de fermeture", "Avis clients et bouton avis Google", "Rapport de visites chaque mois", "5 modifications par mois, demandées en une phrase"],
   },
   {
     id: "pro",
@@ -19,7 +19,7 @@ export const offres = [
     mois: "39 €/mois",
     pour: "Pour recevoir des demandes de devis.",
     vedette: true,
-    inclus: ["Tout l'Essentiel", "Votre espace pour gérer le site", "Photos, actualités et tarifs depuis votre téléphone", "Demandes de devis avec photos", "Assistant IA qui répond à vos visiteurs", "20 modifications par mois, demandées en une phrase"],
+    inclus: ["Tout l'Essentiel", "Photos, actualités et tarifs gérés par vous, depuis votre téléphone", "Demandes de devis avec photos", "Assistant IA qui répond à vos visiteurs", "20 modifications par mois, demandées en une phrase"],
   },
   {
     id: "premium",

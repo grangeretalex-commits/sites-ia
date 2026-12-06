@@ -16,6 +16,7 @@ import { actionModification, carteModifications } from "./modifications.js";
 import { enregistrerStat, carteFrequentation } from "./stats.js";
 import { repondre } from "./assistant.js";
 import { actionDomaine, carteDomaine } from "./domaines.js";
+import { formuleDuSite, permis, carteVerrouillee, NOMS } from "./formules.js";
 import { carteParrainage } from "./parrainage.js";
 import { creneauxLibres, creneauDisponible, enregistrerAgenda, carteAgenda, fermeturesDuSite, estFerme, bandeauFermeture, enregistrerFermeture, supprimerFermeture } from "./agenda.js";
 import { pageGestion, ongletsAdmin, champ, echapper, html, redirection, envoyerEmail, egaliteConstante, ajouterParam, motDePasseBasic, ipDe, compter, lireCompteur, tropDeTentatives } from "./outils.js";
@@ -46,7 +47,8 @@ export async function routeDynamique(requete, env, url, marque) {
       return Response.json((await creneauxLibres(env, site)) || { jours: [] }, { headers: { ...cors(), "Cache-Control": "no-store" } });
     }
     if (action === "stat" && requete.method === "POST") return enregistrerStat(requete, env, site);
-    if (action === "assistant" && requete.method === "POST") return repondre(requete, env, site, (await lireReglage(env, site, "assistant")) === "oui");
+    if (action === "assistant" && requete.method === "POST")
+      return repondre(requete, env, site, (await lireReglage(env, site, "assistant")) === "oui" && permis(await formuleDuSite(env, site), "assistant"));
     if (action === "avis" && requete.method === "POST") return nouvelAvis(requete, env, site);
     if (action === "rendez-vous" && requete.method === "POST") return nouveauRendezVous(requete, env, site);
     return new Response("Méthode refusée.", { status: 405 });
@@ -112,10 +114,14 @@ async function contenu(env, site) {
     lireReglage(env, site, "assistant"),
     fermeturesDuSite(env, site),
   ]);
+  // Seul ce que comprend la formule du site est affiché.
+  const formule = await formuleDuSite(env, site);
+  const vide = { results: [] };
   return Response.json(
     // Le bandeau écrit par l'artisan passe avant celui de fermeture.
-    { annonce: annonce?.texte || bandeauFermeture(fermetures), actualites: actualites.results, avis: avis.results, photos: photos.results, tarifs: tarifs.results, avis_google: google,
-      assistant: assistant === "oui" && !!env.ANTHROPIC_API_KEY },
+    { annonce: annonce?.texte || bandeauFermeture(fermetures), actualites: (permis(formule, "actualites") ? actualites : vide).results, avis: avis.results,
+      photos: (permis(formule, "photos") ? photos : vide).results, tarifs: (permis(formule, "tarifs") ? tarifs : vide).results, avis_google: google,
+      assistant: assistant === "oui" && !!env.ANTHROPIC_API_KEY && permis(formule, "assistant") },
     { headers: { ...cors(), "Cache-Control": "public, max-age=30" } },
   );
 }
@@ -313,6 +319,26 @@ async function espaceArtisan(requete, env, site, reste, marque) {
   const retour = redirection(`/espace/${site}`);
   if (requete.method === "POST") {
     const f = requete.headers.get("Content-Type") ? await requete.formData() : new FormData();
+    // Ajouts réservés à certaines formules (retirer ou désactiver reste toujours possible).
+    const formule = await formuleDuSite(env, site);
+    const reserve = { "/photos": "photos", "/actualites": "actualites", "/tarifs": "tarifs", "/domaine": "domaine" }[reste]
+      ?? (reste === "/assistant" && champ(f, "actif") === "oui" ? "assistant" : null);
+    if (reserve && !permis(formule, reserve)) return new Response(`Cette fonction n'est pas comprise dans la formule ${NOMS[formule]}.`, { status: 403 });
+    if (reste === "/formule") {
+      const voulue = champ(f, "voulue");
+      if (NOMS[voulue] && voulue !== formule) {
+        await alerter(env, site, {
+          sujet: `Demande de passage en formule ${NOMS[voulue]}`,
+          etiquette: "Changement de formule",
+          ton: "info",
+          titre: `Le client du site ${site} veut passer en ${NOMS[voulue]}`,
+          intro: `Formule actuelle : ${NOMS[formule]}. Créez un nouveau lien de paiement ou modifiez l'abonnement dans Stripe, puis changez la formule de la commande dans l'admin.`,
+          details: [["Site", site]],
+        });
+        await ecrireReglage(env, site, "formule_demandee", voulue);
+      }
+      return redirection(`/espace/${site}?formule=demandee`);
+    }
     if (reste === "/annonce") {
       const texte = champ(f, "texte").slice(0, 300);
       if (texte) {
@@ -456,7 +482,11 @@ async function espaceArtisan(requete, env, site, reste, marque) {
   const assistantActif = (await lireReglage(env, site, "assistant")) === "oui";
   const carteModif = await carteModifications(env, site);
   const frequentation = await carteFrequentation(env, site);
-  const domaine = await carteDomaine(env, site, new URL(requete.url));
+  const formule = await formuleDuSite(env, site);
+  const demandee = await lireReglage(env, site, "formule_demandee");
+  const domaine = permis(formule, "domaine")
+    ? await carteDomaine(env, site, new URL(requete.url))
+    : carteVerrouillee({ id: "domaine", titre: "Votre nom de domaine", droit: "domaine", site, demandee, texte: "Branchez votre propre adresse (ex. www.votre-entreprise.fr) à la place de l'adresse en .pages.dev." });
   const parrainage = await carteParrainage(env, site, new URL(requete.url).origin, marque);
   const lignesTarifs = tarifs.results
     .map(
@@ -536,7 +566,8 @@ async function espaceArtisan(requete, env, site, reste, marque) {
         { href: "#parrainage", libelle: "Parrainage" },
         { href: "#messages", libelle: "Demandes et devis", nombre: demandesNouvelles },
       ],
-      contenu: `<div class="kpis">
+      contenu: `<p class="doux">Votre formule : <strong>${NOMS[formule]}</strong></p>
+      <div class="kpis">
         ${kpi(aTraiter, "rendez-vous à traiter", "#rendez-vous", aTraiter > 0)}
         ${kpi(aValider, "avis à valider", "#avis", aValider > 0)}
         ${kpi(demandesNouvelles, "demandes et devis à traiter", "#messages", demandesNouvelles > 0)}
@@ -553,14 +584,14 @@ async function espaceArtisan(requete, env, site, reste, marque) {
 
       ${carteAgenda(site, agenda, fermetures, new URL(requete.url).searchParams.get("fermeture"))}
 
-      <section class="carte" id="assistant"><h2>Assistant sur votre site</h2>
+      ${permis(formule, "assistant") ? `<section class="carte" id="assistant"><h2>Assistant sur votre site</h2>
         <p>Un assistant répond aux questions de vos visiteurs, jour et nuit, à partir des informations de votre site (services, horaires, zone, questions fréquentes, tarifs). Il ne donne jamais de prix ou de date qui n'y figurent pas et propose toujours de vous appeler ou de demander un devis.</p>
         <form method="post" action="/espace/${site}/assistant" class="actions">
           <input type="hidden" name="actif" value="${assistantActif ? "non" : "oui"}">
           <span class="badge ${assistantActif ? "ok" : ""}">${assistantActif ? "Activé" : "Désactivé"}</span>
           <button${assistantActif ? ' class="secondaire"' : ""}>${assistantActif ? "Désactiver l'assistant" : "Activer l'assistant"}</button>
         </form>
-        ${env.ANTHROPIC_API_KEY ? "" : '<p class="doux">Le service n\'est pas encore disponible : il le sera dès sa mise en route.</p>'}</section>
+        ${env.ANTHROPIC_API_KEY ? "" : '<p class="doux">Le service n\'est pas encore disponible : il le sera dès sa mise en route.</p>'}</section>` : carteVerrouillee({ id: "assistant", titre: "Assistant sur votre site", droit: "assistant", site, demandee, texte: "Un assistant répond aux questions de vos visiteurs jour et nuit, à partir des informations de votre site, et les invite à vous appeler ou à demander un devis." })}
 
       <section class="carte" id="avis"><h2>Avis clients</h2>
         ${lignesAvis ? `<div class="tableau"><table><tr><th>Note</th><th>Avis</th><th>État</th></tr>${lignesAvis}</table></div>` : "<p>Aucun avis pour l'instant.</p>"}
@@ -574,7 +605,7 @@ async function espaceArtisan(requete, env, site, reste, marque) {
           <p class="doux">Laissez vide puis enregistrez pour retirer le bouton.</p>
         </form></section>
 
-      <section class="carte" id="photos"><h2>Photos de vos réalisations</h2>
+      ${permis(formule, "photos") ? `<section class="carte" id="photos"><h2>Photos de vos réalisations</h2>
         <form method="post" action="/espace/${site}/photos" enctype="multipart/form-data" id="envoi-photo">
           <label>Photo <small>Prise avec votre téléphone, elle est réduite automatiquement avant l'envoi.</small>
           <input type="file" name="photo" accept="image/*" required></label>
@@ -604,9 +635,9 @@ async function espaceArtisan(requete, env, site, reste, marque) {
               location.reload();
             } catch (e) { etat.textContent = "Échec : " + (e.message || "réessayez avec une autre photo"); }
           });
-        </script></section>
+        </script></section>` : carteVerrouillee({ id: "photos", titre: "Photos de vos réalisations", droit: "photos", site, demandee, texte: "Ajoutez vous-même les photos de vos réalisations depuis votre téléphone : elles apparaissent aussitôt sur votre site." })}
 
-      <section class="carte" id="tarifs"><h2>Tarifs affichés sur le site</h2>
+      ${permis(formule, "tarifs") ? `<section class="carte" id="tarifs"><h2>Tarifs affichés sur le site</h2>
         <p class="doux">Les prix clairs rassurent les clients et attirent plus de demandes. Écrivez le prix comme vous voulez : « 89 € », « à partir de 120 € », « sur devis ».</p>
         <form method="post" action="/espace/${site}/tarifs">
           <div class="duo"><label>Prestation<input name="intitule" maxlength="120" required placeholder="Ex. : Débouchage de canalisation"></label>
@@ -615,14 +646,14 @@ async function espaceArtisan(requete, env, site, reste, marque) {
           <label>Précision <small>(facultatif)</small><input name="detail" maxlength="300" placeholder="Ex. : déplacement inclus dans un rayon de 15 km"></label></div>
           <datalist id="categories-tarifs">${[...new Set(tarifs.results.map((t) => t.categorie).filter(Boolean))].map((c) => `<option value="${echapper(c)}">`).join("")}</datalist>
           <button>Ajouter au site</button></form>
-        ${lignesTarifs ? `<div class="tableau" style="margin-top:18px"><table><tr><th>Catégorie</th><th>Prestation</th><th>Prix</th><th></th></tr>${lignesTarifs}</table></div>` : "<p>Aucun tarif pour l'instant : la rubrique « Tarifs » reste masquée sur le site.</p>"}</section>
+        ${lignesTarifs ? `<div class="tableau" style="margin-top:18px"><table><tr><th>Catégorie</th><th>Prestation</th><th>Prix</th><th></th></tr>${lignesTarifs}</table></div>` : "<p>Aucun tarif pour l'instant : la rubrique « Tarifs » reste masquée sur le site.</p>"}</section>` : carteVerrouillee({ id: "tarifs", titre: "Tarifs affichés sur le site", droit: "tarifs", site, demandee, texte: "Affichez vos prix sur votre site et changez-les quand vous voulez, depuis votre téléphone." })}
 
-      <section class="carte" id="actualites"><h2>Actualités</h2>
+      ${permis(formule, "actualites") ? `<section class="carte" id="actualites"><h2>Actualités</h2>
         <form method="post" action="/espace/${site}/actualites">
           <label>Titre<input name="titre" maxlength="120" required placeholder="Ex. : Nouveau : pose de pompes à chaleur"></label>
           <label>Texte<textarea name="texte" rows="4" maxlength="1500" required></textarea></label>
           <button>Publier sur le site</button></form>
-        ${listeActus ? `<ul class="actus" style="padding-left:18px;margin-top:18px">${listeActus}</ul>` : ""}</section>
+        ${listeActus ? `<ul class="actus" style="padding-left:18px;margin-top:18px">${listeActus}</ul>` : ""}</section>` : carteVerrouillee({ id: "actualites", titre: "Actualités", droit: "actualites", site, demandee, texte: "Publiez vos nouveautés, promotions et chantiers récents en quelques secondes." })}
 
       ${domaine}
 

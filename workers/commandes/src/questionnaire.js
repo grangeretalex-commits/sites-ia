@@ -167,7 +167,7 @@ export function pageQuestionnaire(marque, formules, formuleChoisie) {
     </div>
     <label class="option-3d"><input type="checkbox" name="animation" value="3d">
       <span class="vague" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-      <span><strong>Animation 3D en en-tête</strong><small>Une vague de points en relief, à vos couleurs, qui réagit à la souris. Effet « waouh » garanti, sans ralentir le site.</small></span></label>
+      <span><strong>Animation 3D en en-tête</strong><small>Formule Premium. Une vague de points en relief, à vos couleurs, qui réagit à la souris. Effet « waouh » garanti, sans ralentir le site.</small></span></label>
     ${z("commentaire", "Autre chose à nous dire ?")}
     <label>Code de parrainage <small>Facultatif : si un client vous a recommandé, son code vous offre le premier mois.</small><input name="parrain" maxlength="12" autocomplete="off" style="text-transform:uppercase"></label>
     <input class="cache" name="site_web" tabindex="-1" autocomplete="off" aria-hidden="true">

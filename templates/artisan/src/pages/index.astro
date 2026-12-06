@@ -4,7 +4,7 @@ import Fond3D from "../components/Fond3D.astro";
 import Services from "../components/sections/Services.astro";
 import APropos from "../components/sections/APropos.astro";
 import Avis from "../components/sections/Avis.astro";
-import { site, formEndpoint, apiSite, telLien, initiales } from "../site";
+import { site, formEndpoint, apiSite, telLien, initiales, avec3d, avecPhotosDevis } from "../site";
 import { voc, lienPlan } from "../vocabulaire";
 import { coche } from "../pictos";
 import { mp } from "../mise-en-page";
@@ -37,12 +37,12 @@ const infos = [
 // Bande défilante : services répétés pour remplir la largeur même quand il y en a peu.
 const titres = t.services.map((s) => s.titre);
 const bande = Array.from({ length: Math.ceil(8 / Math.max(1, titres.length)) }, () => titres).flat();
-const classesHero = ["hero", `hero--${mp.hero}`, site.animation === "3d" && "hero-3d", photoFond && "hero--photo", ["vague", "biseau"].includes(mp.decor) && `hero--${mp.decor}`].filter(Boolean).join(" ");
+const classesHero = ["hero", `hero--${mp.hero}`, avec3d && "hero-3d", photoFond && "hero--photo", ["vague", "biseau"].includes(mp.decor) && `hero--${mp.decor}`].filter(Boolean).join(" ");
 ---
 <Base titre={t.seo.titre} description={t.seo.description}>
   <!-- ---------- Accueil ---------- -->
   <section class={classesHero}>
-    {site.animation === "3d" && <Fond3D />}
+    {avec3d && <Fond3D />}
     {photoFond && <img class="hero-fond-photo" src={`/photos/${site.photos.accueil}`} alt="" width="1600" height="900" fetchpriority="high" />}
     {!photoFond && (mp.hero === "plein" || mp.hero === "magazine") && <span class="hero-filigrane" aria-hidden="true">{initiales}</span>}
     <div class="conteneur hero-grille">
@@ -280,7 +280,7 @@ const classesHero = ["hero", `hero--${mp.hero}`, site.animation === "3d" && "her
           <label>E-mail <small>(facultatif)</small><input name="email" type="email" autocomplete="email" /></label>
           <label>Prestation<select name="prestation"><option value="">Autre demande</option>{t.services.map((s) => <option>{s.titre}</option>)}</select></label>
           <label>Votre demande<textarea name="message" rows="5" required placeholder="Décrivez votre besoin en quelques mots"></textarea></label>
-          {voc.photosDevis && (
+          {voc.photosDevis && avecPhotosDevis && (
             <label class="photos-devis">Photos <small>(facultatif, 3 au plus : {voc.photosDevis})</small>
               <input name="photos" type="file" accept="image/*" multiple />
             </label>
