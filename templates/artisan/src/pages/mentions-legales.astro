@@ -1,8 +1,10 @@
 ---
 import Base from "../layouts/Base.astro";
 import { site } from "../site";
+import { droitDu } from "../droit";
 const e = site.entreprise;
-// Modèle de mentions légales (LCEN art. 6) et d'information RGPD.
+const d = droitDu(e.pays);
+// Modèle de mentions légales et d'information RGPD (France, Belgique, Luxembourg).
 // À faire valider par un juriste avant la première mise en ligne.
 ---
 <Base titre={`Mentions légales | ${e.nom}`} description={`Mentions légales du site de ${e.nom}`}>
@@ -14,7 +16,7 @@ const e = site.entreprise;
         {e.nom}{e.forme_juridique && `, ${e.forme_juridique}`}<br />
         {e.adresse && `${e.adresse}, `}{e.code_postal} {e.ville}<br />
         Téléphone : {e.telephone}{e.email && ` · E-mail : ${e.email}`}<br />
-        {e.siret && <>SIRET : {e.siret}<br /></>}
+        {e.siret && <>{d.identifiant} : {e.siret}<br /></>}
         {e.dirigeant && <>Directeur de la publication : {e.dirigeant}</>}
       </p>
       <h2>Hébergement</h2>
@@ -24,7 +26,7 @@ const e = site.entreprise;
         Les informations envoyées par le formulaire de contact servent uniquement à répondre à votre demande.
         Elles sont transmises à {e.nom} et ne sont ni vendues ni utilisées à des fins publicitaires.
         Vous pouvez demander leur consultation, leur rectification ou leur suppression {e.email ? `en écrivant à ${e.email}` : `par téléphone au ${e.telephone}`}.
-        Vous pouvez aussi adresser une réclamation à la CNIL (cnil.fr).
+        Vous pouvez aussi adresser une réclamation à {d.autorite}.
       </p>
       <h2>Cookies</h2>
       <p>Ce site n'utilise aucun cookie. Les visites sont comptées de façon anonyme, sans cookie ni donnée personnelle, pour informer l'entreprise de la fréquentation de son site.</p>
