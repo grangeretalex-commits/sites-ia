@@ -1,0 +1,55 @@
+---
+// Conditions générales de vente à distance (consommateurs, droit français).
+// Modèle à faire valider par un juriste ; le médiateur de la consommation est à compléter par le commerçant.
+import { site, apiSite } from "../../site";
+const e = site.entreprise;
+const contact = e.email ? `par e-mail à ${e.email} ou par téléphone au ${e.telephone}` : `par téléphone au ${e.telephone}`;
+---
+<div class="texte-legal">
+  <p><em>Conditions en vigueur au {new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}.</em></p>
+
+  <h2>1. Le vendeur</h2>
+  <p>{e.nom}{e.forme_juridique && `, ${e.forme_juridique}`}{e.dirigeant && `, représentée par ${e.dirigeant}`}<br />
+    {e.adresse && `${e.adresse}, `}{e.code_postal} {e.ville}<br />
+    Téléphone : {e.telephone}{e.email && ` · E-mail : ${e.email}`}<br />
+    {e.siret ? <>SIRET : {e.siret}</> : <span class="a-completer">SIRET à compléter</span>}</p>
+
+  <h2>2. Champ d'application</h2>
+  <p>Les présentes conditions s'appliquent à toute commande passée sur ce site par un consommateur. Passer commande implique leur acceptation, cochée avant le paiement.</p>
+
+  <h2>3. Articles et prix</h2>
+  <p>Les articles sont décrits avec le plus grand soin ; les photos ne sont pas contractuelles pour les nuances de couleur. Les prix sont indiqués en euros, toutes taxes comprises, hors frais de livraison. Les frais de livraison sont indiqués avant le paiement. Le prix applicable est celui affiché au moment de la commande.</p>
+
+  <h2>4. Commande et paiement</h2>
+  <p>La commande est ferme après le paiement, réalisé par carte bancaire sur la plateforme sécurisée Stripe : vos coordonnées bancaires ne sont jamais transmises au vendeur. Une page de confirmation récapitule la commande et permet d'en suivre l'avancement. Les articles sont proposés dans la limite des stocks disponibles ; si un article venait à manquer après le paiement, vous seriez remboursé sans délai.</p>
+
+  <h2>5. Livraison et retrait</h2>
+  <p id="cgv-livraison">Les modes de livraison proposés, leurs prix et leurs délais indicatifs sont affichés dans le panier avant le paiement. À défaut d'autre date convenue, la commande est livrée au plus tard 30 jours après la commande. Les risques de perte ou d'endommagement vous sont transférés à la réception de l'article. Vérifiez votre colis à la livraison et signalez tout problème au transporteur et au vendeur.</p>
+
+  <h2>6. Droit de rétractation</h2>
+  <p>Vous disposez d'un délai de <strong id="cgv-jours">14</strong> jours à compter de la réception de votre commande pour exercer votre droit de rétractation, sans avoir à motiver votre décision (articles L221-18 et suivants du Code de la consommation). Faites votre demande depuis la page <a href="/retours/">Retours</a> ou {contact}, en indiquant votre nom, votre numéro de commande et les articles concernés ; vous pouvez aussi utiliser le formulaire ci-dessous.</p>
+  <p>Renvoyez les articles dans les 14 jours suivant votre demande, neufs et non portés, avec leur étiquette. Les frais de renvoi sont à votre charge. Le vendeur vous rembourse la totalité des sommes versées, y compris les frais de livraison initiaux (sur la base du mode de livraison standard), au plus tard 14 jours après avoir été informé de votre décision ; il peut différer le remboursement jusqu'à la réception des articles. Le remboursement est fait avec le même moyen de paiement.</p>
+  <p>Ne peuvent pas être retournés, pour des raisons d'hygiène, les articles descellés après la livraison qui ne peuvent être renvoyés pour cette raison (sous-vêtements, maillots de bain portés, bijoux d'oreilles…).</p>
+  <p><strong>Formulaire de rétractation</strong> (à envoyer {contact}) : « Je vous notifie par la présente ma rétractation du contrat portant sur la vente des articles ci-dessous : [articles] — Commandé le [date] / reçu le [date] — Numéro de commande : [n°] — Nom : [nom] — Adresse : [adresse] — Date et signature (si envoi papier). »</p>
+
+  <h2>7. Garanties</h2>
+  <p>Les articles bénéficient de la garantie légale de conformité (articles L217-3 et suivants du Code de la consommation) pendant deux ans à compter de la délivrance, et de la garantie des vices cachés (articles 1641 et suivants du Code civil). En cas de défaut, contactez le vendeur {contact} : il vous propose la réparation ou le remplacement de l'article, ou à défaut son remboursement.</p>
+
+  <h2>8. Données personnelles</h2>
+  <p>Vos coordonnées servent uniquement au traitement de votre commande et ne sont ni vendues ni utilisées à des fins publicitaires sans votre accord. Vous pouvez y accéder, les faire rectifier ou supprimer {contact}. Vous pouvez aussi adresser une réclamation à la CNIL (cnil.fr).</p>
+
+  <h2>9. Réclamations et médiation</h2>
+  <p>Pour toute réclamation, contactez d'abord le vendeur {contact}. En cas de litige non résolu, vous pouvez recourir gratuitement au médiateur de la consommation : <span class="a-completer">nom et coordonnées du médiateur à compléter</span>. Vous pouvez aussi utiliser la plateforme européenne de règlement en ligne des litiges. Le droit français s'applique.</p>
+</div>
+<script is:inline define:vars={{ apiSite }}>
+  // Délai de retour et modes de livraison réglés par le commerçant.
+  fetch(`${apiSite}/boutique`).then((r) => r.json()).then((d) => {
+    const l = d.livraison || {};
+    if (l.retours_jours) document.getElementById("cgv-jours").textContent = l.retours_jours;
+    if (l.modes?.length) {
+      const p = document.createElement("p");
+      p.textContent = "Modes proposés : " + l.modes.map((m) => `${m.libelle} (${m.prix ? euros(m.prix) : "gratuit"}${m.delai ? `, ${m.delai}` : ""})`).join(" ; ") + (l.gratuite_des ? `. Livraison à domicile offerte dès ${euros(l.gratuite_des)} d'achat.` : ".") + (l.pays?.length ? ` Pays livrés : ${l.pays.map((x) => ({ FR: "France", BE: "Belgique", LU: "Luxembourg" })[x] || x).join(", ")}.` : "");
+      document.getElementById("cgv-livraison").after(p);
+    }
+  }).catch(() => {});
+</script>

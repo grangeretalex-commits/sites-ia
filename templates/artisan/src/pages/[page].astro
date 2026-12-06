@@ -1,0 +1,44 @@
+---
+// Pages de la boutique en ligne, créées seulement pour la formule Boutique.
+import Base from "../layouts/Base.astro";
+import Catalogue from "../components/boutique/Catalogue.astro";
+import Panier from "../components/boutique/Panier.astro";
+import Commande from "../components/boutique/Commande.astro";
+import Retours from "../components/boutique/Retours.astro";
+import Cgv from "../components/boutique/Cgv.astro";
+import { site, boutique } from "../site";
+
+const PAGES = {
+  boutique: { titre: "La boutique", sous: "Tous nos articles, à commander en ligne." },
+  panier: { titre: "Mon panier", sous: "" },
+  commande: { titre: "Ma commande", sous: "" },
+  retours: { titre: "Retours et remboursements", sous: "" },
+  "conditions-generales-de-vente": { titre: "Conditions générales de vente", sous: "" },
+};
+export function getStaticPaths() {
+  // (getStaticPaths ne voit que les imports : la liste est répétée ici.)
+  const pages = ["boutique", "panier", "commande", "retours", "conditions-generales-de-vente"];
+  return boutique ? pages.map((page) => ({ params: { page } })) : [];
+}
+const { page } = Astro.params as { page: keyof typeof PAGES };
+const p = PAGES[page];
+const e = site.entreprise;
+---
+<Base titre={`${p.titre} | ${e.nom}`} description={page === "boutique" ? `${p.sous} ${e.nom}, ${e.metier} à ${e.ville}.` : `${p.titre} · ${e.nom}`}>
+  <section class="page-boutique">
+    <div class="conteneur">
+      {page !== "commande" && (
+        <div class="entete-section">
+          <span class="surtitre">{e.nom}</span>
+          <h1>{p.titre}</h1>
+          {p.sous && <p>{p.sous}</p>}
+        </div>
+      )}
+      {page === "boutique" && <Catalogue />}
+      {page === "panier" && <Panier />}
+      {page === "commande" && <Commande />}
+      {page === "retours" && <Retours />}
+      {page === "conditions-generales-de-vente" && <Cgv />}
+    </div>
+  </section>
+</Base>

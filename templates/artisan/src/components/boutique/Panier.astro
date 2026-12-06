@@ -1,0 +1,165 @@
+---
+// Panier et passage de commande : livraison, code promo, coordonnées, puis paiement sur Stripe
+// (compte Stripe du commerçant). Prix, stock et remise sont recalculés par le serveur.
+import { apiSite } from "../../site";
+---
+<div class="panier-grille">
+  <div>
+    <div id="panier-lignes"><p class="boutique-message">Chargement…</p></div>
+    <p style="margin-top:20px"><a href="/boutique/">← Continuer mes achats</a></p>
+  </div>
+  <form class="panier-resume" id="panier-form" novalidate hidden>
+    <h2>Ma commande</h2>
+    <fieldset><legend>Livraison</legend><div id="modes"></div></fieldset>
+    <fieldset>
+      <legend>Vos coordonnées</legend>
+      <label>Nom et prénom *<input name="nom" required maxlength="120" autocomplete="name" /></label>
+      <label>E-mail *<input name="email" type="email" required maxlength="200" autocomplete="email" /></label>
+      <label>Téléphone<input name="telephone" type="tel" maxlength="30" autocomplete="tel" /></label>
+      <div id="adresse-livraison" hidden>
+        <label>Adresse *<input name="adresse" maxlength="200" autocomplete="street-address" /></label>
+        <div class="duo"><label>Code postal *<input name="code_postal" maxlength="10" autocomplete="postal-code" inputmode="numeric" /></label><label>Ville *<input name="ville" maxlength="120" autocomplete="address-level2" /></label></div>
+        <label>Pays<select name="pays" id="pays"></select></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Code promo</legend>
+      <div class="code-promo"><input name="code" maxlength="30" aria-label="Code promo" placeholder="Votre code" /><button type="button" id="appliquer-code">Appliquer</button></div>
+      <p id="etat-code" class="message-ok" aria-live="polite" style="margin:6px 0 0;font-size:.9rem"></p>
+    </fieldset>
+    <ul class="totaux" id="totaux"></ul>
+    <label class="accepte"><input type="checkbox" name="cgv" required /> <span>J'ai lu et j'accepte les <a href="/conditions-generales-de-vente/" target="_blank">conditions générales de vente</a>.</span></label>
+    <p class="message-erreur" id="erreur-commande" role="alert"></p>
+    <button class="bouton" id="payer">Payer</button>
+    <p class="paiement-surete">🔒 Paiement sécurisé par Stripe. Vos coordonnées bancaires ne nous sont jamais transmises.</p>
+  </form>
+</div>
+<script is:inline define:vars={{ apiSite }}>
+  (async () => {
+    const $ = (id) => document.getElementById(id);
+    const form = $("panier-form"), zone = $("panier-lignes");
+    const el = (tag, attrs = {}, ...enfants) => {
+      const n = document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null && v !== false) n.setAttribute(k, v === true ? "" : v);
+      n.append(...enfants.filter((x) => x !== null && x !== undefined));
+      return n;
+    };
+    const PAYS = { FR: "France", BE: "Belgique", LU: "Luxembourg" };
+    if (new URLSearchParams(location.search).get("annule")) $("erreur-commande").textContent = "Le paiement a été annulé : votre panier est toujours là.";
+
+    let donnees;
+    try { donnees = await (await fetch(`${apiSite}/boutique`)).json(); } catch { zone.replaceChildren(el("p", { class: "boutique-message" }, "La boutique est momentanément indisponible.")); return; }
+    const parDeclinaison = new Map();
+    for (const a of donnees.articles) for (const d of a.declinaisons) parDeclinaison.set(d.id, { a, d });
+    let remise = null; // { code, remise, libelle }
+
+    // Le panier est remis à jour avec les prix et le stock actuels.
+    function lignes() {
+      return window.Panier.lire().map((l) => {
+        const x = parDeclinaison.get(l.declinaison);
+        return x ? { ...l, nom: x.a.nom, prix: x.a.prix, photo: x.a.photos[0] || null, stock: x.d.stock } : { ...l, retire: true };
+      });
+    }
+    const sousTotal = () => lignes().filter((l) => !l.retire).reduce((s, l) => s + l.prix * l.quantite, 0);
+    const modeChoisi = () => form.querySelector("[name=livraison]:checked")?.value;
+
+    function afficher() {
+      const l = lignes();
+      if (!l.length) {
+        form.hidden = true;
+        zone.replaceChildren(el("div", { class: "boutique-vide" }, el("p", {}, "Votre panier est vide."), el("a", { class: "bouton", href: "/boutique/" }, "Découvrir la boutique")));
+        return;
+      }
+      form.hidden = false;
+      zone.replaceChildren(...l.map((x) => {
+        const changer = (delta) => { const p = window.Panier.lire(); const y = p.find((z) => z.declinaison === x.declinaison); if (!y) return; y.quantite = Math.max(1, Math.min(20, x.stock || 20, y.quantite + delta)); window.Panier.ecrire(p); afficher(); };
+        const retirer = el("button", { type: "button", class: "retirer" }, "Retirer");
+        retirer.addEventListener("click", () => { window.Panier.ecrire(window.Panier.lire().filter((z) => z.declinaison !== x.declinaison)); afficher(); });
+        const moins = el("button", { type: "button", "aria-label": "Un de moins" }, "−"), plus = el("button", { type: "button", "aria-label": "Un de plus" }, "+");
+        moins.addEventListener("click", () => changer(-1)); plus.addEventListener("click", () => changer(1));
+        const alerte = x.retire ? "Cet article n'est plus en vente." : x.stock <= 0 ? "Épuisé : retirez-le pour commander." : x.quantite > x.stock ? `Plus que ${x.stock} en stock.` : null;
+        return el("div", { class: "panier-ligne" },
+          x.photo ? el("img", { src: `${apiSite}/boutique/photo/${x.photo}`, alt: "" }) : el("span", { class: "vide" }),
+          el("div", {}, el("strong", {}, x.nom), el("div", { class: "detail" }, [x.taille, x.couleur].filter(Boolean).join(" · ")),
+            el("div", { style: "display:flex;gap:14px;align-items:center;margin-top:8px" }, el("span", { class: "quantite" }, moins, el("span", {}, String(x.quantite)), plus), retirer),
+            alerte ? el("p", { class: "alerte", style: "margin:6px 0 0" }, alerte) : null),
+          el("strong", {}, x.retire ? "—" : euros(x.prix * x.quantite)));
+      }));
+      // Livraison
+      const st = sousTotal();
+      const avant = modeChoisi();
+      const modes = (donnees.livraison.modes || []).map((m) => ({ ...m, prix: m.id === "domicile" && donnees.livraison.gratuite_des && st >= donnees.livraison.gratuite_des ? 0 : m.prix }));
+      $("modes").replaceChildren(...modes.map((m, i) => el("label", { class: "mode" },
+        el("input", { type: "radio", name: "livraison", value: m.id, checked: avant ? avant === m.id : i === 0 }),
+        el("span", {}, el("strong", {}, `${m.libelle} · ${m.prix ? euros(m.prix) : "offert"}`), el("small", {}, m.delai || "")))));
+      if (donnees.livraison.gratuite_des && st < donnees.livraison.gratuite_des && modes.some((m) => m.id === "domicile")) {
+        $("modes").append(el("p", { class: "fiche-stock", style: "margin:4px 0 0" }, `Plus que ${euros(donnees.livraison.gratuite_des - st)} pour la livraison offerte.`));
+      }
+      $("modes").querySelectorAll("input").forEach((i) => i.addEventListener("change", totaux));
+      totaux();
+    }
+    function totaux() {
+      const st = sousTotal();
+      const mode = (donnees.livraison.modes || []).find((m) => m.id === modeChoisi());
+      const frais = mode ? (mode.id === "domicile" && donnees.livraison.gratuite_des && st >= donnees.livraison.gratuite_des ? 0 : mode.prix) : 0;
+      const r = remise ? (remise.type === "pourcent" ? Math.round((st * remise.valeur) / 100) : Math.min(remise.remise, st)) : 0;
+      $("adresse-livraison").hidden = mode?.id !== "domicile";
+      $("totaux").replaceChildren(
+        el("li", {}, el("span", {}, "Sous-total"), el("span", {}, euros(st))),
+        ...(r ? [el("li", {}, el("span", {}, `Code ${remise.code}`), el("span", {}, "-" + euros(r)))] : []),
+        el("li", {}, el("span", {}, mode?.libelle || "Livraison"), el("span", {}, frais ? euros(frais) : "Offerte")),
+        el("li", { class: "total" }, el("span", {}, "Total TTC"), el("span", {}, euros(st - r + frais))));
+      $("payer").textContent = `Payer ${euros(st - r + frais)}`;
+    }
+    $("pays").append(...(donnees.livraison.pays || ["FR"]).map((p) => el("option", { value: p }, PAYS[p] || p)));
+    $("appliquer-code").addEventListener("click", async () => {
+      const code = form.code.value.trim();
+      const etat = $("etat-code");
+      if (!code) { remise = null; etat.textContent = ""; totaux(); return; }
+      const r = await (await fetch(`${apiSite}/boutique/promo`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, sous_total: sousTotal() }) })).json().catch(() => ({ erreur: "Vérification impossible." }));
+      if (r.erreur) { remise = null; etat.className = "message-erreur"; etat.textContent = r.erreur; }
+      else {
+        // Pourcentage gardé pour suivre les changements de quantité (le serveur recalcule de toute façon).
+        const valeur = /%/.test(r.libelle) ? Number(r.libelle.replace(/\D/g, "")) : null;
+        remise = { code: r.code, remise: r.remise, type: valeur ? "pourcent" : "montant", valeur };
+        etat.className = "message-ok"; etat.textContent = `Code ${r.code} appliqué (${r.libelle}) ✓`;
+      }
+      totaux();
+    });
+    if (!donnees.paiement) {
+      $("payer").disabled = true;
+      $("erreur-commande").textContent = "Le paiement en ligne ouvre très bientôt. En attendant, appelez-nous pour réserver vos articles.";
+    }
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const erreur = $("erreur-commande");
+      erreur.textContent = "";
+      const domicile = modeChoisi() === "domicile";
+      const requis = ["nom", "email", ...(domicile ? ["adresse", "code_postal", "ville"] : [])];
+      const manquant = requis.find((n) => !form[n].value.trim() || !form[n].checkValidity());
+      if (manquant) { form[manquant].focus(); erreur.textContent = "Complétez vos coordonnées" + (domicile ? " et votre adresse de livraison." : "."); return; }
+      if (!form.cgv.checked) { erreur.textContent = "Merci d'accepter les conditions générales de vente."; return; }
+      const l = lignes();
+      if (l.some((x) => x.retire || x.stock <= 0 || x.quantite > x.stock)) { erreur.textContent = "Un article de votre panier n'est plus disponible dans cette quantité."; return; }
+      const bouton = $("payer");
+      bouton.disabled = true; bouton.textContent = "Redirection vers le paiement…";
+      try {
+        const r = await fetch(`${apiSite}/boutique/commande`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            lignes: l.map((x) => ({ declinaison: x.declinaison, quantite: x.quantite })),
+            livraison: modeChoisi(), code: remise?.code || "",
+            client: Object.fromEntries(["nom", "email", "telephone", "adresse", "code_postal", "ville", "pays"].map((n) => [n, form[n].value.trim()])),
+          }),
+        });
+        const d = await r.json();
+        if (!r.ok || !d.url) throw new Error(d.erreur || "Le paiement n'a pas pu démarrer.");
+        location.href = d.url;
+      } catch (e) {
+        erreur.textContent = e.message;
+        bouton.disabled = false; totaux();
+      }
+    });
+    afficher();
+  })();
+</script>

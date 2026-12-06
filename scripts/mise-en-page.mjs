@@ -19,6 +19,7 @@ const sansAccents = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCas
 
 // Famille de métier (même découpage que le vocabulaire du site).
 export const FAMILLES = [
+  ["boutique", /vetement|pret-a-porter|pret a porter|friperie|boutique|lingerie|chaussur|maroquin|concept store|depot-vente|textile|\bmode\b|habillement/],
   ["restaurant", /restaur|pizz|brasser|bistro|creper|traiteur|cafe|bar a|burger|snack|food|cantine|sushi|kebab|boulang|patiss|glacier/],
   ["salon", /coiff|barb|esthet|beaute|ongl|manucur|massag|spa|institut|maquill|tatou/],
   ["atelier", /garag|carross|mecani|auto|moto|velo|pneu|controle tech|cordonn/],
@@ -46,6 +47,7 @@ const PAR_FAMILLE = {
   salon: { hero: ["centre", "magazine"], services: ["liste", "colonne"] },
   atelier: { hero: ["carte", "plein"], services: ["colonne"] },
   coach: { hero: ["centre", "plein"], services: ["colonne"], ordre: ["presentation"] },
+  boutique: { hero: ["magazine", "plein"], services: ["grille"], ordre: ["presentation"] },
 };
 
 // Empreinte stable d'un texte (FNV-1a 32 bits).

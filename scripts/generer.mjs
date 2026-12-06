@@ -29,6 +29,11 @@ Règles :
 - Le questionnaire est saisi vite par le client : corrige l'orthographe, les majuscules et les abréviations, et traduis les mots anglais (ex. « cooking » -> « cuisine »). Donne aux services des titres clairs et professionnels.
 - Si le questionnaire est très pauvre, écris un contenu sobre et crédible plutôt que de remplir avec des généralités répétitives.`;
 
+// Formule Boutique : le site vend en ligne (catalogue géré par le commerçant, ajouté dynamiquement).
+const CONSIGNE_BOUTIQUE = `- C'est une boutique qui vend en ligne. Les « services » sont les rayons de la boutique (ex. « Robes », « Accessoires ») : décris ce qu'on y trouve, sans inventer d'article ni de prix précis.
+- Les textes donnent envie de découvrir la boutique en ligne et de commander ; mentionne le retrait en boutique et la livraison sans promettre de délai ni de prix.
+- La FAQ peut aborder les tailles, l'échange ou le retour (14 jours après réception), le paiement sécurisé par carte et le retrait en boutique.`;
+
 // Schéma JSON imposé à la réponse (sans la clé $schema).
 // Formule Premium : une page détaillée par service en plus.
 const premium = q.formule === "premium";
@@ -46,7 +51,7 @@ const reponse = await client.beta.messages.create({
     effort: "medium",
     format: { type: "json_schema", schema: schemaTextes },
   },
-  system: SYSTEME,
+  system: q.formule === "boutique" ? `${SYSTEME}\n${CONSIGNE_BOUTIQUE}` : SYSTEME,
   messages: [{ role: "user", content: `Questionnaire du client :\n${JSON.stringify(q, null, 2)}` }],
 });
 
@@ -71,7 +76,7 @@ const site = Site.parse({
   style: !q.style || q.style === "auto" ? ambiance(q.entreprise.metier).style : q.style,
   avis: q.avis ?? [],
   animation: q.animation === "3d" ? "3d" : "aucune",
-  ...(["essentiel", "pro", "premium"].includes(q.formule) && { formule: q.formule }),
+  ...(["essentiel", "pro", "premium", "boutique"].includes(q.formule) && { formule: q.formule }),
   ...(q.demo?.pour && { demo: { pour: q.demo.pour } }),
   textes,
 });

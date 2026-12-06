@@ -68,14 +68,15 @@ section { padding: clamp(64px, 9vw, 112px) 0; }
 @media (max-width: 960px) { .atouts { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .atouts { grid-template-columns: 1fr; } }
 
-.offres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; align-items: stretch; }
-.offre { position: relative; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--trait); border-radius: 20px; padding: 32px; }
+.offres { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; align-items: stretch; }
+@media (max-width: 1180px) { .offres { grid-template-columns: repeat(2, 1fr); } }
+.offre { position: relative; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--trait); border-radius: 20px; padding: 28px; }
 .offre.vedette { border: 2px solid var(--principale); box-shadow: 0 30px 60px rgba(79,70,229,.18); transform: translateY(-8px); }
 .ruban { position: absolute; top: -14px; left: 32px; background: var(--principale); color: #fff; font-size: .8rem; font-weight: 700; padding: 5px 12px; border-radius: 999px; }
 .pour { color: var(--doux); margin: 8px 0 20px; }
 .prix { font-size: 1.05rem; color: var(--doux); padding-bottom: 20px; border-bottom: 1px solid var(--trait); }
-.prix strong { font-family: "Manrope Variable", sans-serif; font-size: 2.6rem; color: var(--texte); letter-spacing: -0.03em; }
-.offre ul { list-style: none; padding: 0; margin: 20px 0 28px; display: grid; gap: 10px; flex: 1; }
+.prix strong { display: block; font-family: "Manrope Variable", sans-serif; font-size: clamp(1.7rem, 2.4vw, 2.3rem); line-height: 1.15; color: var(--texte); letter-spacing: -0.03em; }
+.offre ul { list-style: none; padding: 0; margin: 20px 0 28px; display: grid; gap: 10px; align-content: start; flex: 1; }
 .offre li { padding-left: 28px; position: relative; }
 .offre li::before { content: "✓"; position: absolute; left: 0; top: 0; color: var(--principale); font-weight: 800; }
 .offre .bouton { width: 100%; }

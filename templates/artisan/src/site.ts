@@ -24,3 +24,5 @@ export const initiales = site.entreprise.nom
   .slice(0, 2)
   .map((m) => m[0].toUpperCase())
   .join("");
+// Formule Boutique : catalogue, panier et paiement (contenu servi par le Worker, géré par le commerçant).
+export const boutique = formule === "boutique" && !!apiSite;

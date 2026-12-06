@@ -25,6 +25,7 @@ export function nettoyerQuestionnaire(q) {
 
 // « Laisser choisir » : style et couleurs adaptés au métier.
 const AMBIANCES = [
+  { mots: /vetement|pret-a-porter|pret a porter|friperie|boutique|lingerie|habillement|\bmode\b/, style: "epure", couleurs: { principale: "#2b2b2b", accent: "#c0896b" } },
   { mots: /paysag|jardin|elag|bois|menuis|charpent|ebenist|apicult|ferme|bio|fleur|nature|potier|ceram/, style: "nature", couleurs: { principale: "#2f5d3a", accent: "#d9a441" } },
   { mots: /archit|decorat|interieur|joaill|bijout|avocat|notaire|patrimoine|immobil|luxe|vin|caviste|tailleur|couture|galerie/, style: "prestige", couleurs: { principale: "#1c1c1c", accent: "#c8a45c" } },
   { mots: /food|pizz|burger|snack|coach|sport|fitness|demenag|auto|garage|moto|velo|depann|nettoy|tatou|barber|evenement|dj/, style: "energique", couleurs: { principale: "#1d3fd6", accent: "#ffcf24" } },

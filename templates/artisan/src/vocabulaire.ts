@@ -3,7 +3,7 @@
 import { site } from "./site";
 import { familleDuMetier } from "../../../scripts/mise-en-page.mjs";
 
-type Famille = "chantier" | "salon" | "restaurant" | "atelier" | "coach";
+type Famille = "chantier" | "salon" | "restaurant" | "atelier" | "coach" | "boutique";
 
 export type Vocabulaire = {
   famille: Famille;
@@ -53,6 +53,17 @@ const base: Vocabulaire = {
 };
 
 const familles: { v: Partial<Vocabulaire> }[] = [
+  {
+    v: {
+      famille: "boutique", surPlace: true, zoneTitre: "Nous trouver", servicesNav: "Nos rayons", servicesTitre: "Nos rayons",
+      realisationsSurtitre: "En images", realisationsTitre: "La boutique en images",
+      tarifsSurtitre: "Tarifs", tarifsTitre: "Nos prix", navTarifs: "Tarifs", tarifsNote: "Prix TTC.",
+      rdvSurtitre: "Rendez-vous", rdvTitre: "Réservez un moment en boutique", navRdv: "Rendez-vous",
+      rdvIntro: "Essayage, conseil ou retrait : choisissez le jour qui vous arrange, nous vous confirmons le rendez-vous.",
+      rdvAtouts: ["Conseils personnalisés", "Confirmation rapide", "Sans engagement"],
+      photosDevis: null, schemaType: "Store",
+    },
+  },
   {
     v: {
       famille: "restaurant", surPlace: true, zoneTitre: "Nous trouver", servicesNav: "Notre cuisine", servicesTitre: "Ce que nous vous proposons",
@@ -119,6 +130,7 @@ export function vocabulaire(metier: string): Vocabulaire {
     const v = { ...base, ...f.v };
     if (v.famille === "salon") v.schemaType = /coiff|barb/.test(m) ? "HairSalon" : "BeautySalon";
     if (v.famille === "restaurant" && /boulang|patiss/.test(m)) v.schemaType = "Bakery";
+    if (v.famille === "boutique") v.schemaType = /chaussur/.test(m) ? "ShoeStore" : /vetement|pret|mode|friperie|lingerie|habillement|textile/.test(m) ? "ClothingStore" : "Store";
     return v;
   }
   return { ...base, schemaType: typesChantier.find(([r]) => r.test(m))?.[1] ?? "LocalBusiness" };

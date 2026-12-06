@@ -17,6 +17,7 @@ import { enregistrerStat, carteFrequentation } from "./stats.js";
 import { repondre } from "./assistant.js";
 import { actionDomaine, carteDomaine } from "./domaines.js";
 import { formuleDuSite, permis, carteVerrouillee, NOMS } from "./formules.js";
+import { espaceBoutique, carteBoutique } from "./boutique.js";
 import { carteParrainage } from "./parrainage.js";
 import { creneauxLibres, creneauDisponible, enregistrerAgenda, carteAgenda, fermeturesDuSite, estFerme, bandeauFermeture, enregistrerFermeture, supprimerFermeture } from "./agenda.js";
 import { pageGestion, ongletsAdmin, champ, echapper, html, redirection, envoyerEmail, egaliteConstante, ajouterParam, motDePasseBasic, ipDe, compter, lireCompteur, tropDeTentatives } from "./outils.js";
@@ -328,6 +329,10 @@ export async function adminEspaces(requete, env, url, marque) {
 
 async function espaceArtisan(requete, env, site, reste, marque) {
   const retour = redirection(`/espace/${site}`);
+  if (reste.startsWith("/boutique")) {
+    if (!permis(await formuleDuSite(env, site), "boutique")) return new Response("La boutique en ligne fait partie de la formule Boutique.", { status: 403 });
+    return espaceBoutique(requete, env, site, reste, marque, new URL(requete.url));
+  }
   if (requete.method === "POST") {
     const f = requete.headers.get("Content-Type") ? await requete.formData() : new FormData();
     // Ajouts réservés à certaines formules (retirer ou désactiver reste toujours possible).
@@ -575,6 +580,7 @@ async function espaceArtisan(requete, env, site, reste, marque) {
   return html(
     pageGestion({ marque, sousTitre: "Espace client", titre: `Mon site · ${site}`,
       onglets: [
+        ...(permis(formule, "boutique") ? [{ href: `/espace/${site}/boutique`, libelle: "Ma boutique" }] : []),
         { href: "#rendez-vous", libelle: "Rendez-vous", nombre: aTraiter },
         { href: "#frequentation", libelle: "Fréquentation" },
         { href: "#modifier", libelle: "Modifier mon site" },
@@ -591,6 +597,7 @@ async function espaceArtisan(requete, env, site, reste, marque) {
         { href: "#compte", libelle: "Mot de passe" },
       ],
       contenu: `<p class="doux">Votre formule : <strong>${NOMS[formule]}</strong></p>
+      ${permis(formule, "boutique") ? await carteBoutique(env, site) : ""}
       <div class="kpis">
         ${kpi(aTraiter, "rendez-vous à traiter", "#rendez-vous", aTraiter > 0)}
         ${kpi(aValider, "avis à valider", "#avis", aValider > 0)}

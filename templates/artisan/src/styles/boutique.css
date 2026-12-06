@@ -1,0 +1,92 @@
+/* Boutique en ligne (formule Boutique) : catalogue, fiche article, panier, commande. */
+.lien-panier { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 999px; color: inherit; text-decoration: none; border: 1.5px solid var(--trait); background: var(--carte); }
+.lien-panier svg { width: 22px; height: 22px; }
+.lien-panier .compte { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #16202b; font-size: .72rem; font-weight: 800; display: grid; place-items: center; }
+.barre .actions-barre { display: flex; align-items: center; gap: 10px; }
+
+.page-boutique { padding-top: clamp(40px, 6vw, 72px); }
+.rayons { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; }
+.rayons button { border: 1.5px solid var(--trait); background: var(--carte); color: var(--texte); border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 600; font-size: .92rem; cursor: pointer; }
+.rayons button[aria-pressed="true"] { background: var(--principale); border-color: var(--principale); color: #fff; }
+.grille-articles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: clamp(16px, 2.4vw, 28px); }
+.article-carte { display: flex; flex-direction: column; gap: 10px; text-align: left; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.article-carte .visuel { position: relative; aspect-ratio: 4 / 5; border-radius: var(--rayon); overflow: hidden; background: var(--fond-2); border: 1px solid var(--trait); }
+.article-carte img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s ease; }
+.article-carte:hover img { transform: scale(1.04); }
+.article-carte .sans-photo { position: absolute; inset: 0; display: grid; place-items: center; color: var(--doux); font-size: .9rem; }
+.article-carte .pastille { position: absolute; top: 10px; left: 10px; background: var(--carte); color: var(--texte); border-radius: 999px; padding: 4px 10px; font-size: .75rem; font-weight: 700; }
+.article-carte .pastille.solde { background: var(--accent); color: #16202b; }
+.article-carte .nom { font-weight: 600; line-height: 1.35; }
+.prix-article { display: flex; gap: 8px; align-items: baseline; font-weight: 700; }
+.prix-article s { color: var(--doux); font-weight: 500; font-size: .9em; }
+.boutique-vide, .boutique-message { padding: 40px; text-align: center; color: var(--doux); border: 1.5px dashed var(--trait); border-radius: var(--rayon); }
+
+dialog.fiche-article { width: min(980px, 100% - 24px); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: var(--rayon); background: var(--carte); color: var(--texte); box-shadow: 0 30px 80px rgba(0,0,0,.25); }
+dialog.fiche-article::backdrop { background: rgba(10, 14, 20, .55); }
+.fiche-grille { display: grid; grid-template-columns: 1.05fr 1fr; }
+.fiche-photos { background: var(--fond-2); }
+.fiche-photos .principale { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+.fiche-photos .miniatures { display: flex; gap: 8px; padding: 10px; overflow-x: auto; }
+.fiche-photos .miniatures button { padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; width: 64px; height: 80px; flex: none; cursor: pointer; background: none; }
+.fiche-photos .miniatures button[aria-current="true"] { border-color: var(--principale); }
+.fiche-photos .miniatures img { width: 100%; height: 100%; object-fit: cover; }
+.fiche-texte { padding: clamp(20px, 3vw, 36px); display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
+.fiche-texte h2 { font-size: clamp(1.5rem, 2.6vw, 2rem); }
+.fiche-texte .description { color: var(--doux); white-space: pre-line; }
+.fiche-texte .prix-article { font-size: 1.4rem; }
+.choix-groupe p { margin: 0 0 8px; font-weight: 700; font-size: .9rem; }
+.choix-groupe .options { display: flex; flex-wrap: wrap; gap: 8px; }
+.choix-groupe button { min-width: 48px; padding: 9px 14px; border-radius: 10px; border: 1.5px solid var(--trait); background: var(--carte); color: var(--texte); font: inherit; font-weight: 600; cursor: pointer; }
+.choix-groupe button[aria-pressed="true"] { border-color: var(--principale); box-shadow: inset 0 0 0 1px var(--principale); }
+.choix-groupe button:disabled { opacity: .4; text-decoration: line-through; cursor: not-allowed; }
+.fiche-stock { font-size: .9rem; color: var(--doux); }
+.fiche-stock.bas { color: #b45309; font-weight: 700; }
+.fiche-fermer { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border-radius: 999px; border: 0; background: var(--carte); color: var(--texte); font-size: 1.4rem; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.15); z-index: 2; }
+.quantite { display: inline-flex; align-items: center; border: 1.5px solid var(--trait); border-radius: 999px; overflow: hidden; }
+.quantite button { width: 38px; height: 38px; border: 0; background: none; font: inherit; font-size: 1.1rem; cursor: pointer; color: var(--texte); }
+.quantite span { min-width: 28px; text-align: center; font-weight: 700; }
+.fiche-garanties { list-style: none; padding: 14px 0 0; margin: 0; border-top: 1px solid var(--trait); display: grid; gap: 6px; font-size: .9rem; color: var(--doux); }
+@media (max-width: 760px) { .fiche-grille { grid-template-columns: 1fr; } .fiche-photos .principale { aspect-ratio: 1; } }
+
+.panier-grille { display: grid; grid-template-columns: 1.4fr 1fr; gap: clamp(20px, 4vw, 48px); align-items: start; }
+.panier-ligne { display: grid; grid-template-columns: 84px 1fr auto; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--trait); align-items: center; }
+.panier-ligne img, .panier-ligne .vide { width: 84px; height: 104px; object-fit: cover; border-radius: 10px; background: var(--fond-2); }
+.panier-ligne .detail { color: var(--doux); font-size: .9rem; }
+.panier-ligne .retirer { background: none; border: 0; color: var(--doux); text-decoration: underline; cursor: pointer; font: inherit; font-size: .85rem; padding: 0; }
+.panier-ligne .alerte { color: #b91c1c; font-size: .88rem; font-weight: 600; }
+.panier-resume { background: var(--carte); border: 1px solid var(--trait); border-radius: var(--rayon); padding: clamp(18px, 2.6vw, 28px); box-shadow: var(--ombre); position: sticky; top: 96px; }
+.panier-resume h2 { font-size: 1.4rem; margin-bottom: 16px; }
+.panier-resume fieldset { border: 0; padding: 0; margin: 0 0 18px; }
+.panier-resume legend { font-weight: 700; margin-bottom: 8px; }
+.panier-resume label { display: block; font-weight: 600; font-size: .92rem; margin-bottom: 10px; }
+.panier-resume input, .panier-resume select { display: block; width: 100%; margin-top: 4px; padding: 11px 12px; border: 1.5px solid var(--trait); border-radius: 10px; font: inherit; background: #fff; color: #16202b; }
+.panier-resume .mode { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1.5px solid var(--trait); border-radius: 10px; margin-bottom: 8px; cursor: pointer; font-weight: 500; }
+.panier-resume .mode input { width: auto; margin: 4px 0 0; }
+.panier-resume .mode small { display: block; color: var(--doux); }
+.panier-resume .mode:has(input:checked) { border-color: var(--principale); }
+.panier-resume .duo { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+.code-promo { display: flex; gap: 8px; }
+.code-promo input { margin: 0 !important; text-transform: uppercase; }
+.code-promo button { flex: none; border: 1.5px solid var(--trait); background: var(--carte); border-radius: 10px; padding: 0 14px; font: inherit; font-weight: 700; cursor: pointer; color: var(--texte); }
+.totaux { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 6px; }
+.totaux li { display: flex; justify-content: space-between; }
+.totaux li.total { font-weight: 800; font-size: 1.2rem; border-top: 1px solid var(--trait); padding-top: 10px; margin-top: 4px; }
+.panier-resume .accepte { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; font-size: .88rem; }
+.panier-resume .accepte input { width: auto; margin: 3px 0 0; }
+.panier-resume .bouton { width: 100%; justify-content: center; }
+.message-erreur { color: #b91c1c; font-weight: 600; min-height: 1.4em; }
+.message-ok { color: #15803d; font-weight: 600; }
+.paiement-surete { display: flex; gap: 8px; align-items: center; justify-content: center; color: var(--doux); font-size: .82rem; margin-top: 10px; }
+@media (max-width: 860px) { .panier-grille { grid-template-columns: 1fr; } .panier-resume { position: static; } }
+
+.etat-commande { max-width: 680px; }
+.etat-commande .badge-etat { display: inline-block; padding: 6px 14px; border-radius: 999px; background: var(--fond-2); font-weight: 700; margin-bottom: 14px; }
+.texte-legal { max-width: 820px; }
+.texte-legal h2 { font-size: 1.35rem; margin: 36px 0 12px; }
+.texte-legal .a-completer { background: #fef3c7; padding: 0 4px; border-radius: 4px; }
+.formulaire-simple { max-width: 560px; display: grid; gap: 14px; }
+.formulaire-simple label { font-weight: 600; }
+.formulaire-simple input, .formulaire-simple textarea { display: block; width: 100%; margin-top: 4px; padding: 11px 12px; border: 1.5px solid var(--trait); border-radius: 10px; font: inherit; background: #fff; color: #16202b; }
+.lien-panier .compte[hidden], [data-compte-panier][hidden] { display: none; }
+.panier-resume .bouton:disabled, #fiche-ajouter:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+.etat-commande h1 { margin-bottom: 16px; }
