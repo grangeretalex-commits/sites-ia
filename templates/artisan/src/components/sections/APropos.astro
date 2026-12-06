@@ -1,5 +1,5 @@
 ---
-import { site } from "../../site";
+import { site, enLigneSeulement } from "../../site";
 import { lienPlan } from "../../vocabulaire";
 import { voc } from "../../vocabulaire";
 import { coche } from "../../pictos";
@@ -19,7 +19,12 @@ const t = site.textes;
         <ul class="atouts">
           {t.points_forts.map((p) => <li><span class="coche"><Fragment set:html={coche} /></span>{p}</li>)}
         </ul>
-        {voc.surPlace ? (
+        {enLigneSeulement ? (
+          <div class="zone">
+            <p><strong>Boutique 100 % en ligne</strong></p>
+            <p>Commande sur le site, paiement sécurisé et livraison à domicile.</p>
+          </div>
+        ) : voc.surPlace ? (
           <div class="zone">
             <p><strong>Adresse</strong></p>
             <p>{e.adresse && <>{e.adresse}, </>}{e.code_postal} {e.ville} · <a href={lienPlan} target="_blank" rel="noopener">Voir le plan ↗</a></p>

@@ -143,6 +143,7 @@ async function enregistrer(requete, env, marque) {
     ville: req("ville", "ville"),
     code_postal: req("code_postal", "code postal").replace(/^[a-z]{1,2}\s*-\s*/i, "").trim(),
     pays: PAYS[champ(f, "pays")] ? champ(f, "pays") : "FR",
+    ...(champ(f, "formule") === "boutique" && champ(f, "magasin") !== "oui" && { en_ligne_seulement: true }),
     adresse: req("adresse", "adresse"),
     telephone: req("telephone", "téléphone"),
     email: req("email", "e-mail"),

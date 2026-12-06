@@ -111,6 +111,10 @@ export function pageQuestionnaire(marque, formules, formuleChoisie) {
     <p class="intro">Répondez à quelques questions, nous rédigeons et mettons en ligne votre site dans la foulée. Vous le voyez avant de payer quoi que ce soit.</p>
     <h2>Choisissez votre formule</h2>
     <div class="grille-formules">${cartesFormules}</div>
+    <fieldset class="choix-magasin" id="choix-magasin" hidden><legend>Avez-vous un magasin où les clients peuvent venir ?</legend>
+      <label class="radio"><input type="radio" name="magasin" value="non" checked> Non, je vends uniquement en ligne <small>Votre adresse n'apparaîtra que dans les mentions légales, obligatoires.</small></label>
+      <label class="radio"><input type="radio" name="magasin" value="oui"> Oui, j'ai aussi un magasin <small>Retrait en boutique proposé, adresse et horaires affichés.</small></label>
+    </fieldset>
   </section>
 
   <section class="etape" data-titre="Entreprise">
@@ -226,7 +230,7 @@ button:hover{transform:translateY(-1px)}
 button.secondaire{background:#fff;color:var(--t);box-shadow:inset 0 0 0 1.5px var(--l)}
 .cache{position:absolute;left:-9999px}
 .aide{color:var(--d);font-size:.88rem}.centre{text-align:center}
-.grille-formules{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.choix-magasin{border:1px solid #e5e7eb;border-radius:12px;padding:12px 16px;margin-top:16px}.choix-magasin .radio{display:block;margin:10px 0;font-weight:600}.choix-magasin input{width:auto;margin:0 8px 0 0;display:inline;vertical-align:middle}.choix-magasin small{display:block;font-weight:400;color:#64748b;margin-left:24px}.grille-formules{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
 .carte-choix{margin:0;cursor:pointer;position:relative}
 .carte-choix input,.carte-style input{position:absolute;opacity:0;pointer-events:none}
 .carte-corps{display:block;height:100%;border:2px solid var(--l);border-radius:14px;padding:18px;transition:border-color .15s,box-shadow .15s}
@@ -339,6 +343,12 @@ try {
     champs.forEach((c) => { if (c.type === "radio" || c.type === "checkbox") c.checked = c.value === v; else c.value = v; });
   }
 } catch {}
+
+// Formule Boutique : question « magasin ou vente en ligne seulement ».
+const choixMagasin = document.getElementById("choix-magasin");
+function majMagasin() { choixMagasin.hidden = form.querySelector("[name=formule]:checked")?.value !== "boutique"; }
+form.querySelectorAll("[name=formule]").forEach((r) => r.addEventListener("change", majMagasin));
+majMagasin();
 
 // Pré-remplissage depuis un lien (ex. bouton « Je le veux » d'une démo).
 try {

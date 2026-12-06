@@ -95,11 +95,21 @@ async function annulerVente(env, id, note) {
   await libererReservation(env, id);
 }
 
+/** Réglages par défaut : livraison dans le pays de la boutique ; sans magasin, pas de retrait. */
+function livraisonParDefaut(site) {
+  const f = fiches[site] || {};
+  return {
+    ...LIVRAISON_DEFAUT,
+    retrait: { ...LIVRAISON_DEFAUT.retrait, actif: !f.en_ligne_seulement },
+    pays: [f.pays && PAYS_LIVRAISON[f.pays] ? f.pays : "FR"],
+  };
+}
 export async function livraisonDuSite(env, site) {
+  const defaut = livraisonParDefaut(site);
   try {
-    return { ...LIVRAISON_DEFAUT, ...JSON.parse((await reglage(env, site, "boutique_livraison")) || "{}") };
+    return { ...defaut, ...JSON.parse((await reglage(env, site, "boutique_livraison")) || "{}") };
   } catch {
-    return { ...LIVRAISON_DEFAUT };
+    return defaut;
   }
 }
 /** Modes de livraison proposés, avec leur prix pour ce sous-total. */

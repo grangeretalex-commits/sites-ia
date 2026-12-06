@@ -6,7 +6,7 @@ import "../styles/sections.css";
 import "../styles/mises-en-page.css";
 import "../styles/boutique.css";
 import { mp } from "../mise-en-page";
-import { site, telLien, initiales, apiSite, formEndpoint, boutique } from "../site";
+import { site, telLien, initiales, apiSite, formEndpoint, boutique, enLigneSeulement } from "../site";
 import { voc } from "../vocabulaire";
 const { titre, description } = Astro.props;
 const e = site.entreprise;
@@ -18,15 +18,14 @@ const commander = site.demo && formEndpoint
 // Données structurées : aident Google et les assistants IA à comprendre l'entreprise.
 const jsonLd = {
   "@context": "https://schema.org",
-  "@type": voc.schemaType,
+  "@type": enLigneSeulement ? "OnlineStore" : voc.schemaType,
   name: e.nom,
   description: site.textes.seo.description,
   telephone: e.telephone,
   ...(e.email && { email: e.email }),
   address: {
     "@type": "PostalAddress",
-    streetAddress: e.adresse,
-    postalCode: e.code_postal,
+    ...(!enLigneSeulement && { streetAddress: e.adresse, postalCode: e.code_postal }),
     addressLocality: e.ville,
     addressCountry: e.pays ?? "FR",
   },
@@ -265,8 +264,8 @@ const faqLd = {
       <div class="conteneur">
         <div>
           <h3>{e.nom}</h3>
-          <p>{e.metier} à {e.ville} et alentours.</p>
-          <p>{e.adresse && `${e.adresse}, `}{e.code_postal} {e.ville}{e.pays && e.pays !== "FR" && `, ${{ BE: "Belgique", LU: "Luxembourg" }[e.pays]}`}</p>
+          <p>{enLigneSeulement ? "Boutique en ligne, livraison à domicile." : `${e.metier} à ${e.ville} et alentours.`}</p>
+          <p>{!enLigneSeulement && <>{e.adresse && `${e.adresse}, `}{e.code_postal} </>}{e.ville}{e.pays && e.pays !== "FR" && `, ${{ BE: "Belgique", LU: "Luxembourg" }[e.pays]}`}</p>
         </div>
         <div>
           <h3>Contact</h3>
@@ -275,10 +274,12 @@ const faqLd = {
             {e.email && <li><a href={`mailto:${e.email}`}>{e.email}</a></li>}
           </ul>
         </div>
-        <div>
-          <h3>Horaires</h3>
-          <ul>{e.horaires.map((h) => <li>{h.jours} : {h.heures}</li>)}</ul>
-        </div>
+        {e.horaires.length > 0 && (
+          <div>
+            <h3>Horaires</h3>
+            <ul>{e.horaires.map((h) => <li>{h.jours} : {h.heures}</li>)}</ul>
+          </div>
+        )}
         <div class="bas">
           <span>© {new Date().getFullYear()} {e.nom}</span>
           <a href="/mentions-legales/">Mentions légales et confidentialité</a>

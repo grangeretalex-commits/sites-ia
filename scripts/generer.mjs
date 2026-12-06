@@ -33,6 +33,7 @@ Règles :
 const CONSIGNE_BOUTIQUE = `- C'est une boutique qui vend en ligne. Les « services » sont les rayons de la boutique (ex. « Robes », « Accessoires ») : décris ce qu'on y trouve, sans inventer d'article ni de prix précis.
 - Les textes donnent envie de découvrir la boutique en ligne et de commander ; mentionne le retrait en boutique et la livraison sans promettre de délai ni de prix.
 - La FAQ peut aborder les tailles, l'échange ou le retour (14 jours après réception), le paiement sécurisé par carte et le retrait en boutique.`;
+const CONSIGNE_EN_LIGNE = `- IMPORTANT : cette boutique n'a PAS de magasin. Elle vend uniquement en ligne, avec livraison à domicile. Ne parle jamais de magasin, de boutique physique, de retrait en boutique, de passage, d'adresse ni d'horaires d'ouverture.`;
 
 // Schéma JSON imposé à la réponse (sans la clé $schema).
 // Formule Premium : une page détaillée par service en plus.
@@ -51,7 +52,7 @@ const reponse = await client.beta.messages.create({
     effort: "medium",
     format: { type: "json_schema", schema: schemaTextes },
   },
-  system: q.formule === "boutique" ? `${SYSTEME}\n${CONSIGNE_BOUTIQUE}` : SYSTEME,
+  system: q.formule === "boutique" ? `${SYSTEME}\n${CONSIGNE_BOUTIQUE}${q.entreprise.en_ligne_seulement ? `\n${CONSIGNE_EN_LIGNE}` : ""}` : SYSTEME,
   messages: [{ role: "user", content: `Questionnaire du client :\n${JSON.stringify(q, null, 2)}` }],
 });
 

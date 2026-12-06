@@ -4,7 +4,7 @@ import Fond3D from "../components/Fond3D.astro";
 import Services from "../components/sections/Services.astro";
 import APropos from "../components/sections/APropos.astro";
 import Avis from "../components/sections/Avis.astro";
-import { site, formEndpoint, apiSite, telLien, initiales, avec3d, avecPhotosDevis, boutique } from "../site";
+import { site, formEndpoint, apiSite, telLien, initiales, avec3d, avecPhotosDevis, boutique, enLigneSeulement } from "../site";
 import Catalogue from "../components/boutique/Catalogue.astro";
 import { voc, lienPlan } from "../vocabulaire";
 import { coche } from "../pictos";
@@ -27,7 +27,9 @@ const realisationsAlt = site.photos.realisations.length ? teinte("realisations")
 // Haut de page : bandeau d'infos pratiques (variantes centrée, magazine et plein écran).
 const photoFond = mp.hero === "plein" && site.photos.accueil;
 const infos = [
-  voc.surPlace
+  enLigneSeulement
+    ? { titre: "Boutique en ligne", texte: "Livraison à domicile", lien: "/boutique/" }
+    : voc.surPlace
     ? { titre: voc.zoneTitre, texte: `${e.adresse ? `${e.adresse}, ` : ""}${e.ville}`, lien: lienPlan }
     : { titre: voc.zoneTitre, texte: e.zone_intervention.length > 1 ? `${e.ville} et ${e.zone_intervention.length - 1} communes autour` : e.ville },
   ...(e.horaires[0] ? [{ titre: "Horaires", texte: `${e.horaires[0].jours} · ${e.horaires[0].heures}` }] : []),
@@ -67,12 +69,14 @@ const classesHero = ["hero", `hero--${mp.hero}`, avec3d && "hero-3d", photoFond 
           <div class="hero-carte">
             <div class="hero-carte-entete"><span class="point"></span>{e.nom}</div>
             <p class="hero-carte-titre">{voc.zoneTitre}</p>
-            {voc.surPlace ? (
+            {enLigneSeulement ? (
+              <p class="hero-carte-adresse">Boutique 100 % en ligne<br />Livraison à domicile</p>
+            ) : voc.surPlace ? (
               <p class="hero-carte-adresse">{e.adresse && <>{e.adresse}<br /></>}{e.code_postal} {e.ville}<br /><a href={lienPlan} target="_blank" rel="noopener">Itinéraire ↗</a></p>
             ) : (
               <ul class="puces">{e.zone_intervention.slice(0, 8).map((z) => <li>{z}</li>)}</ul>
             )}
-            <p class="hero-carte-titre">Horaires</p>
+            {e.horaires.length > 0 && <p class="hero-carte-titre">Horaires</p>}
             <ul class="horaires">{e.horaires.map((h) => <li><span>{h.jours}</span><strong>{h.heures}</strong></li>)}</ul>
             <a class="hero-carte-tel" href={telLien}>{e.telephone}</a>
           </div>
@@ -114,7 +118,7 @@ const classesHero = ["hero", `hero--${mp.hero}`, avec3d && "hero-3d", photoFond 
         <div class="entete-section">
           <span class="surtitre">La boutique</span>
           <h2>Nos dernières nouveautés</h2>
-          <p>À commander en ligne, en retrait en boutique ou en livraison.</p>
+          <p>{enLigneSeulement ? "À commander en ligne, livrées chez vous." : "À commander en ligne, en retrait en boutique ou en livraison."}</p>
         </div>
         <Catalogue limite={8} />
         <p style="margin-top:36px;text-align:center"><a class="bouton" href="/boutique/">Voir toute la boutique</a></p>
@@ -274,12 +278,14 @@ const classesHero = ["hero", `hero--${mp.hero}`, avec3d && "hero-3d", photoFond 
     <div class="conteneur contact-grille">
       <div class="revele">
         <span class="surtitre">Contact</span>
-        <h2>Parlons de votre projet</h2>
+        <h2>{boutique ? "Une question sur un article ?" : "Parlons de votre projet"}</h2>
         <p class="contact-intro">{t.accueil.sous_titre}</p>
         <ul class="coordonnees">
           <li><span>Téléphone</span><a href={telLien}>{e.telephone}</a></li>
           {e.email && <li><span>E-mail</span><a href={`mailto:${e.email}`}>{e.email}</a></li>}
-          <li><span>Adresse</span>{e.adresse && `${e.adresse}, `}{e.code_postal} {e.ville}</li>
+          {enLigneSeulement
+            ? <li><span>Boutique</span>100 % en ligne, livraison à domicile</li>
+            : <li><span>Adresse</span>{e.adresse && `${e.adresse}, `}{e.code_postal} {e.ville}</li>}
         </ul>
       </div>
       {formEndpoint ? (

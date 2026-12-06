@@ -1,7 +1,7 @@
 ---
 // Conditions générales de vente à distance (consommateurs), selon le pays : France, Belgique ou Luxembourg.
 // Modèle à faire valider par un juriste ; le médiateur de la consommation est à compléter par le commerçant.
-import { site, apiSite } from "../../site";
+import { site, apiSite, enLigneSeulement } from "../../site";
 import { droitDu } from "../../droit";
 const e = site.entreprise;
 const d = droitDu(e.pays);
@@ -26,7 +26,7 @@ const contact = e.email ? `par e-mail à ${e.email} ou par téléphone au ${e.te
   <h2>4. Commande et paiement</h2>
   <p>La commande est ferme après le paiement, réalisé par carte bancaire sur la plateforme sécurisée Stripe : vos coordonnées bancaires ne sont jamais transmises au vendeur. Une page de confirmation récapitule la commande et permet d'en suivre l'avancement. Les articles sont proposés dans la limite des stocks disponibles ; si un article venait à manquer après le paiement, vous seriez remboursé sans délai.</p>
 
-  <h2>5. Livraison et retrait</h2>
+  <h2>5. Livraison{enLigneSeulement ? "" : " et retrait"}</h2>
   <p id="cgv-livraison">Les modes de livraison proposés, leurs prix et leurs délais indicatifs sont affichés dans le panier avant le paiement. À défaut d'autre date convenue, la commande est livrée au plus tard 30 jours après la commande. Les risques de perte ou d'endommagement vous sont transférés à la réception de l'article. Vérifiez votre colis à la livraison et signalez tout problème au transporteur et au vendeur.</p>
 
   <h2>6. Droit de rétractation</h2>
