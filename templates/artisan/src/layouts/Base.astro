@@ -181,6 +181,28 @@ const faqLd = {
       .bandeau-demo a:hover { background: #eef2ff; }
       @media (max-width: 760px) { .bandeau-demo { font-size: .85rem; } .bandeau-demo .conteneur { flex-wrap: nowrap; justify-content: space-between; text-align: left; } .demo-plus { display: none; } }
 
+      /* ---------- Assistant ---------- */
+      .assistant { position: fixed; right: 20px; bottom: 20px; z-index: 70; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; font-size: .95rem; }
+      .assistant[hidden] { display: none; }
+      .assistant-bouton { display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; font: inherit; font-weight: 700; padding: 13px 18px; border-radius: 999px; background: var(--principale); color: #fff; border: 2px solid rgba(255,255,255,.85); box-shadow: 0 10px 30px rgba(0,0,0,.22); }
+      .assistant.ouvert .assistant-bouton span { display: none; }
+      .assistant-panneau { width: min(370px, calc(100vw - 32px)); max-height: min(560px, calc(100vh - 140px)); display: flex; flex-direction: column; background: var(--carte); color: var(--texte); border: 1px solid var(--trait); border-radius: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.25); overflow: hidden; }
+      .assistant-panneau[hidden] { display: none; }
+      .assistant-tete { display: flex; align-items: center; gap: 10px; padding: 14px 16px; background: var(--principale); color: #fff; }
+      .assistant-tete .mono { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgba(255,255,255,.18); font-weight: 800; font-size: .8rem; }
+      .assistant-tete small { display: block; opacity: .8; font-size: .78rem; }
+      .assistant-fermer { margin-left: auto; background: none; border: 0; color: #fff; font-size: 1.6rem; line-height: 1; cursor: pointer; }
+      .assistant-fil { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; background: var(--fond-2); min-height: 180px; }
+      .bulle { margin: 0; padding: 10px 14px; border-radius: 16px; max-width: 85%; line-height: 1.45; white-space: pre-wrap; }
+      .bulle.ia { background: var(--carte); border: 1px solid var(--trait); border-bottom-left-radius: 4px; align-self: flex-start; }
+      .bulle.moi { background: var(--principale); color: #fff; border-bottom-right-radius: 4px; align-self: flex-end; }
+      .bulle.attente { color: var(--doux); }
+      .assistant-saisie { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--trait); }
+      .assistant-saisie input { flex: 1; min-width: 0; padding: 11px 12px; border: 1.5px solid var(--trait); border-radius: 12px; font: inherit; background: var(--fond); color: var(--texte); }
+      .assistant-saisie button { border: 0; border-radius: 12px; padding: 0 14px; background: var(--accent); color: #111; font-weight: 800; cursor: pointer; }
+      .assistant-mention { margin: 0; padding: 0 14px 12px; font-size: .74rem; color: var(--doux); }
+      @media (max-width: 760px) { .assistant { right: 12px; bottom: 80px; } .assistant-bouton span { display: none; } .assistant-bouton { padding: 14px; } }
+
       /* ---------- Barre d'appel mobile ---------- */
       .appel-mobile { display: none; }
       @media (max-width: 760px) {
@@ -259,10 +281,67 @@ const faqLd = {
       document.querySelectorAll(".revele").forEach((el) => obs.observe(el));
     </script>
     {apiSite && (
+      <div class="assistant" id="assistant" hidden>
+        <div class="assistant-panneau" id="assistant-panneau" hidden role="dialog" aria-label={`Assistant de ${e.nom}`}>
+          <div class="assistant-tete">
+            <span class="mono">{initiales}</span>
+            <div><strong>Une question ?</strong><small>Assistant de {e.nom.replace(/\s*\(.*?\)\s*/g, " ").trim()}</small></div>
+            <button type="button" class="assistant-fermer" aria-label="Fermer">×</button>
+          </div>
+          <div class="assistant-fil" aria-live="polite">
+            <p class="bulle ia">Bonjour ! Je réponds à vos questions sur nos services, nos horaires et notre zone d'intervention.</p>
+          </div>
+          <form class="assistant-saisie">
+            <input name="q" maxlength="500" placeholder="Votre question…" autocomplete="off" required aria-label="Votre question" />
+            <button aria-label="Envoyer">➤</button>
+          </form>
+          <p class="assistant-mention">Réponses automatiques, à confirmer avec l'entreprise. Pour une urgence : <a href={telLien}>{e.telephone}</a>.</p>
+        </div>
+        <button type="button" class="assistant-bouton" aria-expanded="false" aria-controls="assistant-panneau">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm3 6.5a1.5 1.5 0 1 0 0 .01zm5 0a1.5 1.5 0 1 0 0 .01zm5 0a1.5 1.5 0 1 0 0 .01z"/></svg>
+          <span>Une question ?</span>
+        </button>
+      </div>
+    )}
+    {apiSite && (
       <script is:inline define:vars={{ apiSite }}>
         // Contenu modifiable par l'artisan depuis son espace : bandeau, actualités, avis validés.
         const el = (tag, cls, texte) => { const n = document.createElement(tag); if (cls) n.className = cls; if (texte != null) n.textContent = texte; return n; };
         const dateFr = (d) => new Date(d.replace(" ", "T") + "Z").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+        // Assistant IA : questions des visiteurs, réponses tirées des informations du site.
+        function assistant() {
+          const boite = document.getElementById("assistant");
+          if (!boite) return;
+          boite.hidden = false;
+          const bouton = boite.querySelector(".assistant-bouton"), panneau = boite.querySelector(".assistant-panneau");
+          const fil = boite.querySelector(".assistant-fil"), form = boite.querySelector(".assistant-saisie");
+          const conversation = [];
+          const ouvrir = (o) => { panneau.hidden = !o; bouton.setAttribute("aria-expanded", o); boite.classList.toggle("ouvert", o); if (o) form.q.focus(); };
+          bouton.onclick = () => ouvrir(panneau.hidden);
+          boite.querySelector(".assistant-fermer").onclick = () => ouvrir(false);
+          const bulle = (qui, texte) => { const b = el("p", "bulle " + qui, texte); fil.append(b); fil.scrollTop = fil.scrollHeight; return b; };
+          form.onsubmit = async (ev) => {
+            ev.preventDefault();
+            const q = form.q.value.trim();
+            if (!q) return;
+            form.q.value = ""; bulle("moi", q);
+            conversation.push({ role: "user", content: q });
+            const attente = bulle("ia attente", "…");
+            form.querySelector("button").disabled = true;
+            try {
+              const r = await fetch(`${apiSite}/assistant`, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ messages: conversation }) });
+              const d = await r.json();
+              attente.textContent = d.reponse || "Je ne peux pas répondre pour le moment : appelez-nous directement.";
+              if (d.reponse) conversation.push({ role: "assistant", content: d.reponse });
+            } catch {
+              attente.textContent = "Je ne peux pas répondre pour le moment : appelez-nous directement.";
+              conversation.pop();
+            }
+            attente.classList.remove("attente");
+            form.querySelector("button").disabled = false;
+            fil.scrollTop = fil.scrollHeight;
+          };
+        }
         // Mesure d'audience sans cookie : une visite par page, et les clics sur le numéro.
         if (navigator.sendBeacon && !/^(localhost|127\.|apercu-)/.test(location.hostname)) {
           navigator.sendBeacon(`${apiSite}/stat`, "vue");
@@ -272,6 +351,7 @@ const faqLd = {
           if (!c) return;
           const annonce = document.getElementById("annonce");
           if (annonce && c.annonce) { annonce.textContent = c.annonce; annonce.hidden = false; }
+          if (c.assistant) assistant();
           // Avis Google : bouton, et invitation après un avis laissé sur le site (quelle que soit la note).
           const google = document.getElementById("avis-google");
           if (google && c.avis_google) {

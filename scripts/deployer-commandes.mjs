@@ -8,6 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { ficheDepuisSite } from "../workers/commandes/src/assistant.js";
 
 for (const v of ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "ADMIN_MOT_DE_PASSE"]) {
   if (!process.env[v]) {
@@ -34,12 +35,16 @@ console.log(`Base D1 : ${base.uuid}`);
 
 // 2. Configuration générée (fichier ignoré par git) : identifiant de la base et variables.
 //    DESTINATAIRES associe chaque site client à l'e-mail qui reçoit ses messages de contact.
+//    fiches.json (non versionné avec son contenu réel) : informations de chaque site pour l'assistant IA.
 const destinataires = {};
+const fiches = {};
 for (const f of fs.existsSync("clients") ? fs.readdirSync("clients") : []) {
   if (!f.endsWith(".site.json")) continue;
   const site = JSON.parse(fs.readFileSync(path.join("clients", f), "utf8"));
   destinataires[site.slug] = site.entreprise.email;
+  fiches[site.slug] = ficheDepuisSite(site);
 }
+fs.writeFileSync(path.join(dossier, "src", "fiches.json"), JSON.stringify(fiches));
 console.log(`Sites acceptés par le formulaire de contact : ${Object.keys(destinataires).join(", ") || "aucun"}`);
 const vars = { DESTINATAIRES: JSON.stringify(destinataires) };
 if (process.env.MARQUE) vars.MARQUE = process.env.MARQUE;
@@ -61,6 +66,8 @@ const secrets = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "secrets-")), "s
 const valeursSecretes = { ADMIN_MOT_DE_PASSE: process.env.ADMIN_MOT_DE_PASSE };
 if (process.env.RESEND_API_KEY) valeursSecretes.RESEND_API_KEY = process.env.RESEND_API_KEY;
 if (process.env.STRIPE_SECRET_KEY) valeursSecretes.STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY;
+// Assistant IA des sites (Claude Haiku, plafonné) : même clé que la génération des sites.
+if (process.env.ANTHROPIC_API_KEY) valeursSecretes.ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
 // GitHub interdit les noms de secret commençant par GITHUB_ : on accepte plusieurs noms côté dépôt.
 const nomsJeton = ["JETON_DECLENCHEUR", "DECLENCHEUR_GITHUB", "DECLENCHEUR", "JETON_GITHUB"];
 const nomJeton = nomsJeton.find((n) => process.env[n]);
