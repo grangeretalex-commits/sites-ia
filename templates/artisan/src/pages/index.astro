@@ -192,8 +192,8 @@ const classesHero = ["hero", `hero--${mp.hero}`, avec3d && "hero-3d", photoFond 
     </div>
   </section>
 
-  <!-- ---------- Rendez-vous ---------- -->
-  {apiSite && (
+  <!-- ---------- Rendez-vous (pas sur une boutique en ligne) ---------- -->
+  {apiSite && !boutique && (
     <section id="rendez-vous">
       <div class="conteneur rdv-grille">
         <div class="revele">
