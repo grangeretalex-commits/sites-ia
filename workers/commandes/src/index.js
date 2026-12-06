@@ -7,6 +7,7 @@ import { adminDemos, textePourProspect } from "./demos.js";
 import { adminRapport, envoyerRapports } from "./stats.js";
 import { apiDomaines } from "./domaines.js";
 import { siteDuCode, codePropre, recompenserParrain } from "./parrainage.js";
+import { candidature, adminPartenaires, partenaireDuCode } from "./partenaires.js";
 
 // Worker « commandes » : questionnaire de commande public + espace d'administration.
 //
@@ -68,6 +69,9 @@ export default {
       }
       if (url.pathname === "/paiement/merci" && requete.method === "GET") {
         return html(page(marque, "Paiement reçu", "<p>Merci ! Votre paiement est bien enregistré. Nous mettons votre site en ligne et vous tenons au courant.</p>"));
+      }
+      if (url.pathname === "/partenaires/candidature" && requete.method === "POST") {
+        return await candidature(requete, env, marque);
       }
       if (url.pathname === "/contact" && requete.method === "POST") {
         return await contact(requete, env);
@@ -155,6 +159,8 @@ async function enregistrer(requete, env, marque) {
 
   // Code de parrainage : gardé seulement s'il existe (premier mois offert au filleul).
   const parrain = (await siteDuCode(env, champ(f, "parrain"))) ? codePropre(champ(f, "parrain")) : null;
+  // Lien d'un revendeur : la commande lui est attribuée (commission).
+  const partenaire = (await partenaireDuCode(env, champ(f, "partenaire")))?.code || null;
   const couleur = (v, defaut) => (/^#[0-9a-f]{6}$/i.test(v) ? v : defaut);
   const questionnaire = {
     formule,
@@ -173,6 +179,7 @@ async function enregistrer(requete, env, marque) {
     avis: [],
     commentaire: champ(f, "commentaire") || undefined,
     parrain: parrain || undefined,
+    partenaire: partenaire || undefined,
   };
 
   // Anti-abus : chaque commande déclenche une rédaction payante par l'API Claude.
@@ -182,9 +189,9 @@ async function enregistrer(requete, env, marque) {
   const auTotal = await compter(env, "commandes:jour", 24 * 60);
   const suspecte = parIp > 3 || auTotal > 20;
   const res = await env.DB.prepare(
-    `INSERT INTO commandes (formule, nom_entreprise, email, telephone, questionnaire, statut, parrain) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO commandes (formule, nom_entreprise, email, telephone, questionnaire, statut, parrain, partenaire) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
   )
-    .bind(formule, entreprise.nom, entreprise.email, entreprise.telephone, JSON.stringify(questionnaire), suspecte ? "a_verifier" : "nouvelle", parrain)
+    .bind(formule, entreprise.nom, entreprise.email, entreprise.telephone, JSON.stringify(questionnaire), suspecte ? "a_verifier" : "nouvelle", parrain, partenaire)
     .run();
 
   // Lance tout de suite la génération automatique du site (workflow GitHub).
@@ -323,6 +330,8 @@ async function admin(requete, env, url, marque) {
   if (espaces) return espaces;
   const demos = await adminDemos(requete, env, url, marque);
   if (demos) return demos;
+  const partenaires = await adminPartenaires(requete, env, url, marque, TARIFS);
+  if (partenaires) return partenaires;
   if (requete.method === "GET") {
     const rapport = await adminRapport(env, url, marque);
     if (rapport) return rapport;

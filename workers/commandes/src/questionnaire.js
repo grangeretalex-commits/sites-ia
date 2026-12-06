@@ -171,6 +171,7 @@ export function pageQuestionnaire(marque, formules, formuleChoisie) {
     ${z("commentaire", "Autre chose à nous dire ?")}
     <label>Code de parrainage <small>Facultatif : si un client vous a recommandé, son code vous offre le premier mois.</small><input name="parrain" maxlength="12" autocomplete="off" style="text-transform:uppercase"></label>
     <input class="cache" name="site_web" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <input type="hidden" name="partenaire">
     <div class="recap" id="recap"></div>
     <label class="consentement"><input type="checkbox" name="consentement" value="oui" required>
       J'accepte que ces informations servent à créer mon site et à me recontacter. *</label>
@@ -335,7 +336,7 @@ try {
 // Pré-remplissage depuis un lien (ex. bouton « Je le veux » d'une démo).
 try {
   const p = new URLSearchParams(location.search);
-  ["nom", "metier", "ville", "code_postal", "telephone", "parrain"].forEach((k) => {
+  ["nom", "metier", "ville", "code_postal", "telephone", "parrain", "partenaire"].forEach((k) => {
     const c = form.querySelector('[name="' + k + '"]');
     if (c && p.get(k)) c.value = p.get(k).slice(0, 100);
   });

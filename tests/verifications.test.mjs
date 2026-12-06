@@ -150,3 +150,11 @@ test("parrainage : codes lisibles et nettoyés", async () => {
   assert.match(c, /^[A-HJ-NP-Z2-9]{6}$/);
   assert.equal(codePropre(" ab-12 cd "), "AB12CD");
 });
+
+test("revendeurs : commission plafonnée à la durée prévue", async () => {
+  const { commission, COMMISSION } = await import("../workers/commandes/src/partenaires.js");
+  const pro = { creation: 49000, mensuel: 4900 };
+  assert.equal(commission(pro, 1), 9800 + 490);
+  assert.equal(commission(pro, 40), Math.round(9800 + 490 * COMMISSION.mois));
+  assert.equal(commission(undefined, 3), 0);
+});
