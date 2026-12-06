@@ -1,0 +1,98 @@
+{
+  "slug": "demo-plomberie-3d",
+  "entreprise": {
+    "nom": "Plomberie Dupont (exemple)",
+    "metier": "Plombier chauffagiste",
+    "ville": "Villeurbanne",
+    "code_postal": "69100",
+    "adresse": "1 rue de l'Exemple",
+    "telephone": "04 00 00 00 00",
+    "email": "contact@exemple.fr",
+    "siret": "000 000 000 00000",
+    "forme_juridique": "Entreprise individuelle",
+    "dirigeant": "Jean Dupont",
+    "horaires": [
+      {
+        "jours": "Lundi au vendredi",
+        "heures": "8h - 18h"
+      },
+      {
+        "jours": "Samedi",
+        "heures": "Urgences uniquement"
+      }
+    ],
+    "zone_intervention": [
+      "Villeurbanne",
+      "Lyon",
+      "Vaulx-en-Velin",
+      "Bron",
+      "Caluire-et-Cuire"
+    ]
+  },
+  "couleurs": {
+    "principale": "#1c1c1c",
+    "accent": "#c8a45c"
+  },
+  "avis": [],
+  "textes": {
+    "seo": {
+      "titre": "Plombier chauffagiste à Villeurbanne | Plomberie Dupont",
+      "description": "Dépannage de fuite, chauffe-eau, entretien de chaudière gaz à Villeurbanne et Lyon Est. Intervention le jour même, devis gratuit et écrit."
+    },
+    "accueil": {
+      "titre": "Votre plombier chauffagiste à Villeurbanne",
+      "sous_titre": "Dépannage, chauffe-eau et chaudière pour les particuliers de Villeurbanne et Lyon Est, avec intervention le jour même en cas d’urgence.",
+      "appel_action": "Demander un devis gratuit"
+    },
+    "services": [
+      {
+        "titre": "Dépannage fuite et débouchage",
+        "description": "Fuite d’eau, canalisation bouchée : nous intervenons le jour même sur Villeurbanne et Lyon Est."
+      },
+      {
+        "titre": "Chauffe-eau",
+        "description": "Installation et remplacement de chauffe-eau, avec un devis écrit avant toute intervention."
+      },
+      {
+        "titre": "Entretien de chaudière gaz",
+        "description": "Entretien annuel des chaudières gaz, notamment Saunier Duval, Atlantic et Frisquet."
+      },
+      {
+        "titre": "Rénovation de salle de bain",
+        "description": "Remplacement des équipements et de la plomberie pour une salle de bain remise à neuf."
+      }
+    ],
+    "a_propos": "Plomberie Dupont est une entreprise artisanale installée à Villeurbanne. Nous travaillons pour les particuliers, propriétaires comme locataires, et pour quelques syndics de copropriété. Notre façon de faire est simple : un devis gratuit et écrit avant chaque intervention, et toujours le même interlocuteur, puisque c’est l’artisan lui-même qui se déplace. En cas d’urgence, nous intervenons le jour même sur Villeurbanne et Lyon Est.",
+    "points_forts": [
+      "Intervention le jour même en cas d’urgence",
+      "Devis gratuit et écrit avant chaque intervention",
+      "Toujours le même artisan qui se déplace",
+      "Entretien des chaudières Saunier Duval, Atlantic et Frisquet"
+    ],
+    "faq": [
+      {
+        "question": "Intervenez-vous le samedi ?",
+        "reponse": "Le samedi, nous intervenons pour les urgences uniquement. Appelez-nous pour vérifier la disponibilité."
+      },
+      {
+        "question": "Combien coûte un déplacement ?",
+        "reponse": "Le tarif dépend de l’intervention et de votre adresse. Appelez-nous : nous vous indiquons le prix avant de nous déplacer."
+      },
+      {
+        "question": "Les devis sont-ils gratuits ?",
+        "reponse": "Oui. Chaque intervention est précédée d’un devis gratuit et écrit."
+      },
+      {
+        "question": "Quelles marques de chaudière entretenez-vous ?",
+        "reponse": "Nous entretenons notamment les chaudières gaz Saunier Duval, Atlantic et Frisquet."
+      },
+      {
+        "question": "Dans quelles communes intervenez-vous ?",
+        "reponse": "Villeurbanne, Lyon, Vaulx-en-Velin, Bron et Caluire-et-Cuire."
+      }
+    ]
+  },
+  "projet_pages": "demo-style-3d",
+  "style": "prestige",
+  "animation": "3d"
+}
