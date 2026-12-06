@@ -12,6 +12,7 @@ import { formuleDuSite, permis } from "./formules.js";
 import { adminDepenses } from "./depenses.js";
 import { adminSuppression } from "./suppression.js";
 import { adminSuspension, suspendre, siteDeCommande } from "./suspension.js";
+import { apiBoutique, webhookConnect } from "./boutique.js";
 
 // Worker « commandes » : questionnaire de commande public + espace d'administration.
 //
@@ -26,6 +27,7 @@ import { adminSuspension, suspendre, siteDeCommande } from "./suspension.js";
 //   GET  /admin/messages           messages de contact reçus
 //   POST /admin/commande/<id>/paiement  crée le lien de paiement Stripe (création + abonnement mensuel)
 //   POST /stripe/webhook           événements Stripe : paiement reçu, impayé, résiliation
+//   POST /stripe/webhook-connect   événements des comptes Stripe des boutiques (voir boutique.js)
 //   GET  /paiement/merci           page affichée au client après paiement
 //   GET  /admin/api/a-generer      commandes à générer (pour la tâche GitHub de génération automatique)
 //   POST /admin/api/commande/<id>/genere  résultat de la génération : adresse du site ou échec
@@ -45,6 +47,7 @@ const FORMULES = {
   essentiel: "Essentiel (création offerte, puis 19 €/mois)",
   pro: "Pro (99 € + 39 €/mois)",
   premium: "Premium (290 € + 69 €/mois)",
+  boutique: "Boutique (création offerte, puis 59 €/mois)",
 };
 const STATUTS = ["nouvelle", "a_verifier", "en_cours", "livree", "payee", "impayee", "resiliee", "annulee"];
 const LIBELLES_STATUTS = {
@@ -58,6 +61,7 @@ const TARIFS = {
   essentiel: { creation: 0, mensuel: 1900 },
   pro: { creation: 9900, mensuel: 3900 },
   premium: { creation: 29000, mensuel: 6900 },
+  boutique: { creation: 0, mensuel: 5900 },
 };
 
 export default {
@@ -78,6 +82,11 @@ export default {
       if (url.pathname === "/stripe/webhook" && requete.method === "POST") {
         return await webhookStripe(requete, env);
       }
+      if (url.pathname === "/stripe/webhook-connect" && requete.method === "POST") {
+        return await webhookConnect(requete, env, signatureValide, marque);
+      }
+      const boutique = await apiBoutique(requete, env, url, marque);
+      if (boutique) return boutique;
       if (url.pathname === "/paiement/merci" && requete.method === "GET") {
         return html(page(marque, "Paiement reçu", "<p>Merci ! Votre paiement est bien enregistré. Nous mettons votre site en ligne et vous tenons au courant.</p>"));
       }

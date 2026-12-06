@@ -47,12 +47,17 @@ export const SUGGESTIONS = {
   demenag: ["Déménagement de particuliers", "Déménagement d'entreprise", "Garde-meubles", "Monte-meubles"],
   coach: ["Séances individuelles", "Cours collectifs", "Programmes personnalisés", "Coaching en entreprise"],
   informat: ["Dépannage informatique à domicile", "Installation de matériel", "Sauvegarde et sécurité", "Création de site web"],
+  vetement: ["Femme", "Homme", "Enfant", "Accessoires", "Nouveautés", "Petits prix"],
+  pret: ["Femme", "Homme", "Accessoires", "Nouveautés", "Petits prix"],
+  boutique: ["Nouveautés", "Femme", "Homme", "Accessoires", "Petits prix"],
+  friperie: ["Seconde main femme", "Seconde main homme", "Vintage", "Accessoires", "Dépôt-vente"],
   plong: ["Plonge en restauration", "Renfort pour événements", "Nettoyage de cuisine professionnelle"],
 };
 
 export const METIERS = [
   "Plombier", "Plombier chauffagiste", "Chauffagiste", "Électricien", "Menuisier", "Ébéniste", "Maçon", "Peintre en bâtiment",
   "Couvreur", "Carreleur", "Plaquiste", "Paysagiste", "Élagueur", "Serrurier", "Vitrier", "Charpentier", "Cuisiniste",
+  "Boutique de vêtements", "Prêt-à-porter", "Friperie", "Dépôt-vente de vêtements", "Boutique de chaussures",
   "Coiffeur", "Barbier", "Esthéticienne", "Masseur bien-être", "Boulanger", "Pâtissier", "Restaurant", "Traiteur",
   "Photographe", "Entreprise de nettoyage", "Garage automobile", "Déménageur", "Coach sportif", "Dépanneur informatique",
   "Architecte d'intérieur", "Décorateur", "Fleuriste", "Chambre d'hôtes", "Moniteur d'auto-école",
@@ -64,6 +69,7 @@ export function pageQuestionnaire(marque, formules, formuleChoisie) {
     essentiel: ["Site d'une page", "Formulaire de contact", "Rendez-vous et avis en ligne"],
     pro: ["Tout l'Essentiel", "Espace pour gérer votre site", "Photos et actualités", "Le plus choisi"],
     premium: ["Tout le Pro", "Une page par service", "Référencement local renforcé"],
+    boutique: ["Vente en ligne : panier et paiement", "Articles, tailles et stock gérés par vous", "Livraison, retours et codes promo"],
   };
   const cartesFormules = Object.entries(formules)
     .map(([v, l]) => {
@@ -220,7 +226,7 @@ button:hover{transform:translateY(-1px)}
 button.secondaire{background:#fff;color:var(--t);box-shadow:inset 0 0 0 1.5px var(--l)}
 .cache{position:absolute;left:-9999px}
 .aide{color:var(--d);font-size:.88rem}.centre{text-align:center}
-.grille-formules{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.grille-formules{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
 .carte-choix{margin:0;cursor:pointer;position:relative}
 .carte-choix input,.carte-style input{position:absolute;opacity:0;pointer-events:none}
 .carte-corps{display:block;height:100%;border:2px solid var(--l);border-radius:14px;padding:18px;transition:border-color .15s,box-shadow .15s}

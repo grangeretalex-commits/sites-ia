@@ -1,0 +1,164 @@
+---
+// Catalogue de la boutique : articles servis par le Worker (gérés par le commerçant dans son espace),
+// fiche article (photos, tailles, couleurs, stock) et ajout au panier.
+// limite > 0 : aperçu (accueil) ; sinon catalogue complet avec filtres par rayon.
+import { apiSite } from "../../site";
+interface Props { limite?: number }
+const { limite = 0 } = Astro.props;
+---
+<div class="catalogue" data-limite={limite}>
+  {!limite && <div class="rayons" id="rayons" role="toolbar" aria-label="Rayons" hidden></div>}
+  <div class="grille-articles" id="grille-articles" aria-live="polite"><p class="boutique-message">Chargement de la boutique…</p></div>
+</div>
+<dialog class="fiche-article" id="fiche-article" aria-labelledby="fiche-nom">
+  <button class="fiche-fermer" type="button" aria-label="Fermer">×</button>
+  <div class="fiche-grille">
+    <div class="fiche-photos"><img class="principale" id="fiche-photo" alt="" /><div class="miniatures" id="fiche-miniatures"></div></div>
+    <div class="fiche-texte">
+      <h2 id="fiche-nom"></h2>
+      <div class="prix-article" id="fiche-prix"></div>
+      <div class="choix-groupe" id="fiche-tailles" hidden><p>Taille</p><div class="options"></div></div>
+      <div class="choix-groupe" id="fiche-couleurs" hidden><p>Couleur</p><div class="options"></div></div>
+      <p class="fiche-stock" id="fiche-stock"></p>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <div class="quantite"><button type="button" data-q="-1" aria-label="Un de moins">−</button><span id="fiche-quantite">1</span><button type="button" data-q="1" aria-label="Un de plus">+</button></div>
+        <button class="bouton" type="button" id="fiche-ajouter">Ajouter au panier</button>
+      </div>
+      <p id="fiche-retour" class="message-ok" aria-live="polite"></p>
+      <p class="description" id="fiche-description"></p>
+      <ul class="fiche-garanties">
+        <li>✓ Paiement sécurisé par carte</li>
+        <li id="fiche-livraison">✓ Retrait en boutique ou livraison</li>
+        <li id="fiche-retours">✓ Retours acceptés sous 14 jours</li>
+      </ul>
+    </div>
+  </div>
+</dialog>
+<script is:inline define:vars={{ apiSite, limite }}>
+  (async () => {
+    const $ = (id) => document.getElementById(id);
+    const grille = $("grille-articles"), fiche = $("fiche-article");
+    const el = (tag, attrs = {}, ...enfants) => {
+      const n = document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null && v !== false) n.setAttribute(k, v === true ? "" : v);
+      n.append(...enfants.filter((x) => x !== null && x !== undefined));
+      return n;
+    };
+    const photo = (id) => `${apiSite}/boutique/photo/${id}`;
+    const prix = (a) => { const p = el("span", { class: "prix-article" }, el("span", {}, euros(a.prix))); if (a.prix_barre) p.append(el("s", {}, euros(a.prix_barre))); return p; };
+    const enStock = (a) => a.declinaisons.some((d) => d.stock > 0);
+
+    let donnees;
+    try { donnees = await (await fetch(`${apiSite}/boutique`)).json(); } catch { grille.replaceChildren(el("p", { class: "boutique-message" }, "La boutique est momentanément indisponible. Réessayez dans un instant.")); return; }
+    const articles = donnees.articles || [];
+    const section = grille.closest("section");
+    if (!articles.length) {
+      if (limite && section) section.hidden = true;
+      grille.replaceChildren(el("p", { class: "boutique-vide" }, "Nos articles arrivent très bientôt. Passez nous voir en boutique !"));
+      return;
+    }
+    if (section) section.hidden = false;
+    const l = donnees.livraison || {};
+    $("fiche-retours").textContent = `✓ Retours acceptés sous ${l.retours_jours || 14} jours`;
+    $("fiche-livraison").textContent = "✓ " + (l.modes || []).map((m) => m.libelle + (m.prix ? ` (${euros(m.prix)})` : " (offert)")).join(" ou ") + (l.gratuite_des ? ` · livraison offerte dès ${euros(l.gratuite_des)}` : "");
+
+    let rayon = "";
+    function afficher() {
+      const liste = articles.filter((a) => !rayon || a.categorie === rayon).slice(0, limite || undefined);
+      grille.replaceChildren(...liste.map((a) => {
+        const visuel = el("span", { class: "visuel" },
+          a.photos[0] ? el("img", { src: photo(a.photos[0]), alt: a.nom, loading: "lazy", width: "400", height: "500" }) : el("span", { class: "sans-photo" }, "Photo à venir"));
+        if (!enStock(a)) visuel.append(el("span", { class: "pastille" }, "Épuisé"));
+        else if (a.prix_barre) visuel.append(el("span", { class: "pastille solde" }, `-${Math.round(100 - (a.prix / a.prix_barre) * 100)} %`));
+        const carte = el("button", { type: "button", class: "article-carte", "aria-label": `${a.nom}, ${euros(a.prix)}` }, visuel, el("span", { class: "nom" }, a.nom), prix(a));
+        carte.addEventListener("click", () => ouvrir(a));
+        return carte;
+      }));
+    }
+    if (!limite) {
+      const rayons = [...new Set(articles.map((a) => a.categorie).filter(Boolean))];
+      if (rayons.length > 1) {
+        const zone = $("rayons");
+        zone.hidden = false;
+        const bouton = (nom, valeur) => {
+          const b = el("button", { type: "button", "aria-pressed": String(valeur === rayon) }, nom);
+          b.addEventListener("click", () => { rayon = valeur; zone.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); afficher(); });
+          return b;
+        };
+        zone.append(bouton("Tout", ""), ...rayons.map((r) => bouton(r, r)));
+      }
+    }
+    afficher();
+
+    // ---------- Fiche article ----------
+    let courant, taille, couleur, quantite = 1;
+    const declinaison = () => courant.declinaisons.find((d) => d.taille === (taille ?? "") && d.couleur === (couleur ?? ""));
+    function majChoix() {
+      const tailles = [...new Set(courant.declinaisons.map((d) => d.taille))].filter(Boolean);
+      const couleurs = [...new Set(courant.declinaisons.map((d) => d.couleur))].filter(Boolean);
+      const groupe = (id, valeurs, actuelle, dispo, choisir) => {
+        const g = $(id);
+        g.hidden = !valeurs.length;
+        g.querySelector(".options").replaceChildren(...valeurs.map((v) => {
+          const b = el("button", { type: "button", "aria-pressed": String(v === actuelle), disabled: !dispo(v) }, v);
+          b.addEventListener("click", () => { choisir(v); majChoix(); });
+          return b;
+        }));
+      };
+      groupe("fiche-tailles", tailles, taille, (t) => courant.declinaisons.some((d) => d.taille === t && (!couleur || d.couleur === couleur) && d.stock > 0), (v) => (taille = v));
+      groupe("fiche-couleurs", couleurs, couleur, (c) => courant.declinaisons.some((d) => d.couleur === c && (!taille || d.taille === taille) && d.stock > 0), (v) => (couleur = v));
+      const d = (!tailles.length || taille) && (!couleurs.length || couleur) ? declinaison() : null;
+      const stock = $("fiche-stock"), ajouter = $("fiche-ajouter");
+      stock.classList.remove("bas");
+      if (!enStock(courant)) { stock.textContent = "Cet article est épuisé pour le moment."; ajouter.disabled = true; return; }
+      if (!d) { stock.textContent = [tailles.length && !taille && "Choisissez une taille", couleurs.length && !couleur && "une couleur"].filter(Boolean).join(" et ") + "."; ajouter.disabled = true; return; }
+      if (d.stock <= 0) { stock.textContent = "Épuisé dans ce choix."; ajouter.disabled = true; return; }
+      quantite = Math.min(quantite, d.stock);
+      $("fiche-quantite").textContent = quantite;
+      stock.textContent = d.stock <= 3 ? `Plus que ${d.stock} en stock` : "En stock";
+      if (d.stock <= 3) stock.classList.add("bas");
+      ajouter.disabled = false;
+    }
+    function ouvrir(a) {
+      courant = a; quantite = 1; $("fiche-retour").textContent = "";
+      const tailles = [...new Set(a.declinaisons.map((d) => d.taille))].filter(Boolean);
+      const couleurs = [...new Set(a.declinaisons.map((d) => d.couleur))].filter(Boolean);
+      taille = tailles.length ? null : ""; couleur = couleurs.length ? null : "";
+      // Un seul choix possible : déjà sélectionné.
+      if (tailles.length === 1) taille = tailles[0];
+      if (couleurs.length === 1) couleur = couleurs[0];
+      $("fiche-nom").textContent = a.nom;
+      $("fiche-prix").replaceChildren(...prix(a).childNodes);
+      $("fiche-description").textContent = a.description || "";
+      $("fiche-quantite").textContent = "1";
+      const principale = $("fiche-photo");
+      principale.hidden = !a.photos.length;
+      if (a.photos[0]) { principale.src = photo(a.photos[0]); principale.alt = a.nom; }
+      $("fiche-miniatures").replaceChildren(...(a.photos.length > 1 ? a.photos : []).map((p, i) => {
+        const b = el("button", { type: "button", "aria-label": `Photo ${i + 1}`, "aria-current": String(i === 0) }, el("img", { src: photo(p), alt: "" }));
+        b.addEventListener("click", () => { principale.src = photo(p); $("fiche-miniatures").querySelectorAll("button").forEach((x) => x.setAttribute("aria-current", String(x === b))); });
+        return b;
+      }));
+      majChoix();
+      fiche.showModal();
+      history.replaceState(null, "", `#article-${a.id}`);
+    }
+    fiche.querySelector(".fiche-fermer").addEventListener("click", () => fiche.close());
+    fiche.addEventListener("click", (ev) => { if (ev.target === fiche) fiche.close(); });
+    fiche.addEventListener("close", () => history.replaceState(null, "", location.pathname));
+    fiche.querySelectorAll("[data-q]").forEach((b) => b.addEventListener("click", () => {
+      const d = declinaison();
+      quantite = Math.max(1, Math.min(d?.stock || 20, 20, quantite + Number(b.dataset.q)));
+      $("fiche-quantite").textContent = quantite;
+    }));
+    $("fiche-ajouter").addEventListener("click", () => {
+      const d = declinaison();
+      if (!d) return;
+      window.Panier.ajouter({ declinaison: d.id, quantite, article: courant.id, nom: courant.nom, taille: d.taille, couleur: d.couleur, prix: courant.prix, photo: courant.photos[0] || null });
+      const r = $("fiche-retour");
+      r.replaceChildren("Ajouté au panier ✓ ", el("a", { href: "/panier/" }, "Voir le panier"));
+    });
+    const lien = location.hash.match(/^#article-(\d+)$/);
+    if (lien) { const a = articles.find((x) => x.id === Number(lien[1])); if (a) ouvrir(a); }
+  })();
+</script>

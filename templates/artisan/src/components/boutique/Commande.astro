@@ -1,0 +1,37 @@
+---
+// Page de retour après paiement : état de la commande (le serveur vérifie le paiement auprès de Stripe).
+import { apiSite } from "../../site";
+---
+<div class="etat-commande" id="etat-commande"><p class="boutique-message">Vérification de votre paiement…</p></div>
+<script is:inline define:vars={{ apiSite }}>
+  (async () => {
+    const zone = document.getElementById("etat-commande");
+    const el = (tag, attrs = {}, ...enfants) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); n.append(...enfants); return n; };
+    const p = new URLSearchParams(location.search);
+    const n = p.get("n"), cle = p.get("cle");
+    if (!n || !cle) { zone.replaceChildren(el("p", { class: "boutique-message" }, "Lien de commande incomplet.")); return; }
+    for (let essai = 0; essai < 6; essai++) {
+      const r = await fetch(`${apiSite}/boutique/vente/${encodeURIComponent(n)}?cle=${encodeURIComponent(cle)}`).catch(() => null);
+      const v = r && r.ok ? await r.json() : null;
+      if (!v) { zone.replaceChildren(el("p", { class: "boutique-message" }, "Commande introuvable.")); return; }
+      if (v.statut === "en_attente" && essai < 5) { await new Promise((ok) => setTimeout(ok, 2000)); continue; }
+      const payee = !["en_attente", "annulee"].includes(v.statut);
+      if (payee) window.Panier.vider();
+      zone.replaceChildren(
+        el("span", { class: "badge-etat" }, v.libelle),
+        el("h1", {}, payee ? "Merci pour votre commande !" : v.statut === "en_attente" ? "Paiement en cours de confirmation" : "Commande non payée"),
+        el("p", {}, payee
+          ? `Commande n°${v.numero}. Gardez cette page : elle affiche l'avancement de votre commande${v.suivi ? "" : " et le numéro de suivi dès l'envoi"}.`
+          : v.statut === "en_attente" ? "Rechargez cette page dans quelques instants." : "Le paiement n'a pas abouti. Votre panier vous attend."),
+        ...(v.suivi ? [el("p", {}, el("strong", {}, "Suivi du colis : "), v.suivi)] : []),
+        el("ul", { class: "totaux", style: "max-width:520px" },
+          ...v.lignes.map((l) => el("li", {}, el("span", {}, `${l.quantite} × ${l.nom}${l.taille || l.couleur ? ` (${[l.taille, l.couleur].filter(Boolean).join(", ")})` : ""}`), el("span", {}, euros(l.prix * l.quantite)))),
+          ...(v.remise ? [el("li", {}, el("span", {}, `Code ${v.code_promo}`), el("span", {}, "-" + euros(v.remise)))] : []),
+          el("li", {}, el("span", {}, v.livraison), el("span", {}, v.frais_livraison ? euros(v.frais_livraison) : "Offerte")),
+          el("li", { class: "total" }, el("span", {}, "Total"), el("span", {}, euros(v.total)))),
+        el("p", {}, el("a", { class: "bouton", href: payee ? "/boutique/" : "/panier/" }, payee ? "Continuer mes achats" : "Retourner au panier")),
+      );
+      return;
+    }
+  })();
+</script>

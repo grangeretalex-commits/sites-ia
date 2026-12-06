@@ -42,6 +42,9 @@ const P = {
   menu: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',
   groupe: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14a5 5 0 0 1 6 5"/>',
   sac: '<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  tshirt: '<path d="M8 3 3 6l2 5 3-1v11h8V10l3 1 2-5-5-3a4 4 0 0 1-8 0z"/>',
+  cintre: '<path d="M12 7a2 2 0 1 1 2-2"/><path d="M12 7v2L3 16a1 1 0 0 0 .6 1.8h16.8A1 1 0 0 0 21 16l-9-7"/>',
+  robe: '<path d="M9 3h6l-1 5 5 13H5l5-13z"/>',
   gateau: '<path d="M4 21h16v-8H4z"/><path d="M4 16c2 1 4 1 6 0s4-1 6 0 3 1 4 0"/><path d="M12 13V9M12 6v.01"/>',
   tasse: '<path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 2v3M12 2v3"/>',
   voiture: '<path d="M5 17H3v-5l2-5h14l2 5v5h-2"/><path d="M3 12h18"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M9.5 17h5"/>',
@@ -62,6 +65,10 @@ type Nom = keyof typeof P;
 
 // Mots du titre (ou de la description) d'un service -> pictogramme, du plus précis au plus général.
 const REGLES: [RegExp, Nom][] = [
+  [/robe|jupe/, "robe"],
+  [/t-shirt|tee-shirt|chemise|pull|sweat|haut|pantalon|jean|veste|manteau|vetement|pret-a-porter|homme|femme|enfant/, "tshirt"],
+  [/accessoire|sac|maroquin|ceinture|chaussure|basket|bijou/, "sac"],
+  [/nouveaute|collection|tendance|friperie|seconde main|depot-vente/, "cintre"],
   [/fuite|debouch|canalis|plomberie|evier|robinet|eau pluv/, "goutte"],
   [/chauffe.?eau|ballon|chaudiere|chauffag|poele|cheminee|pompe a chaleur|radiateur/, "flamme"],
   [/salle de bain|douche|baignoire|sanitaire|wc/, "bain"],
@@ -122,6 +129,7 @@ const PAR_FAMILLE: Record<string, Nom[]> = {
   restaurant: ["couverts", "menu", "verre", "groupe", "sac", "tasse"],
   atelier: ["voiture", "cle", "pneu", "compteur", "controle", "horloge"],
   coach: ["haltere", "cible", "groupe", "soleil", "coeur", "horloge"],
+  boutique: ["cintre", "tshirt", "sac", "etincelles", "coeur", "camion"],
 };
 
 const sansAccents = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();

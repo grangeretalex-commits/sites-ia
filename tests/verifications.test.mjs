@@ -220,3 +220,33 @@ test("site hors ligne : retrouvé depuis l'adresse de la commande", async () => 
   assert.equal(siteDeCommande(env, "https://autre.pages.dev"), null);
   assert.equal(siteDeCommande(env, null), null);
 });
+
+test("boutique : prix saisis, livraison et codes promo", async () => {
+  const { centimes, modesLivraison, calculerRemise } = await import("../workers/commandes/src/boutique.js");
+  assert.equal(centimes("29,90"), 2990);
+  assert.equal(centimes("29.9 €"), 2990);
+  assert.equal(centimes("30"), 3000);
+  assert.equal(centimes("abc"), null);
+  assert.equal(centimes("-5"), null);
+  const l = { retrait: { actif: true, libelle: "Retrait", prix: 0 }, domicile: { actif: true, libelle: "Domicile", prix: 590 }, gratuite_des: 6000 };
+  assert.deepEqual(modesLivraison(l, 5000).map((m) => m.prix), [0, 590]);
+  assert.deepEqual(modesLivraison(l, 6000).map((m) => m.prix), [0, 0]);
+  assert.deepEqual(modesLivraison({ ...l, retrait: { actif: false } }, 100).map((m) => m.id), ["domicile"]);
+  const code = { actif: 1, type: "pourcent", valeur: 10, minimum: 3000, utilisations: 0 };
+  assert.equal(calculerRemise(code, 20290, "2026-12-06").remise, 2029);
+  assert.match(calculerRemise(code, 2000, "2026-12-06").erreur, /dès 30 €/);
+  assert.match(calculerRemise({ ...code, fin: "2026-12-01" }, 20290, "2026-12-06").erreur, /expiré/);
+  assert.match(calculerRemise({ ...code, max_utilisations: 2, utilisations: 2 }, 20290, "2026-12-06").erreur, /nombre de fois/);
+  assert.equal(calculerRemise({ actif: 1, type: "montant", valeur: 5000 }, 3000, "2026-12-06").remise, 3000);
+  assert.ok(calculerRemise(null, 1000).erreur);
+});
+
+test("boutique : formule, droits et famille du métier", async () => {
+  const { formuleMinimale } = await import("../workers/commandes/src/formules.js");
+  const { familleDuMetier } = await import("../scripts/mise-en-page.mjs");
+  assert.equal(formuleMinimale("boutique"), "boutique");
+  assert.equal(familleDuMetier("Boutique de vêtements"), "boutique");
+  assert.equal(familleDuMetier("Friperie"), "boutique");
+  const demo = JSON.parse(fs.readFileSync(path.resolve("clients/demo-boutique-vetements.site.json"), "utf8"));
+  assert.equal(Site.parse(demo).formule, "boutique");
+});

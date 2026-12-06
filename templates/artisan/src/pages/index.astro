@@ -4,7 +4,8 @@ import Fond3D from "../components/Fond3D.astro";
 import Services from "../components/sections/Services.astro";
 import APropos from "../components/sections/APropos.astro";
 import Avis from "../components/sections/Avis.astro";
-import { site, formEndpoint, apiSite, telLien, initiales, avec3d, avecPhotosDevis } from "../site";
+import { site, formEndpoint, apiSite, telLien, initiales, avec3d, avecPhotosDevis, boutique } from "../site";
+import Catalogue from "../components/boutique/Catalogue.astro";
 import { voc, lienPlan } from "../vocabulaire";
 import { coche } from "../pictos";
 import { mp } from "../mise-en-page";
@@ -51,8 +52,8 @@ const classesHero = ["hero", `hero--${mp.hero}`, avec3d && "hero-3d", photoFond 
         <h1>{t.accueil.titre}</h1>
         <p class="hero-sous">{t.accueil.sous_titre}</p>
         <div class="hero-actions">
-          <a class="bouton" href="#contact">{t.accueil.appel_action}</a>
-          <a class="bouton secondaire" href={telLien}>Appeler le {e.telephone}</a>
+          {boutique ? <a class="bouton" href="/boutique/">Découvrir la boutique</a> : <a class="bouton" href="#contact">{t.accueil.appel_action}</a>}
+          {boutique ? <a class="bouton secondaire" href="#nouveautes">Nos nouveautés</a> : <a class="bouton secondaire" href={telLien}>Appeler le {e.telephone}</a>}
         </div>
         <ul class="hero-atouts">
           {t.points_forts.slice(0, 3).map((p) => <li><Fragment set:html={coche} />{p}</li>)}
@@ -105,6 +106,20 @@ const classesHero = ["hero", `hero--${mp.hero}`, avec3d && "hero-3d", photoFond 
         {[0, 1].map(() => bande.map((x) => <span>{x}</span>))}
       </div>
     </div>
+  )}
+
+  {boutique && (
+    <section id="nouveautes" hidden>
+      <div class="conteneur">
+        <div class="entete-section">
+          <span class="surtitre">La boutique</span>
+          <h2>Nos dernières nouveautés</h2>
+          <p>À commander en ligne, en retrait en boutique ou en livraison.</p>
+        </div>
+        <Catalogue limite={8} />
+        <p style="margin-top:36px;text-align:center"><a class="bouton" href="/boutique/">Voir toute la boutique</a></p>
+      </div>
+    </section>
   )}
 
   {ordre.map((id) => id === "services" ? <Services alt={teinte(id)} /> : id === "apropos" ? <APropos alt={teinte(id)} /> : <Avis alt={teinte(id)} />)}

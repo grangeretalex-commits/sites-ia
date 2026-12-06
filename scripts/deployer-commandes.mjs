@@ -89,31 +89,48 @@ console.log(sortie);
 
 let adresse = sortie.match(/https:\/\/\S+\.workers\.dev/)?.[0];
 
-// 5. Stripe : crée une seule fois le point de réception des événements (webhook), puis redéploie
-//    avec son secret. Stripe ne redonne jamais ce secret : on ne le crée que s'il n'existe pas.
+// 5. Stripe : crée une seule fois les points de réception des événements (webhooks), puis redéploie
+//    avec leurs secrets. Stripe ne redonne jamais un secret : on ne crée un point que s'il n'existe pas.
+//    - /stripe/webhook : paiements et abonnements des clients d'EasyWeb ;
+//    - /stripe/webhook-connect : ventes des boutiques, encaissées sur les comptes Stripe des commerçants
+//      (demande Stripe Connect activé ; sinon la boutique vérifie quand même le paiement au retour du client).
 if (process.env.STRIPE_SECRET_KEY && adresse) {
   const auth = { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}` };
-  const cible = `${adresse}/stripe/webhook`;
   const liste = await (await fetch("https://api.stripe.com/v1/webhook_endpoints?limit=100", { headers: auth })).json();
   if (liste.error) throw new Error(`Stripe : ${liste.error.message}`);
-  if (liste.data.some((w) => w.url === cible)) {
-    console.log(`Webhook Stripe déjà en place : ${cible}`);
-  } else {
-    const params = new URLSearchParams({ url: cible, description: "Commandes : paiements et abonnements" });
-    for (const e of ["checkout.session.completed", "invoice.paid", "invoice.payment_failed", "customer.subscription.deleted"]) {
-      params.append("enabled_events[]", e);
+  const points = [
+    { chemin: "/stripe/webhook", secret: "STRIPE_WEBHOOK_SECRET", description: "Commandes : paiements et abonnements",
+      evenements: ["checkout.session.completed", "invoice.paid", "invoice.payment_failed", "customer.subscription.deleted"] },
+    { chemin: "/stripe/webhook-connect", secret: "STRIPE_CONNECT_WEBHOOK_SECRET", description: "Boutiques : ventes des commerçants", connect: true, facultatif: true,
+      evenements: ["checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.expired", "account.updated"] },
+  ];
+  const nouveaux = {};
+  for (const p of points) {
+    const cible = `${adresse}${p.chemin}`;
+    if (liste.data.some((w) => w.url === cible)) {
+      console.log(`Webhook Stripe déjà en place : ${cible}`);
+      continue;
     }
+    const params = new URLSearchParams({ url: cible, description: p.description });
+    if (p.connect) params.append("connect", "true");
+    for (const e of p.evenements) params.append("enabled_events[]", e);
     const w = await (await fetch("https://api.stripe.com/v1/webhook_endpoints", { method: "POST", headers: auth, body: params })).json();
-    if (w.error) throw new Error(`Stripe : ${w.error.message}`);
+    if (w.error) {
+      if (p.facultatif) { console.log(`Webhook ${p.chemin} non créé (${w.error.message}) : à refaire quand Stripe Connect sera activé.`); continue; }
+      throw new Error(`Stripe : ${w.error.message}`);
+    }
+    nouveaux[p.secret] = w.secret;
+    console.log(`Webhook Stripe créé : ${cible}`);
+  }
+  if (Object.keys(nouveaux).length) {
     const dossierSecrets = fs.mkdtempSync(path.join(os.tmpdir(), "secrets-"));
     const fichier = path.join(dossierSecrets, "secrets.json");
-    fs.writeFileSync(fichier, JSON.stringify({ ...valeursSecretes, STRIPE_WEBHOOK_SECRET: w.secret }), { mode: 0o600 });
+    fs.writeFileSync(fichier, JSON.stringify({ ...valeursSecretes, ...nouveaux }), { mode: 0o600 });
     try {
       wrangler(["deploy", "--config", configGeneree, "--secrets-file", fichier]);
     } finally {
       fs.rmSync(dossierSecrets, { recursive: true, force: true });
     }
-    console.log(`Webhook Stripe créé : ${cible}`);
   }
 }
 

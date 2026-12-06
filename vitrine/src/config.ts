@@ -29,6 +29,14 @@ export const offres = [
     pour: "Pour dominer votre secteur.",
     inclus: ["Tout le Pro", "Une page détaillée pour chaque service", "Votre nom de domaine branché", "Référencement local renforcé", "Animation 3D en en-tête", "60 modifications par mois"],
   },
+  {
+    id: "boutique",
+    nom: "Boutique",
+    prix: "Création offerte",
+    mois: "59 €/mois",
+    pour: "Pour vendre en ligne, sans commission.",
+    inclus: ["Tout le Pro", "Boutique en ligne : panier et paiement par carte", "Articles, tailles, couleurs et stock gérés par vous", "Livraison, retrait en boutique, retours et codes promo", "L'argent des ventes arrive directement sur votre compte", "Votre nom de domaine branché"],
+  },
 ];
 
 export const exemples = [
@@ -46,6 +54,7 @@ export const metiers = [
   { id: "restaurant", nom: "Restaurant", url: "https://demo-metier-restaurant.pages.dev", texte: "La carte, les horaires et la réservation de table." },
   { id: "garage", nom: "Garage", url: "https://demo-metier-garage.pages.dev", texte: "Devis avec photos et rendez-vous à l'atelier." },
   { id: "coach", nom: "Coach sportif", url: "https://demo-metier-coach.pages.dev", texte: "Séances, formules et réservation, avec animation 3D." },
+  { id: "boutique", nom: "Boutique de vêtements", url: "https://demo-boutique-vetements.pages.dev", texte: "Catalogue, tailles, panier et paiement en ligne." },
 ];
 
 // Commission des revendeurs (doit rester identique à workers/commandes/src/partenaires.js).

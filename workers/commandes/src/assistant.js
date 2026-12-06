@@ -17,13 +17,14 @@ export function ficheDepuisSite(site) {
   const e = site.entreprise, t = site.textes;
   return {
     projet: site.projet_pages || undefined,
+    formule: site.formule || undefined,
     nom: e.nom, metier: e.metier, ville: e.ville, code_postal: e.code_postal, adresse: e.adresse,
     telephone: e.telephone, email: e.email, horaires: e.horaires, zone: e.zone_intervention,
     services: t.services, a_propos: t.a_propos, points_forts: t.points_forts, faq: t.faq,
   };
 }
 
-export function consigne({ projet, ...f }, tarifs = []) {
+export function consigne({ projet, formule, ...f }, tarifs = []) {
   return `Tu es l'assistant du site internet de ${f.nom}, ${f.metier} à ${f.ville}. Tu réponds aux visiteurs du site.
 Règles :
 - Réponds en français, en 1 à 3 phrases simples, chaleureuses et concrètes.

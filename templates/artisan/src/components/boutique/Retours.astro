@@ -1,0 +1,33 @@
+---
+// Demande de retour par le client (n° de commande + e-mail de la commande).
+import { apiSite, site } from "../../site";
+const e = site.entreprise;
+---
+<div class="texte-legal">
+  <p>Vous avez changé d'avis ? Vous disposez de <strong id="jours-retour">14</strong> jours après réception pour nous renvoyer un article, sans avoir à vous justifier. Les articles doivent être renvoyés neufs, non portés, avec leur étiquette.</p>
+  <p>Remplissez le formulaire ci-dessous : nous vous répondons avec l'adresse de renvoi. Le remboursement est fait sur votre carte, au plus tard 14 jours après réception de votre retour. Les frais de renvoi restent à votre charge, sauf article défectueux ou erreur de notre part.</p>
+  <form class="formulaire-simple" id="form-retour" novalidate>
+    <label>Numéro de commande *<input name="numero" required inputmode="numeric" placeholder="Ex. : 12" /></label>
+    <label>E-mail utilisé pour la commande *<input name="email" type="email" required /></label>
+    <label>Articles renvoyés *<textarea name="articles" rows="3" required maxlength="1000" placeholder="Ex. : robe portefeuille, taille M"></textarea></label>
+    <label>Motif (facultatif)<textarea name="motif" rows="2" maxlength="500" placeholder="Taille trop petite, couleur différente…"></textarea></label>
+    <p class="message-erreur" id="retour-erreur" role="alert"></p>
+    <button class="bouton">Envoyer ma demande</button>
+  </form>
+  <p style="margin-top:24px">Une question ? Appelez-nous au <a href={`tel:${e.telephone.replace(/[^\d+]/g, "")}`}>{e.telephone}</a>{e.email && <> ou écrivez à <a href={`mailto:${e.email}`}>{e.email}</a></>}.</p>
+</div>
+<script is:inline define:vars={{ apiSite }}>
+  fetch(`${apiSite}/boutique`).then((r) => r.json()).then((d) => { if (d.livraison?.retours_jours) document.getElementById("jours-retour").textContent = d.livraison.retours_jours; }).catch(() => {});
+  document.getElementById("form-retour").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const f = ev.target, erreur = document.getElementById("retour-erreur");
+    erreur.textContent = "";
+    const vide = ["numero", "email", "articles"].find((n) => !f[n].value.trim() || !f[n].checkValidity());
+    if (vide) { f[vide].focus(); erreur.textContent = "Complétez les champs obligatoires."; return; }
+    const r = await fetch(`${apiSite}/boutique/retour`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(f))) }).catch(() => null);
+    const d = r ? await r.json().catch(() => ({})) : { erreur: "Envoi impossible, réessayez." };
+    if (!r?.ok) { erreur.textContent = d.erreur || "Envoi impossible, réessayez."; return; }
+    const ok = document.createElement("p"); ok.className = "message-ok"; ok.textContent = d.message;
+    f.replaceWith(ok);
+  });
+</script>

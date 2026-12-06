@@ -1,0 +1,56 @@
+{
+  "slug": "demo-boutique-vetements",
+  "projet_pages": "demo-boutique-vetements",
+  "formule": "boutique",
+  "entreprise": {
+    "nom": "Maison Lila (exemple)",
+    "metier": "Boutique de vêtements",
+    "ville": "Montpellier",
+    "code_postal": "34000",
+    "adresse": "1 rue de l'Exemple",
+    "telephone": "04 00 00 00 00",
+    "email": "contact@exemple.fr",
+    "siret": "000 000 000 00000",
+    "forme_juridique": "Entreprise individuelle",
+    "dirigeant": "Lila Martin",
+    "horaires": [
+      { "jours": "Mardi au samedi", "heures": "10h - 19h" },
+      { "jours": "Dimanche et lundi", "heures": "Fermé" }
+    ],
+    "zone_intervention": ["Montpellier"]
+  },
+  "couleurs": { "principale": "#2b2b2b", "accent": "#c0896b" },
+  "style": "epure",
+  "animation": "aucune",
+  "avis": [],
+  "textes": {
+    "seo": {
+      "titre": "Boutique de vêtements à Montpellier · Maison Lila",
+      "description": "Prêt-à-porter femme et accessoires à Montpellier. Commandez en ligne, retrait en boutique ou livraison, retours sous 14 jours."
+    },
+    "accueil": {
+      "titre": "Des vêtements simples et beaux, choisis un par un",
+      "sous_titre": "Notre boutique de Montpellier, maintenant en ligne : commandez en quelques clics, retirez en boutique ou faites-vous livrer.",
+      "appel_action": "Découvrir la boutique"
+    },
+    "services": [
+      { "titre": "Robes et jupes", "description": "Des coupes faciles à porter, en lin, coton et viscose, pour tous les jours comme pour les occasions." },
+      { "titre": "Hauts et pulls", "description": "T-shirts, chemises et mailles douces, dans des couleurs qui se marient entre elles." },
+      { "titre": "Pantalons et jeans", "description": "Des coupes droites et larges, choisies pour leur confort et leur tenue." },
+      { "titre": "Accessoires", "description": "Sacs, foulards et petits bijoux pour compléter une tenue." }
+    ],
+    "a_propos": "Maison Lila est une petite boutique de prêt-à-porter au cœur de Montpellier. Chaque pièce est choisie pour sa matière, sa coupe et sa facilité à porter. Vous retrouvez en ligne les articles de la boutique : commandez quand vous voulez, retirez votre commande en boutique ou recevez-la chez vous. Et si une taille ne va pas, vous avez 14 jours pour changer d'avis.",
+    "points_forts": [
+      "Retrait gratuit en boutique",
+      "Retours sous 14 jours",
+      "Paiement sécurisé par carte",
+      "Conseils taille par téléphone"
+    ],
+    "faq": [
+      { "question": "Comment choisir ma taille ?", "reponse": "Chaque article indique les tailles disponibles. En cas de doute, appelez-nous : nous vous conseillons volontiers." },
+      { "question": "Puis-je retourner un article ?", "reponse": "Oui, vous avez 14 jours après réception pour nous le renvoyer, neuf et avec son étiquette. Faites la demande depuis la page Retours." },
+      { "question": "Le paiement est-il sécurisé ?", "reponse": "Oui, le paiement se fait par carte sur la plateforme sécurisée Stripe. Nous ne voyons jamais vos coordonnées bancaires." },
+      { "question": "Puis-je retirer ma commande en boutique ?", "reponse": "Oui, le retrait en boutique est gratuit. Nous vous prévenons dès que votre commande est prête." }
+    ]
+  }
+}
