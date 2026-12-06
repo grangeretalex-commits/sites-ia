@@ -267,6 +267,16 @@ const faqLd = {
           if (!c) return;
           const annonce = document.getElementById("annonce");
           if (annonce && c.annonce) { annonce.textContent = c.annonce; annonce.hidden = false; }
+          // Avis Google : bouton, et invitation après un avis laissé sur le site (quelle que soit la note).
+          const google = document.getElementById("avis-google");
+          if (google && c.avis_google) {
+            google.href = c.avis_google; google.hidden = false;
+            const r = document.getElementById("retour-avis");
+            if (r && new URLSearchParams(location.search).get("avis") === "1") {
+              r.append(el("br"), "Vous pouvez aussi le publier sur Google, cela aide beaucoup l'entreprise :", el("br"));
+              const copie = google.cloneNode(true); copie.removeAttribute("id"); r.append(copie); google.hidden = true;
+            }
+          }
           const actus = document.getElementById("actus-liste");
           if (actus && c.actualites.length) {
             c.actualites.forEach((a) => {

@@ -123,6 +123,9 @@
   .donner-avis > summary { list-style: none; cursor: pointer; display: inline-flex; }
   .donner-avis > summary::-webkit-details-marker { display: none; }
   .donner-avis[open] > summary { margin-bottom: 18px; }
+  .avis-google { margin-top: 12px; gap: 10px; align-items: center; }
+  .avis-google:not([hidden]) { display: inline-flex; }
+  .retour .avis-google { margin: 10px 0 0; }
   .donner-avis .formulaire { box-shadow: var(--ombre); border: 1px solid var(--trait); }
   .notation { border: 0; padding: 0; margin: 0 0 16px; }
   .notation legend { font-weight: 600; font-size: .92rem; margin-bottom: 6px; padding: 0; }

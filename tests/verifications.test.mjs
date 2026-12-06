@@ -96,3 +96,16 @@ test("démo prospect : questionnaire complet, commune et voisines", async () => 
   assert.match(q.reponses.services, /chauffe-eau/);
   Site.parse({ slug: "demo-x", demo: q.demo, entreprise: q.entreprise, couleurs: q.couleurs, textes: JSON.parse(fs.readFileSync("clients/demo-style-3d.site.json", "utf8")).textes });
 });
+
+test("avis Google : seules les adresses Google sont acceptées", async () => {
+  const { lienGoogleValide } = await import("../workers/commandes/src/dynamique.js");
+  assert.ok(lienGoogleValide("https://g.page/r/CAbc123/review"));
+  assert.ok(lienGoogleValide("https://search.google.com/local/writereview?placeid=x"));
+  assert.ok(lienGoogleValide("https://maps.app.goo.gl/abc"));
+  assert.ok(lienGoogleValide("https://www.google.fr/maps/place/x"));
+  assert.equal(lienGoogleValide("https://google.com.evil.fr/x"), null);
+  assert.equal(lienGoogleValide("http://g.page/r/x"), null);
+  assert.equal(lienGoogleValide("javascript:alert(1)"), null);
+  assert.equal(lienGoogleValide("https://evilgoogle.com/x"), null);
+  assert.equal(lienGoogleValide("https://google.x.io/x"), null);
+});
