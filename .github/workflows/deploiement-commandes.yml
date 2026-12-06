@@ -2,6 +2,8 @@
 # Secrets requis : CLOUDFLARE_API_TOKEN (droits Workers Scripts et D1 en écriture),
 # CLOUDFLARE_ACCOUNT_ID, ADMIN_MOT_DE_PASSE. Optionnels : secret RESEND_API_KEY,
 # variables MARQUE et EXPEDITEUR (ex. "Formulaires <formulaires@mon-domaine.fr>").
+# Variable ALERTE_EMAIL : reçoit les alertes de commande et, tant qu'aucun domaine n'est vérifié
+# chez Resend, tous les messages de contact.
 # Redéployé aussi quand un client est ajouté, pour que son formulaire de contact soit accepté.
 name: Mise en ligne des commandes
 
@@ -37,4 +39,5 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           MARQUE: ${{ vars.MARQUE }}
           EXPEDITEUR: ${{ vars.EXPEDITEUR }}
+          ALERTE_EMAIL: ${{ vars.ALERTE_EMAIL }}
         run: node scripts/deployer-commandes.mjs
