@@ -301,8 +301,8 @@ const moyenne = site.avis.length ? site.avis.reduce((s, a) => s + a.note, 0) / s
         <p class="contact-intro">{t.accueil.sous_titre}</p>
         <ul class="coordonnees">
           <li><span>Téléphone</span><a href={telLien}>{e.telephone}</a></li>
-          <li><span>E-mail</span><a href={`mailto:${e.email}`}>{e.email}</a></li>
-          <li><span>Adresse</span>{e.adresse}, {e.code_postal} {e.ville}</li>
+          {e.email && <li><span>E-mail</span><a href={`mailto:${e.email}`}>{e.email}</a></li>}
+          <li><span>Adresse</span>{e.adresse && `${e.adresse}, `}{e.code_postal} {e.ville}</li>
         </ul>
       </div>
       {formEndpoint ? (

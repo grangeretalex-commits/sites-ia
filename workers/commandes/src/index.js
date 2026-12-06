@@ -3,6 +3,7 @@ import { routeDynamique, adminEspaces, creerAcces } from "./dynamique.js";
 import { pageQuestionnaire, STYLES } from "./questionnaire.js";
 import { courriel } from "./email.js";
 import { apiModifications } from "./modifications.js";
+import { adminDemos, textePourProspect } from "./demos.js";
 
 // Worker « commandes » : questionnaire de commande public + espace d'administration.
 //
@@ -298,6 +299,8 @@ function autorise(requete, env) {
 async function admin(requete, env, url, marque) {
   const espaces = await adminEspaces(requete, env, url, marque);
   if (espaces) return espaces;
+  const demos = await adminDemos(requete, env, url, marque);
+  if (demos) return demos;
   const json = url.pathname.match(/^\/admin\/commande\/(\d+)\.json$/);
   if (json && requete.method === "GET") {
     const ligne = await env.DB.prepare("SELECT questionnaire FROM commandes WHERE id = ?").bind(Number(json[1])).first();
@@ -324,7 +327,28 @@ async function admin(requete, env, url, marque) {
     await env.DB.prepare("UPDATE commandes SET statut = ?, site = ? WHERE id = ?")
       .bind(ok ? "en_cours" : "a_verifier", ok ? site : null, id)
       .run();
-    const c = await env.DB.prepare("SELECT nom_entreprise FROM commandes WHERE id = ?").bind(id).first();
+    const c = await env.DB.prepare("SELECT nom_entreprise, demo, questionnaire FROM commandes WHERE id = ?").bind(id).first();
+    // Démo de prospection : pas d'espace client, un e-mail avec le message à envoyer au prospect.
+    if (c?.demo) {
+      const e = JSON.parse(c.questionnaire).entreprise;
+      const commander = `${url.origin}/?${new URLSearchParams({ nom: e.nom, metier: e.metier, ville: e.ville, code_postal: e.code_postal, telephone: e.telephone })}`;
+      await envoyerEmail(env, {
+        a: env.ALERTE_EMAIL,
+        ...courriel({
+          marque,
+          sujet: ok ? `Démo prête : ${c.nom_entreprise}` : `Démo à relancer : ${c.nom_entreprise}`,
+          etiquette: "Démo prospect",
+          ton: ok ? "succes" : "alerte",
+          titre: ok ? `La démo de ${c.nom_entreprise} est en ligne` : "La démo n'a pas pu être créée",
+          intro: ok
+            ? "Relis-la, puis envoie ce message au prospect (SMS ou e-mail) :"
+            : "Les journaux GitHub Actions donnent la cause. Tu peux créer la démo à nouveau depuis l'administration.",
+          ...(ok && { citation: textePourProspect(c.nom_entreprise, site, commander) }),
+          boutons: ok ? [{ texte: "Voir la démo", url: site }, { texte: "Mes démos", url: `${url.origin}/admin/demos` }] : [{ texte: "Mes démos", url: `${url.origin}/admin/demos` }],
+        }),
+      }).catch(() => {});
+      return Response.json({ ok: true });
+    }
     // Accès à l'espace de l'artisan créé d'office (une seule fois) et transmis dans l'e-mail.
     let acces = null;
     if (ok && /^[a-z0-9-]{1,60}$/.test(slug || "")) {
@@ -398,7 +422,7 @@ async function admin(requete, env, url, marque) {
   }
   if (url.pathname === "/admin" && requete.method === "GET") {
     const [commandes, rdv, avis, messages] = await Promise.all([
-      env.DB.prepare("SELECT id, recue_le, formule, nom_entreprise, email, telephone, statut, lien_paiement, site FROM commandes ORDER BY id DESC LIMIT 200").all(),
+      env.DB.prepare("SELECT id, recue_le, formule, nom_entreprise, email, telephone, statut, lien_paiement, site FROM commandes WHERE demo = 0 ORDER BY id DESC LIMIT 200").all(),
       env.DB.prepare("SELECT COUNT(*) AS n FROM rendez_vous WHERE statut = 'a_traiter'").first("n"),
       env.DB.prepare("SELECT COUNT(*) AS n FROM avis WHERE statut = 'en_attente'").first("n"),
       env.DB.prepare("SELECT COUNT(*) AS n FROM messages WHERE recu_le > datetime('now', '-7 days')").first("n"),

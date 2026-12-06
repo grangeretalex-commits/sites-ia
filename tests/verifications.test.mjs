@@ -69,3 +69,30 @@ test("agenda : plages, créneaux libres et créneaux pris", async () => {
   assert.equal(r.jours[1].date, "2026-12-12"); // samedi
   assert.equal(calculerCreneaux({ ...agenda, actif: 0 }, [], maintenant), null);
 });
+
+test("démo prospect : questionnaire complet, commune et voisines", async () => {
+  const { questionnaireDemo, commune, servicesProposes } = await import("../workers/commandes/src/demos.js");
+  assert.ok(servicesProposes("Électricien").length > 2);
+  const reel = globalThis.fetch;
+  globalThis.fetch = async (u) => ({
+    json: async () =>
+      String(u).includes("/departements/")
+        ? [
+            { nom: "Frontignan", code: "34108", centre: { coordinates: [3.75, 43.45] } },
+            { nom: "Sète", code: "34301", centre: { coordinates: [3.69, 43.4] } },
+            { nom: "Lodève", code: "34142", centre: { coordinates: [3.31, 43.73] } },
+          ]
+        : [{ nom: "Frontignan", code: "34108", codesPostaux: ["34110"], centre: { coordinates: [3.75, 43.45] } }],
+  });
+  try {
+    const c = await commune("frontignan");
+    assert.deepEqual(c, { nom: "Frontignan", code_postal: "34110", voisines: ["Sète", "Lodève"] });
+  } finally {
+    globalThis.fetch = reel;
+  }
+  const q = questionnaireDemo({ nom: "Plomberie Test", metier: "Plombier", ville: "Frontignan", code_postal: "34110", telephone: "0600000000", voisines: ["Sète"] });
+  assert.equal(q.demo.pour, "Plomberie Test");
+  assert.deepEqual(q.entreprise.zone_intervention, ["Frontignan", "Sète"]);
+  assert.match(q.reponses.services, /chauffe-eau/);
+  Site.parse({ slug: "demo-x", demo: q.demo, entreprise: q.entreprise, couleurs: q.couleurs, textes: JSON.parse(fs.readFileSync("clients/demo-style-3d.site.json", "utf8")).textes });
+});
