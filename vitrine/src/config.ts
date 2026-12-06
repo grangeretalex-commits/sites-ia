@@ -10,7 +10,7 @@ export const offres = [
     prix: "190 €",
     mois: "19 €/mois",
     pour: "Pour exister sur Google, simplement.",
-    inclus: ["Site une page, 3 styles au choix", "Textes rédigés pour vous", "Bouton d'appel et carte de vos horaires", "Hébergement rapide et sécurisé", "Mentions légales"],
+    inclus: ["Site une page, 6 styles au choix", "Textes rédigés pour vous", "Bouton d'appel et carte de vos horaires", "Prise de rendez-vous en ligne", "Avis clients, validés par vous", "Hébergement rapide et sécurisé"],
   },
   {
     id: "pro",
@@ -19,7 +19,7 @@ export const offres = [
     mois: "49 €/mois",
     pour: "Pour recevoir des demandes de devis.",
     vedette: true,
-    inclus: ["Tout l'Essentiel", "Formulaire de contact relié à votre e-mail", "Galerie de vos réalisations", "Avis clients mis en avant", "Questions fréquentes optimisées pour Google", "2 modifications par mois"],
+    inclus: ["Tout l'Essentiel", "Votre espace pour gérer le site", "Photos de chantiers depuis votre téléphone", "Actualités et bandeau d'information", "Formulaire de contact relié à votre e-mail", "2 modifications par mois"],
   },
   {
     id: "premium",
@@ -27,7 +27,7 @@ export const offres = [
     prix: "1 290 €",
     mois: "99 €/mois",
     pour: "Pour dominer votre secteur.",
-    inclus: ["Tout le Pro", "Une page détaillée pour chaque service", "Nom de domaine à votre nom", "Suivi des visites et des appels", "Modifications illimitées"],
+    inclus: ["Tout le Pro", "Une page détaillée pour chaque service", "Nom de domaine à votre nom", "Référencement local renforcé", "Modifications illimitées"],
   },
 ];
 
@@ -35,6 +35,9 @@ export const exemples = [
   { style: "moderne", nom: "Moderne", url: "https://demo-plomberie-bkz.pages.dev", texte: "Contrasté, couleurs franches." },
   { style: "chaleureux", nom: "Chaleureux", url: "https://demo-style-chaleureux.pages.dev", texte: "Tons crème, titres élégants." },
   { style: "epure", nom: "Épuré", url: "https://demo-style-epure.pages.dev", texte: "Blanc, sobre, grande typographie." },
+  { style: "nature", nom: "Nature", url: "https://demo-style-nature.pages.dev", texte: "Tons verts, formes douces." },
+  { style: "prestige", nom: "Prestige", url: "https://demo-style-prestige.pages.dev", texte: "Noir et or, raffiné." },
+  { style: "energique", nom: "Énergique", url: "https://demo-style-energique.pages.dev", texte: "Couleurs vives, contours marqués." },
 ];
 
 // Adresse de contact affichée (variable GitHub CONTACT_EMAIL). Vide = non affichée.
