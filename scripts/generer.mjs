@@ -59,6 +59,7 @@ const site = Site.parse({
   slug: q.slug ?? slugify(`${q.entreprise.nom}-${q.entreprise.ville}`),
   entreprise: q.entreprise,
   couleurs: q.couleurs ?? { principale: "#1f4e79", accent: "#f2a900" },
+  style: q.style,
   avis: q.avis ?? [],
   textes,
 });

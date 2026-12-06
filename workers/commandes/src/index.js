@@ -110,6 +110,7 @@ async function enregistrer(requete, env, marque) {
   const questionnaire = {
     entreprise,
     couleurs: { principale: couleur(champ(f, "couleur_principale"), "#1f4e79"), accent: couleur(champ(f, "couleur_accent"), "#f2a900") },
+    style: ["moderne", "chaleureux", "epure"].includes(champ(f, "style")) ? champ(f, "style") : "moderne",
     reponses: {
       services: champ(f, "services"),
       ce_qui_vous_distingue: champ(f, "ce_qui_vous_distingue"),
@@ -314,6 +315,11 @@ function pageQuestionnaire(marque, formuleChoisie) {
         ${z("questions_frequentes", "Quelles questions vos clients vous posent-ils souvent ?")}
         ${z("marques", "Marques ou matériaux utilisés")}
         ${t("ton_souhaite", "Ton souhaité", 'maxlength=120 placeholder="Simple, rassurant, professionnel"')}
+      </fieldset>
+      <fieldset><legend>Style du site</legend>
+        <label class="choix"><input type="radio" name="style" value="moderne" checked> Moderne : contrasté, couleurs franches</label>
+        <label class="choix"><input type="radio" name="style" value="chaleureux"> Chaleureux : tons crème, titres élégants</label>
+        <label class="choix"><input type="radio" name="style" value="epure"> Épuré : blanc, sobre, grande typographie</label>
       </fieldset>
       <fieldset><legend>Couleurs</legend>
         <div class="duo"><label>Couleur principale<input type="color" name="couleur_principale" value="#1f4e79"></label>

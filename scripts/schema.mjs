@@ -45,6 +45,16 @@ export const Site = z.object({
     zone_intervention: z.array(z.string()),
   }),
   couleurs: z.object({ principale: z.string(), accent: z.string() }),
+  // Style graphique : moderne (sobre et contrasté), chaleureux (tons crème, titres à empattements),
+  // epure (blanc, grande typographie).
+  style: z.enum(["moderne", "chaleureux", "epure"]).default("moderne"),
+  // Photos du client, rangées dans clients/photos/<slug>/ (jamais de photos trouvées sur Internet).
+  photos: z
+    .object({
+      accueil: z.string().optional(),
+      realisations: z.array(z.object({ fichier: z.string(), legende: z.string() })).default([]),
+    })
+    .default({ realisations: [] }),
   avis: z.array(z.object({ auteur: z.string(), texte: z.string(), note: z.number().min(1).max(5) })).default([]),
   textes: TextesIA,
 });
