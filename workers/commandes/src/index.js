@@ -59,7 +59,7 @@ export default {
   },
   async fetch(requete, env) {
     const url = new URL(requete.url);
-    const marque = env.MARQUE || "Votre site pro en 48 h";
+    const marque = env.MARQUE || "Votre site pro";
     try {
       if (url.pathname === "/" && requete.method === "GET") {
         return html(pageQuestionnaire(marque, FORMULES, url.searchParams.get("formule")));
@@ -243,7 +243,8 @@ async function enregistrer(requete, env, marque) {
   return html(
     page(marque, "Commande bien reçue",
       `<p>Merci ${echapper(entreprise.nom)} ! Votre demande n°${res.meta.last_row_id} (formule ${echapper(FORMULES[formule])}) est enregistrée.</p>
-       <p>Nous vous recontactons sous 24 h ouvrées au ${echapper(entreprise.telephone)} ou par e-mail pour valider le contenu avant la mise en ligne.
+       <p>Votre site est en cours de création : il est en général en ligne d'ici quelques minutes, à une adresse provisoire.
+       Nous vous envoyons son adresse et l'accès à votre espace au ${echapper(entreprise.telephone)} ou par e-mail, pour que vous le découvriez et le validiez.
        Aucun paiement n'est demandé à cette étape.</p>`),
   );
 }

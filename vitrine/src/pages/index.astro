@@ -4,18 +4,18 @@ import "@fontsource-variable/manrope";
 import "../styles/vitrine.css";
 import { marque, commande, offres, exemples, metiers, contact } from "../config";
 
-const titre = `${marque} · Le site de votre entreprise en 48 h, sans engagement`;
-const description = "Site professionnel pour artisans et indépendants : rédigé pour vous, en ligne en 48 h, visible sur Google. Création offerte, puis dès 19 €/mois, sans engagement.";
+const titre = `${marque} · Le site de votre entreprise en ligne en quelques minutes, sans engagement`;
+const description = "Site professionnel pour artisans et indépendants : rédigé pour vous, en ligne en quelques minutes, visible sur Google. Création offerte, puis dès 19 €/mois, sans engagement.";
 
 const etapes = [
   { n: "1", titre: "Vous répondez au questionnaire", texte: "10 minutes, depuis votre téléphone : adresse, communes et services vous sont proposés. Pas besoin de savoir écrire un site." },
-  { n: "2", titre: "Nous rédigeons et construisons", texte: "Textes écrits pour vos clients et pour Google, design au choix. Vous relisez avant toute mise en ligne." },
-  { n: "3", titre: "Votre site est en ligne", texte: "En 48 h. Les demandes de vos clients arrivent directement chez vous. On s'occupe de tout le reste." },
+  { n: "2", titre: "Nous rédigeons et construisons", texte: "Textes écrits pour vos clients et pour Google, design au choix. Vous le découvrez avant de payer quoi que ce soit." },
+  { n: "3", titre: "Votre site est en ligne", texte: "En quelques minutes, à une adresse provisoire. Vous validez, puis les demandes de vos clients arrivent directement chez vous. On s'occupe de tout le reste." },
 ];
 const faq = [
   { q: "Je n'y connais rien en informatique, c'est un problème ?", r: "Non. Vous répondez à des questions simples sur votre métier, nous faisons tout le reste : textes, design, mise en ligne, hébergement et mises à jour." },
   { q: "Est-ce que je suis engagé ?", r: "Non. L'abonnement mensuel est sans engagement : vous arrêtez quand vous voulez." },
-  { q: "Les textes sont-ils écrits par une IA ?", r: "Une IA nous aide à rédiger à partir de vos réponses, puis tout est relu. Nous n'inventons rien : pas de faux avis, pas de chiffres imaginaires. Vous validez le site avant sa mise en ligne." },
+  { q: "Les textes sont-ils écrits par une IA ?", r: "Une IA nous aide à rédiger à partir de vos réponses, puis tout est relu. Nous n'inventons rien : pas de faux avis, pas de chiffres imaginaires. Vous découvrez le site et le validez avant de payer." },
   { q: "Mon site sera-t-il trouvé sur Google ?", r: "Le site est construit pour les recherches locales (« votre métier + votre ville ») : textes, structure et données lisibles par Google et par les assistants IA. Le classement dépend aussi de votre fiche Google et de vos avis : nous vous expliquons quoi faire." },
   { q: "Puis-je demander des modifications ?", r: "Oui. Les photos, actualités et messages de congés, vous les changez vous-même depuis votre espace. Pour le reste (un horaire, un nouveau service), vous nous écrivez, c'est fait." },
   { q: "Et si j'ai déjà un nom de domaine ?", r: "Vous le branchez depuis votre espace en suivant une instruction simple, nous faisons le reste. Sinon nous l'achetons à votre nom : il reste à vous." },
@@ -58,14 +58,14 @@ const faq = [
         <div class="conteneur hero-grille">
           <div>
             <span class="badge">Artisans, commerçants, indépendants</span>
-            <h1>Votre site pro <em>en 48 h</em>.<br />Sans rien y connaître.</h1>
+            <h1>Votre site pro <em>en quelques minutes</em>.<br />Sans rien y connaître.</h1>
             <p class="hero-sous">Vous répondez à 10 minutes de questions. Nous rédigeons, construisons et mettons en ligne un site qui donne envie de vous appeler. Sans engagement.</p>
             <div class="actions">
               <a class="bouton" href={commande}>Commander mon site</a>
               <a class="bouton fantome" href="#exemples">Voir des exemples</a>
             </div>
             <ul class="preuves">
-              <li><strong>48 h</strong><span>pour être en ligne</span></li>
+              <li><strong>5 min</strong><span>pour le voir en ligne</span></li>
               <li><strong>0 €</strong><span>pour démarrer</span></li>
               <li><strong>0</strong><span>engagement</span></li>
             </ul>
@@ -194,7 +194,7 @@ const faq = [
       <section class="final">
         <div class="conteneur">
           <h2>Prêt à être trouvé par vos prochains clients ?</h2>
-          <p>10 minutes de questions aujourd'hui, votre site en ligne dans 48 h.</p>
+          <p>10 minutes de questions aujourd'hui, votre site en ligne quelques minutes plus tard.</p>
           <a class="bouton" href={commande}>Commander mon site</a>
         </div>
       </section>

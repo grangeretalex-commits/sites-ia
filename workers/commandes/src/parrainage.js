@@ -37,7 +37,7 @@ export async function carteParrainage(env, site, origine, marque) {
     env.DB.prepare("SELECT COUNT(*) AS n FROM commandes WHERE parrain = ? AND demo = 0").bind(code).first("n"),
     env.DB.prepare("SELECT COUNT(*) AS n FROM commandes WHERE parrain = ? AND parrain_recompense > 0").bind(code).first("n"),
   ]);
-  const message = `Je recommande ${marque} pour votre site internet : un site pro en 48 h, sans engagement. Avec mon lien, votre premier mois est offert : ${lien}`;
+  const message = `Je recommande ${marque} pour votre site internet : un site pro en ligne en quelques minutes, sans engagement. Avec mon lien, votre premier mois est offert : ${lien}`;
   return `<section class="carte" id="parrainage"><h2>Parrainez, gagnez des mois offerts</h2>
     <p>Recommandez-nous à un confrère ou un ami commerçant : <strong>son premier mois est offert</strong>, et <strong>vous gagnez un mois offert</strong> dès qu'il commande son site.</p>
     <div class="grille2">
@@ -50,7 +50,7 @@ export async function carteParrainage(env, site, origine, marque) {
           <button type="button" class="secondaire" data-copier="${echapper(lien)}">Copier le lien</button>
           <a class="bouton-lien" href="sms:?&body=${encodeURIComponent(message)}">Par SMS</a>
           <a class="bouton-lien" href="https://wa.me/?text=${encodeURIComponent(message)}" target="_blank" rel="noopener">WhatsApp</a>
-          <a class="bouton-lien" href="mailto:?subject=${encodeURIComponent("Un site pro en 48 h")}&body=${encodeURIComponent(message)}">E-mail</a>
+          <a class="bouton-lien" href="mailto:?subject=${encodeURIComponent("Un site pro en quelques minutes")}&body=${encodeURIComponent(message)}">E-mail</a>
         </div>
       </div>
       <div class="kpis" style="margin:0;align-content:start">
