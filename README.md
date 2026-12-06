@@ -53,3 +53,10 @@ Chaque client a son projet Cloudflare Pages (`site-<slug>` par défaut, ou `proj
 - Branchement du domaine du client (API OVHcloud).
 - Paiement et abonnements Stripe, fiche client dans Supabase.
 - Modifications demandées par e-mail, préparées par l'IA puis validées.
+
+## Commandes en ligne
+
+Le Worker `workers/commandes` sert le questionnaire de commande (`/`) et l'espace d'administration (`/admin`, protégé par le secret `ADMIN_MOT_DE_PASSE`).
+Les commandes sont stockées dans la base D1 « commandes ». Depuis `/admin`, « Questionnaire » télécharge un fichier à donner tel quel à `node scripts/generer.mjs`.
+Mise en ligne automatique à chaque push sur `main` touchant `workers/commandes/` (workflow « Mise en ligne des commandes »).
+Le jeton Cloudflare doit avoir les droits Workers Scripts : Edit et D1 : Edit.

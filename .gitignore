@@ -4,3 +4,5 @@ sites/
 .env
 .wrangler/
 .astro/
+wrangler.genere.toml
+.dev.vars
