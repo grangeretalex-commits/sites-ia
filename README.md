@@ -103,3 +103,13 @@ Chaque site client lit et envoie du contenu au Worker « commandes » (base D1) 
 L'artisan gère tout cela dans son espace : `https://commandes.pingouin2311.workers.dev/espace/<slug>`.
 Son mot de passe se crée dans `/admin/espaces` (bouton « Créer l'accès », affiché une seule fois).
 Le mot de passe d'administration ouvre aussi tous les espaces.
+
+## Qualité et variété (déc. 2026)
+
+- Questionnaire de commande en 5 étapes avec propositions : adresse (Base Adresse Nationale), communes voisines, métiers, services, horaires, styles et palettes. Brouillon gardé dans le navigateur.
+- 6 styles : moderne, chaleureux, épuré, nature, prestige, énergique. « Laissez-nous choisir » : style et couleurs selon le métier (`scripts/nettoyage.mjs`).
+- La saisie est remise au propre avant la rédaction (majuscules, téléphone, champs de remplissage).
+- Photos de réalisations ajoutées par l'artisan depuis son espace (stockées dans D1, réduites dans le navigateur).
+- Accès à l'espace de l'artisan créé automatiquement et envoyé à ALERTE_EMAIL avec l'e-mail « Site en ligne ».
+- Plan du site (`/sitemap.xml`), `robots.txt` et URL canoniques.
+- Tests : `npm test` (lancés avant chaque déploiement et sur chaque pull request).

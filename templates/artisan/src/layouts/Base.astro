@@ -53,7 +53,10 @@ const faqLd = {
     <meta property="og:title" content={titre} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
-    {site.photos.accueil && <meta property="og:image" content={`/photos/${site.photos.accueil}`} />}
+    <meta property="og:locale" content="fr_FR" />
+    {Astro.site && <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site).toString()} />}
+    {Astro.site && <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site).toString()} />}
+    {site.photos.accueil && <meta property="og:image" content={Astro.site ? new URL(`/photos/${site.photos.accueil}`, Astro.site).toString() : `/photos/${site.photos.accueil}`} />}
     <link rel="icon" href={`data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${site.couleurs.principale}"/><text x="50%" y="54%" text-anchor="middle" dominant-baseline="middle" font-family="Arial" font-weight="700" font-size="28" fill="#fff">${initiales}</text></svg>`)}`} />
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
@@ -79,6 +82,27 @@ const faqLd = {
         --ombre: none; --titres: "Inter Variable", system-ui, sans-serif; --poids-titres: 700; --espacement-titres: -0.035em;
         --hero-fond: #ffffff; --hero-texte: #111111; --hero-doux: #5f5f5f;
       }
+      [data-style="nature"] {
+        --fond: #f7f8f3; --fond-2: #ecf0e4; --texte: #1d2a1f; --doux: #5b6b5d; --trait: #dbe3d1; --carte: #ffffff;
+        --rayon: 20px; --ombre: 0 2px 6px rgba(30,50,30,.05), 0 14px 34px rgba(30,50,30,.08);
+        --titres: "Fraunces Variable", Georgia, serif; --poids-titres: 600; --espacement-titres: -0.015em;
+        --hero-fond: radial-gradient(900px 480px at 90% 10%, color-mix(in srgb, var(--principale) 22%, transparent), transparent 65%), linear-gradient(180deg, #eef2e6, #f7f8f3);
+        --hero-texte: #1d2a1f; --hero-doux: #4f5f51;
+      }
+      [data-style="prestige"] {
+        --fond: #faf8f4; --fond-2: #f1ede5; --texte: #151515; --doux: #605b53; --trait: #e4ddd0; --carte: #ffffff;
+        --rayon: 3px; --ombre: 0 1px 0 rgba(0,0,0,.04), 0 18px 40px rgba(20,16,8,.07);
+        --titres: "Fraunces Variable", Georgia, serif; --poids-titres: 500; --espacement-titres: -0.01em;
+        --hero-fond: radial-gradient(800px 420px at 80% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 60%), linear-gradient(160deg, #141414, #1f1d1a);
+        --hero-texte: #f6f1e7; --hero-doux: rgba(246,241,231,.75);
+      }
+      [data-style="energique"] {
+        --fond: #ffffff; --fond-2: color-mix(in srgb, var(--accent) 9%, #fff); --texte: #111111; --doux: #4a4a4a; --trait: #111111; --carte: #ffffff;
+        --rayon: 16px; --ombre: 5px 5px 0 #111111;
+        --titres: "Manrope Variable", system-ui, sans-serif; --poids-titres: 800; --espacement-titres: -0.03em;
+        --hero-fond: linear-gradient(115deg, var(--principale) 0%, var(--principale) 55%, color-mix(in srgb, var(--principale) 70%, #000) 100%);
+        --hero-texte: #ffffff; --hero-doux: rgba(255,255,255,.85);
+      }
 
       /* ---------- Base ---------- */
       *, *::before, *::after { box-sizing: border-box; }
@@ -95,7 +119,11 @@ const faqLd = {
       section { padding: clamp(64px, 9vw, 112px) 0; }
       .section-alt { background: var(--fond-2); }
       .surtitre { display: inline-block; font-size: .8rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--principale); margin-bottom: 14px; }
-      [data-style="moderne"] .hero .surtitre { color: var(--accent); }
+      [data-style="moderne"] .hero .surtitre, [data-style="prestige"] .hero .surtitre, [data-style="energique"] .hero .surtitre { color: var(--accent); }
+      [data-style="prestige"] .surtitre { letter-spacing: .26em; font-weight: 600; }
+      [data-style="prestige"] h1, [data-style="prestige"] h2 { font-weight: 450; }
+      [data-style="energique"] h1 { text-transform: none; font-size: clamp(2.4rem, 5.8vw, 4.2rem); }
+      [data-style="energique"] .service, [data-style="energique"] .avis blockquote, [data-style="energique"] .actu, [data-style="energique"] details { border: 2px solid #111 !important; }
       .entete-section { max-width: 680px; margin-bottom: 48px; }
       .entete-section p { color: var(--doux); font-size: 1.1rem; margin-top: 14px; }
 
@@ -105,6 +133,12 @@ const faqLd = {
       .bouton.secondaire { background: transparent; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
       [data-style="epure"] .bouton { border-radius: 4px; box-shadow: none; background: var(--principale); color: #fff; }
       [data-style="epure"] .bouton.secondaire { background: transparent; color: var(--texte); box-shadow: inset 0 0 0 1.5px var(--texte); }
+      [data-style="prestige"] .bouton { border-radius: 2px; letter-spacing: .04em; box-shadow: none; }
+      [data-style="prestige"] .bouton.secondaire { box-shadow: inset 0 0 0 1px currentColor; }
+      [data-style="energique"] .bouton { border: 2px solid #111; box-shadow: 4px 4px 0 #111; color: #111; }
+      [data-style="energique"] .bouton:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 #111; }
+      [data-style="energique"] .hero .bouton.secondaire { border-color: #fff; box-shadow: 4px 4px 0 rgba(0,0,0,.35); color: #fff; }
+      [data-style="nature"] .bouton { border-radius: 14px; }
       .bouton svg { width: 18px; height: 18px; }
 
       /* ---------- En-tête ---------- */
@@ -112,7 +146,9 @@ const faqLd = {
       .barre .conteneur { display: flex; align-items: center; justify-content: space-between; gap: 20px; height: 72px; }
       .logo { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--texte); font-family: var(--titres); font-weight: 800; font-size: 1.1rem; letter-spacing: -0.01em; }
       .logo span.mono { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--principale); color: #fff; font-size: .95rem; letter-spacing: .02em; }
-      [data-style="epure"] .logo span.mono { border-radius: 4px; }
+      [data-style="epure"] .logo span.mono, [data-style="prestige"] .logo span.mono { border-radius: 4px; }
+      [data-style="prestige"] .logo span.mono { background: #151515; color: var(--accent); }
+      [data-style="energique"] .logo span.mono { border: 2px solid #111; box-shadow: 3px 3px 0 #111; }
       .barre nav { display: flex; gap: 28px; }
       .barre nav a { color: var(--doux); text-decoration: none; font-weight: 500; font-size: .95rem; }
       .barre nav a:hover { color: var(--texte); }
@@ -123,6 +159,9 @@ const faqLd = {
       /* ---------- Pied de page ---------- */
       footer.pied { background: #0f1720; color: #b9c3cf; padding: 56px 0 96px; font-size: .95rem; }
       [data-style="chaleureux"] footer.pied { background: #2a2118; color: #d8cbbb; }
+      [data-style="nature"] footer.pied { background: color-mix(in srgb, var(--principale) 45%, #0d150e); color: #d3dccf; }
+      [data-style="prestige"] footer.pied { background: #141414; color: #bdb5a6; }
+      [data-style="energique"] footer.pied { background: #111; }
       footer.pied .conteneur { display: grid; gap: 32px; grid-template-columns: 2fr 1fr 1fr; }
       footer.pied h3 { color: #fff; font-size: 1rem; margin-bottom: 12px; }
       footer.pied a { color: #fff; text-decoration: none; }
@@ -153,7 +192,7 @@ const faqLd = {
         <nav aria-label="Navigation principale">
           <a href="/#services">Services</a>
           <a href="/#a-propos">À propos</a>
-          {site.photos.realisations.length > 0 && <a href="/#realisations">Réalisations</a>}
+          {(site.photos.realisations.length > 0 || apiSite) && <a href="/#realisations" id="nav-realisations" hidden={site.photos.realisations.length === 0}>Réalisations</a>}
           <a href="/#faq">Questions</a>
           {apiSite && <a href="/#rendez-vous">Rendez-vous</a>}
           <a href="/#contact">Contact</a>
@@ -215,6 +254,19 @@ const faqLd = {
               actus.append(art);
             });
             document.getElementById("actualites").hidden = false;
+          }
+          const galerie = document.getElementById("galerie-liste");
+          if (galerie && c.photos && c.photos.length) {
+            c.photos.forEach((p) => {
+              const fig = el("figure");
+              const img = el("img");
+              img.src = `${apiSite}/photos/${p.id}`; img.alt = p.legende || "Réalisation"; img.loading = "lazy"; img.width = 600; img.height = 450;
+              fig.append(img);
+              if (p.legende) fig.append(el("figcaption", "", p.legende));
+              galerie.append(fig);
+            });
+            document.getElementById("realisations").hidden = false;
+            const lien = document.getElementById("nav-realisations"); if (lien) lien.hidden = false;
           }
           const avis = document.getElementById("avis-liste");
           if (avis && c.avis.length) {

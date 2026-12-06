@@ -17,13 +17,15 @@ if (!fichier) {
 const site = Site.parse(JSON.parse(fs.readFileSync(fichier, "utf8")));
 const racine = path.resolve(".");
 const outDir = path.join(racine, "dist", site.slug);
+// Adresse publique (URL canoniques, plan du site) : le domaine du client, sinon l'adresse Cloudflare Pages.
+const adresse = site.domaine ? `https://${site.domaine.replace(/^https?:\/\//, "")}` : `https://${site.projet_pages ?? `site-${site.slug}`.slice(0, 58)}.pages.dev`;
 
 execFileSync(
   process.execPath,
   [path.join(racine, "node_modules", "astro", "bin", "astro.mjs"), "build", "--root", path.join(racine, "templates", "artisan")],
   {
     stdio: "inherit",
-    env: { ...process.env, SITE_JSON: path.resolve(fichier), OUT_DIR: outDir },
+    env: { ...process.env, SITE_JSON: path.resolve(fichier), OUT_DIR: outDir, SITE_URL: process.env.SITE_URL || adresse },
   },
 );
 

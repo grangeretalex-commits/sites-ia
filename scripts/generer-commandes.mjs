@@ -66,7 +66,7 @@ if (generes.length) {
   const deployes = fs.existsSync(resultats) ? JSON.parse(fs.readFileSync(resultats, "utf8")) : [];
   for (const g of generes) {
     const d = deployes.find((x) => x.fichier === g.fichier);
-    await signaler(g.id, d?.ok ? { ok: true, site: d.adresse } : { ok: false });
+    await signaler(g.id, d?.ok ? { ok: true, site: d.adresse, slug: d.slug } : { ok: false });
   }
 }
 

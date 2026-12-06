@@ -33,6 +33,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Vérifications automatiques
+        run: npm test
       - name: Choisir les sites à déployer
         id: choix
         env:
