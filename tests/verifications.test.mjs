@@ -56,3 +56,16 @@ test("e-mails : HTML échappé, version texte complète", async () => {
   assert.ok(!m.texte.includes("Vide"));
   assert.ok(m.texte.includes("Ouvrir : https://exemple.fr/?a=1&b=2"));
 });
+
+test("agenda : plages, créneaux libres et créneaux pris", async () => {
+  const { lirePlages, calculerCreneaux } = await import("../workers/commandes/src/agenda.js");
+  assert.deepEqual(lirePlages("09:00-12:00, 14h-18h30, nimporte"), [[540, 720], [840, 1110]]);
+  // Lundi 7 décembre 2026, 10 h à Paris.
+  const maintenant = new Date("2026-12-07T09:00:00Z");
+  const agenda = { actif: 1, duree: 60, delai: 1, horizon: 7, plages: JSON.stringify({ 2: "09:00-12:00", 6: "10:00-11:00" }) };
+  const r = calculerCreneaux(agenda, [{ date_souhaitee: "2026-12-08", heure: "10:00" }], maintenant);
+  assert.equal(r.jours[0].date, "2026-12-08"); // mardi
+  assert.deepEqual(r.jours[0].heures, ["09:00", "11:00"]);
+  assert.equal(r.jours[1].date, "2026-12-12"); // samedi
+  assert.equal(calculerCreneaux({ ...agenda, actif: 0 }, [], maintenant), null);
+});

@@ -140,3 +140,19 @@
   .retour.ok { color: #15803d; }
   .retour.ko { color: #b91c1c; }
   @media (max-width: 900px) { .rdv-grille { grid-template-columns: 1fr; } }
+
+/* ---------- Agenda en ligne ---------- */
+.agenda { border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
+.agenda legend { font-weight: 700; margin-bottom: 10px; padding: 0; }
+.agenda-jours { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; scroll-snap-type: x mandatory; }
+.agenda-jour { flex: none; scroll-snap-align: start; display: grid; justify-items: center; gap: 2px; min-width: 74px; padding: 10px 8px; border-radius: var(--rayon, 12px); border: 1.5px solid color-mix(in srgb, var(--principale) 18%, transparent); background: var(--fond, #fff); color: inherit; font: inherit; cursor: pointer; transition: border-color .2s, background .2s, transform .2s; }
+.agenda-jour small { text-transform: capitalize; opacity: .75; font-size: .8rem; color: inherit; }
+.rdv-grille > * { min-width: 0; }
+.agenda-jour b { font-size: .95rem; white-space: nowrap; }
+.agenda-jour:hover { transform: translateY(-2px); border-color: var(--principale); }
+.agenda-jour[aria-selected="true"], .agenda-heure[aria-selected="true"] { background: var(--principale); border-color: var(--principale); color: #fff; }
+.agenda-heures { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; margin-top: 4px; }
+.agenda-heure { padding: 10px 6px; border-radius: 10px; border: 1.5px solid color-mix(in srgb, var(--principale) 18%, transparent); background: color-mix(in srgb, var(--principale) 5%, var(--fond, #fff)); color: inherit; font: inherit; font-weight: 600; cursor: pointer; transition: border-color .2s, background .2s; }
+.agenda-heure:hover { border-color: var(--principale); }
+.agenda-choix { min-height: 1.4em; margin: 10px 0 0; font-weight: 600; color: var(--principale); }
+.agenda-choix.ko { color: #b91c1c; }
