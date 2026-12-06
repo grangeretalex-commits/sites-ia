@@ -17,13 +17,17 @@ npm run demo          # construit le site d'exemple dans dist/plomberie-dupont-v
    ant auth login        # ou définir la variable ANTHROPIC_API_KEY
    node scripts/generer.mjs chemin/vers/questionnaire.json
    ```
-   Le contenu est écrit dans `sites/<slug>.site.json`.
-3. **Relire et corriger** ce fichier (étape humaine obligatoire).
-4. Construire le site :
-   ```bash
-   FORM_ENDPOINT=https://formulaires.<compte>.workers.dev/contact node scripts/construire.mjs sites/<slug>.site.json
-   ```
-   Le site est dans `dist/<slug>/`, prêt pour Cloudflare Pages.
+   Le contenu est écrit dans `clients/<slug>.site.json`.
+3. **Relire et corriger** ce fichier (étape humaine obligatoire). Pour vérifier le rendu en local : `node scripts/construire.mjs clients/<slug>.site.json`.
+4. Envoyer le fichier sur `main` (commit + push, ou fusion d'une PR) : GitHub Actions construit le site et le met en ligne sur Cloudflare Pages. L'adresse apparaît dans le résumé du run (onglet Actions).
+
+## Mise en ligne automatique
+
+Le workflow `.github/workflows/deploiement-sites.yml` :
+- redéploie uniquement les fichiers `clients/*.site.json` modifiés ;
+- redéploie tous les sites si le modèle ou les scripts changent, ou si on le lance à la main (Actions → Mise en ligne des sites → Run workflow).
+
+Chaque client a son projet Cloudflare Pages (`site-<slug>` par défaut, ou `projet_pages` dans son fichier). Secrets du dépôt requis : `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID`.
 
 ## Contenu du dépôt
 
@@ -32,6 +36,8 @@ npm run demo          # construit le site d'exemple dans dist/plomberie-dupont-v
 | `scripts/schema.mjs` | Structure d'un site (faits du client + textes de l'IA), validée à chaque étape |
 | `scripts/generer.mjs` | Appel à Claude (claude-opus-5-5, réponse JSON imposée) |
 | `scripts/construire.mjs` | Construction Astro du site |
+| `scripts/deployer.mjs` | Construction et mise en ligne des sites clients sur Cloudflare Pages |
+| `clients/` | Un fichier par client : c'est la source de vérité de son site |
 | `templates/artisan/` | Modèle de site pour les artisans : accueil, services, à propos, avis, FAQ, contact, mentions légales, données structurées pour Google et les assistants IA |
 | `workers/formulaires/` | Service Cloudflare qui reçoit les formulaires de tous les sites et les envoie par e-mail au client |
 | `examples/` | Exemple fictif (questionnaire et contenu généré) |
@@ -44,6 +50,6 @@ npm run demo          # construit le site d'exemple dans dist/plomberie-dupont-v
 
 ## Prochaines étapes
 
-- Déploiement automatique sur Cloudflare Pages et branchement du domaine (API OVHcloud).
+- Branchement du domaine du client (API OVHcloud).
 - Paiement et abonnements Stripe, fiche client dans Supabase.
 - Modifications demandées par e-mail, préparées par l'IA puis validées.

@@ -63,8 +63,8 @@ const site = Site.parse({
   textes,
 });
 
-const sortie = path.join("sites", `${site.slug}.site.json`);
-fs.mkdirSync("sites", { recursive: true });
+const sortie = path.join("clients", `${site.slug}.site.json`);
+fs.mkdirSync("clients", { recursive: true });
 fs.writeFileSync(sortie, JSON.stringify(site, null, 2));
 console.log(`Contenu généré : ${sortie}`);
-console.log(`Étape suivante : relire le fichier, puis node scripts/construire.mjs ${sortie}`);
+console.log(`Étape suivante : relire le fichier, puis l'ajouter au dépôt (git add, commit, push) : il sera mis en ligne automatiquement.`);

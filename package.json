@@ -14,5 +14,10 @@
     "astro": "^7.4.14",
     "zod": "^4.6.7"
   },
-  "engines": { "node": ">=22" }
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.0"
+  }
 }
