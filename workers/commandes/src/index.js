@@ -6,6 +6,7 @@ import { apiModifications } from "./modifications.js";
 import { adminDemos, textePourProspect } from "./demos.js";
 import { adminRapport, envoyerRapports } from "./stats.js";
 import { apiDomaines } from "./domaines.js";
+import { siteDuCode, codePropre, recompenserParrain } from "./parrainage.js";
 
 // Worker « commandes » : questionnaire de commande public + espace d'administration.
 //
@@ -152,6 +153,8 @@ async function enregistrer(requete, env, marque) {
     );
   }
 
+  // Code de parrainage : gardé seulement s'il existe (premier mois offert au filleul).
+  const parrain = (await siteDuCode(env, champ(f, "parrain"))) ? codePropre(champ(f, "parrain")) : null;
   const couleur = (v, defaut) => (/^#[0-9a-f]{6}$/i.test(v) ? v : defaut);
   const questionnaire = {
     formule,
@@ -169,6 +172,7 @@ async function enregistrer(requete, env, marque) {
     },
     avis: [],
     commentaire: champ(f, "commentaire") || undefined,
+    parrain: parrain || undefined,
   };
 
   // Anti-abus : chaque commande déclenche une rédaction payante par l'API Claude.
@@ -178,9 +182,9 @@ async function enregistrer(requete, env, marque) {
   const auTotal = await compter(env, "commandes:jour", 24 * 60);
   const suspecte = parIp > 3 || auTotal > 20;
   const res = await env.DB.prepare(
-    `INSERT INTO commandes (formule, nom_entreprise, email, telephone, questionnaire, statut) VALUES (?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO commandes (formule, nom_entreprise, email, telephone, questionnaire, statut, parrain) VALUES (?, ?, ?, ?, ?, ?, ?)`,
   )
-    .bind(formule, entreprise.nom, entreprise.email, entreprise.telephone, JSON.stringify(questionnaire), suspecte ? "a_verifier" : "nouvelle")
+    .bind(formule, entreprise.nom, entreprise.email, entreprise.telephone, JSON.stringify(questionnaire), suspecte ? "a_verifier" : "nouvelle", parrain)
     .run();
 
   // Lance tout de suite la génération automatique du site (workflow GitHub).
@@ -520,7 +524,7 @@ async function stripe(env, chemin, params) {
 
 // Lien Stripe Checkout : frais de création + abonnement mensuel, dans un seul paiement.
 async function creerLienPaiement(env, id, origine, marque) {
-  const c = await env.DB.prepare("SELECT id, formule, nom_entreprise, email FROM commandes WHERE id = ?").bind(id).first();
+  const c = await env.DB.prepare("SELECT id, formule, nom_entreprise, email, parrain FROM commandes WHERE id = ?").bind(id).first();
   const tarif = c && TARIFS[c.formule];
   if (!tarif || !env.STRIPE_SECRET_KEY) return;
   const nomFormule = c.formule[0].toUpperCase() + c.formule.slice(1);
@@ -541,6 +545,8 @@ async function creerLienPaiement(env, id, origine, marque) {
     "metadata[commande]": String(c.id),
     "subscription_data[metadata][commande]": String(c.id),
     "subscription_data[description]": `Site de ${c.nom_entreprise}`,
+    // Filleul : premier mois d'abonnement offert (la création du site reste due).
+    ...(c.parrain && { "subscription_data[trial_period_days]": "30" }),
     success_url: `${origine}/paiement/merci`,
     cancel_url: `${origine}/`,
   });
@@ -574,6 +580,7 @@ async function webhookStripe(requete, env) {
     await env.DB.prepare("UPDATE commandes SET statut = 'payee', stripe_client = ?, stripe_abonnement = ? WHERE id = ?")
       .bind(o.customer, o.subscription, id)
       .run();
+    await recompenserParrain(env, id, stripe, Object.fromEntries(Object.entries(TARIFS).map(([k, v]) => [k, v.mensuel]))).catch((e) => console.error(e));
     await envoyerEmail(env, {
       a: env.ALERTE_EMAIL,
       ...courriel({

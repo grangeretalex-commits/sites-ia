@@ -16,6 +16,7 @@ import { actionModification, carteModifications } from "./modifications.js";
 import { enregistrerStat, carteFrequentation } from "./stats.js";
 import { repondre } from "./assistant.js";
 import { actionDomaine, carteDomaine } from "./domaines.js";
+import { carteParrainage } from "./parrainage.js";
 import { creneauxLibres, creneauDisponible, enregistrerAgenda, carteAgenda } from "./agenda.js";
 import { pageGestion, ongletsAdmin, champ, echapper, html, redirection, envoyerEmail, egaliteConstante, ajouterParam, motDePasseBasic, ipDe, compter, lireCompteur, tropDeTentatives } from "./outils.js";
 
@@ -443,6 +444,7 @@ async function espaceArtisan(requete, env, site, reste, marque) {
   const carteModif = await carteModifications(env, site);
   const frequentation = await carteFrequentation(env, site);
   const domaine = await carteDomaine(env, site, new URL(requete.url));
+  const parrainage = await carteParrainage(env, site, new URL(requete.url).origin, marque);
   const lignesTarifs = tarifs.results
     .map(
       (t, i, tout) => `<tr><td>${echapper(t.categorie || "")}</td><td><strong>${echapper(t.intitule)}</strong>${t.detail ? `<br><small class="doux">${echapper(t.detail)}</small>` : ""}</td><td><strong>${echapper(t.prix)}</strong></td>
@@ -518,6 +520,7 @@ async function espaceArtisan(requete, env, site, reste, marque) {
         { href: "#actualites", libelle: "Actualités" },
         { href: "#annonce", libelle: "Bandeau" },
         { href: "#domaine", libelle: "Domaine" },
+        { href: "#parrainage", libelle: "Parrainage" },
         { href: "#messages", libelle: "Demandes et devis", nombre: demandesNouvelles },
       ],
       contenu: `<div class="kpis">
@@ -609,6 +612,8 @@ async function espaceArtisan(requete, env, site, reste, marque) {
         ${listeActus ? `<ul class="actus" style="padding-left:18px;margin-top:18px">${listeActus}</ul>` : ""}</section>
 
       ${domaine}
+
+      ${parrainage}
 
       <section class="carte" id="annonce"><h2>Bandeau d'information</h2>
         <form method="post" action="/espace/${site}/annonce">

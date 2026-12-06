@@ -143,3 +143,10 @@ test("nom de domaine du client : validation", async () => {
   assert.equal(domaineValide("pas un domaine"), null);
   assert.equal(domaineValide("-x.fr"), null);
 });
+
+test("parrainage : codes lisibles et nettoyés", async () => {
+  const { nouveauCode, codePropre } = await import("../workers/commandes/src/parrainage.js");
+  const c = nouveauCode();
+  assert.match(c, /^[A-HJ-NP-Z2-9]{6}$/);
+  assert.equal(codePropre(" ab-12 cd "), "AB12CD");
+});
