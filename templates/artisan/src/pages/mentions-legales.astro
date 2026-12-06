@@ -1,0 +1,33 @@
+---
+import Base from "../layouts/Base.astro";
+import { site } from "../site";
+const e = site.entreprise;
+// Modèle de mentions légales (LCEN art. 6) et d'information RGPD.
+// À faire valider par un juriste avant la première mise en ligne.
+---
+<Base titre={`Mentions légales | ${e.nom}`} description={`Mentions légales du site de ${e.nom}`}>
+  <section>
+    <div class="conteneur">
+      <h1>Mentions légales</h1>
+      <h2>Éditeur du site</h2>
+      <p>
+        {e.nom}{e.forme_juridique && `, ${e.forme_juridique}`}<br />
+        {e.adresse}, {e.code_postal} {e.ville}<br />
+        Téléphone : {e.telephone} · E-mail : {e.email}<br />
+        {e.siret && <>SIRET : {e.siret}<br /></>}
+        {e.dirigeant && <>Directeur de la publication : {e.dirigeant}</>}
+      </p>
+      <h2>Hébergement</h2>
+      <p>Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, États-Unis.</p>
+      <h2>Données personnelles</h2>
+      <p>
+        Les informations envoyées par le formulaire de contact servent uniquement à répondre à votre demande.
+        Elles sont transmises à {e.nom} et ne sont ni vendues ni utilisées à des fins publicitaires.
+        Vous pouvez demander leur consultation, leur rectification ou leur suppression en écrivant à {e.email}.
+        Vous pouvez aussi adresser une réclamation à la CNIL (cnil.fr).
+      </p>
+      <h2>Cookies</h2>
+      <p>Ce site n'utilise aucun cookie publicitaire ni de mesure d'audience nécessitant votre consentement.</p>
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,13 @@
+# Service de formulaires partagé par tous les sites clients.
+# Déploiement : npx wrangler deploy (après `npx wrangler login`).
+name = "formulaires"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Adresse d'expédition, sur un domaine vérifié chez Resend.
+EXPEDITEUR = "Formulaires <formulaires@VOTRE-DOMAINE.fr>"
+# Correspondance site -> e-mail du client, au format JSON.
+DESTINATAIRES = '{"plomberie-dupont-villeurbanne": "contact@exemple.fr"}'
+
+# Secret à définir avec : npx wrangler secret put RESEND_API_KEY

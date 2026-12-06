@@ -1,0 +1,70 @@
+// Questionnaire client (JSON) -> textes rédigés par Claude -> fichier site.json prêt à construire.
+//
+// Usage : node scripts/generer.mjs examples/plombier-dupont.questionnaire.json
+// Identifiants : `ant auth login` (ou variable ANTHROPIC_API_KEY).
+import fs from "node:fs";
+import path from "node:path";
+import Anthropic from "@anthropic-ai/sdk";
+import { z } from "zod";
+import { Site, TextesIA } from "./schema.mjs";
+
+const fichier = process.argv[2];
+if (!fichier) {
+  console.error("Usage : node scripts/generer.mjs <questionnaire.json>");
+  process.exit(1);
+}
+const q = JSON.parse(fs.readFileSync(fichier, "utf8"));
+
+const slugify = (s) =>
+  s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+
+const SYSTEME = `Tu rédiges le contenu du site vitrine d'une petite entreprise française.
+Règles :
+- Écris en français clair, concret, sans jargon ni superlatifs creux ("leader", "incontournable").
+- N'invente aucun fait : pas de chiffres, d'années d'expérience, de certifications, de prix ou d'avis qui ne figurent pas dans le questionnaire.
+- Cite la ville et la zone d'intervention naturellement : le site doit être trouvé sur Google et par les assistants IA pour des recherches locales.
+- Les réponses de la FAQ s'appuient uniquement sur le questionnaire ; si une information manque, formule une réponse qui invite à appeler.`;
+
+// Schéma JSON imposé à la réponse (sans la clé $schema).
+const { $schema, ...schemaTextes } = z.toJSONSchema(TextesIA);
+
+const client = new Anthropic();
+
+const reponse = await client.beta.messages.create({
+  model: "claude-opus-5-5",
+  max_tokens: 16000,
+  betas: ["server-side-fallback-2026-07-01"],
+  fallbacks: "default",
+  output_config: {
+    effort: "medium",
+    format: { type: "json_schema", schema: schemaTextes },
+  },
+  system: SYSTEME,
+  messages: [{ role: "user", content: `Questionnaire du client :\n${JSON.stringify(q, null, 2)}` }],
+});
+
+if (reponse.stop_reason === "refusal") {
+  console.error("Le modèle a refusé la demande :", reponse.stop_details);
+  process.exit(1);
+}
+if (reponse.stop_reason === "max_tokens") {
+  console.error("Réponse tronquée (max_tokens atteint).");
+  process.exit(1);
+}
+
+const texte = reponse.content.filter((b) => b.type === "text").map((b) => b.text).join("");
+const textes = TextesIA.parse(JSON.parse(texte));
+
+const site = Site.parse({
+  slug: q.slug ?? slugify(`${q.entreprise.nom}-${q.entreprise.ville}`),
+  entreprise: q.entreprise,
+  couleurs: q.couleurs ?? { principale: "#1f4e79", accent: "#f2a900" },
+  avis: q.avis ?? [],
+  textes,
+});
+
+const sortie = path.join("sites", `${site.slug}.site.json`);
+fs.mkdirSync("sites", { recursive: true });
+fs.writeFileSync(sortie, JSON.stringify(site, null, 2));
+console.log(`Contenu généré : ${sortie}`);
+console.log(`Étape suivante : relire le fichier, puis node scripts/construire.mjs ${sortie}`);

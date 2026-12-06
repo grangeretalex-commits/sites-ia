@@ -1,0 +1,18 @@
+{
+  "name": "sites-ia",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Génération automatique de sites vitrines par IA",
+  "scripts": {
+    "generer": "node scripts/generer.mjs",
+    "construire": "node scripts/construire.mjs",
+    "demo": "node scripts/construire.mjs examples/plombier-dupont.site.json"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "astro": "^7.4.14",
+    "zod": "^4.6.7"
+  },
+  "engines": { "node": ">=22" }
+}

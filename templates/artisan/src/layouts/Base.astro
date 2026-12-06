@@ -1,0 +1,88 @@
+---
+import { site } from "../site";
+const { titre, description } = Astro.props;
+const e = site.entreprise;
+
+// Données structurées : aident Google et les assistants IA à comprendre l'entreprise.
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "LocalBusiness",
+  name: e.nom,
+  description: site.textes.seo.description,
+  telephone: e.telephone,
+  email: e.email,
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: e.adresse,
+    postalCode: e.code_postal,
+    addressLocality: e.ville,
+    addressCountry: "FR",
+  },
+  areaServed: e.zone_intervention,
+  openingHours: e.horaires.map((h) => `${h.jours} ${h.heures}`),
+  ...(site.avis.length && {
+    aggregateRating: {
+      "@type": "AggregateRating",
+      ratingValue: (site.avis.reduce((s, a) => s + a.note, 0) / site.avis.length).toFixed(1),
+      reviewCount: site.avis.length,
+    },
+  }),
+};
+const faqLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: site.textes.faq.map((f) => ({
+    "@type": "Question",
+    name: f.question,
+    acceptedAnswer: { "@type": "Answer", text: f.reponse },
+  })),
+};
+---
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titre}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={titre} />
+    <meta property="og:description" content={description} />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+    <style is:global define:vars={{ principale: site.couleurs.principale, accent: site.couleurs.accent }}>
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1d2630; line-height: 1.6; }
+      a { color: var(--principale); }
+      .conteneur { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+      header.barre { background: var(--principale); color: #fff; padding: 14px 0; }
+      header.barre .conteneur { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+      header.barre a { color: #fff; text-decoration: none; font-weight: 600; }
+      .bouton { display: inline-block; background: var(--accent); color: #1d2630 !important; padding: 12px 22px; border-radius: 8px; font-weight: 700; text-decoration: none; border: 0; cursor: pointer; font-size: 1rem; }
+      section { padding: 56px 0; }
+      section:nth-of-type(even) { background: #f5f7f9; }
+      h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.2; margin: 0 0 12px; }
+      h2 { font-size: 1.6rem; margin: 0 0 24px; }
+      .grille { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+      .carte { background: #fff; border: 1px solid #e1e6eb; border-radius: 10px; padding: 20px; }
+      footer { background: #1d2630; color: #cfd6dd; padding: 32px 0; font-size: 0.9rem; }
+      footer a { color: #fff; }
+      form label { display: block; font-weight: 600; margin-top: 12px; }
+      form input, form textarea { width: 100%; padding: 10px; border: 1px solid #c4ccd4; border-radius: 6px; font: inherit; }
+    </style>
+  </head>
+  <body>
+    <header class="barre">
+      <div class="conteneur">
+        <a href="/">{e.nom}</a>
+        <a class="bouton" href={`tel:${e.telephone.replace(/\s/g, "")}`}>Appeler le {e.telephone}</a>
+      </div>
+    </header>
+    <main><slot /></main>
+    <footer>
+      <div class="conteneur">
+        <p>{e.nom} · {e.adresse}, {e.code_postal} {e.ville} · {e.telephone}</p>
+        <p><a href="/mentions-legales/">Mentions légales et confidentialité</a></p>
+      </div>
+    </footer>
+  </body>
+</html>

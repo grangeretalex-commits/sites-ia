@@ -1,0 +1,30 @@
+{
+  "_note": "Exemple fictif pour tester la chaîne. Aucune entreprise réelle.",
+  "entreprise": {
+    "nom": "Plomberie Dupont (exemple)",
+    "metier": "Plombier chauffagiste",
+    "ville": "Villeurbanne",
+    "code_postal": "69100",
+    "adresse": "1 rue de l'Exemple",
+    "telephone": "04 00 00 00 00",
+    "email": "contact@exemple.fr",
+    "siret": "000 000 000 00000",
+    "forme_juridique": "Entreprise individuelle",
+    "dirigeant": "Jean Dupont",
+    "horaires": [
+      { "jours": "Lundi au vendredi", "heures": "8h - 18h" },
+      { "jours": "Samedi", "heures": "Urgences uniquement" }
+    ],
+    "zone_intervention": ["Villeurbanne", "Lyon", "Vaulx-en-Velin", "Bron", "Caluire-et-Cuire"]
+  },
+  "couleurs": { "principale": "#1f4e79", "accent": "#f2a900" },
+  "reponses": {
+    "services": "Dépannage fuite et débouchage, installation et remplacement de chauffe-eau, entretien de chaudière gaz, rénovation de salle de bain",
+    "ce_qui_vous_distingue": "Intervention en urgence le jour même sur Villeurbanne et Lyon Est. Devis gratuit et écrit avant chaque intervention. Artisan seul, c'est toujours moi qui viens.",
+    "clientele": "Particuliers, propriétaires et locataires, quelques syndics",
+    "questions_frequentes_des_clients": "Est-ce que vous venez le samedi ? Combien coûte un déplacement ? Est-ce que vous faites les devis gratuitement ? Quelles marques de chaudière ?",
+    "marques": "Saunier Duval, Atlantic, Frisquet",
+    "ton_souhaite": "Simple, rassurant, professionnel"
+  },
+  "avis": []
+}

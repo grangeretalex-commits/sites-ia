@@ -1,0 +1,106 @@
+---
+import Base from "../layouts/Base.astro";
+import { site, formEndpoint } from "../site";
+const e = site.entreprise;
+const t = site.textes;
+---
+<Base titre={t.seo.titre} description={t.seo.description}>
+  <section>
+    <div class="conteneur">
+      <h1>{t.accueil.titre}</h1>
+      <p style="font-size:1.2rem">{t.accueil.sous_titre}</p>
+      <a class="bouton" href="#contact">{t.accueil.appel_action}</a>
+    </div>
+  </section>
+
+  <section id="services">
+    <div class="conteneur">
+      <h2>Nos services</h2>
+      <div class="grille">
+        {t.services.map((s) => (
+          <div class="carte">
+            <h3>{s.titre}</h3>
+            <p>{s.description}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section id="a-propos">
+    <div class="conteneur">
+      <h2>Qui sommes-nous ?</h2>
+      <p>{t.a_propos}</p>
+      <ul>{t.points_forts.map((p) => <li>{p}</li>)}</ul>
+      <p><strong>Zone d'intervention :</strong> {e.zone_intervention.join(", ")}</p>
+    </div>
+  </section>
+
+  {site.avis.length > 0 && (
+    <section id="avis">
+      <div class="conteneur">
+        <h2>Ils nous font confiance</h2>
+        <div class="grille">
+          {site.avis.map((a) => (
+            <blockquote class="carte">
+              <p>{"★".repeat(a.note)}{"☆".repeat(5 - a.note)}</p>
+              <p>« {a.texte} »</p>
+              <footer style="background:none;color:inherit;padding:0">{a.auteur}</footer>
+            </blockquote>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section id="faq">
+    <div class="conteneur">
+      <h2>Questions fréquentes</h2>
+      {t.faq.map((f) => (
+        <details class="carte" style="margin-bottom:12px">
+          <summary><strong>{f.question}</strong></summary>
+          <p>{f.reponse}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+
+  <section id="contact">
+    <div class="conteneur grille">
+      <div>
+        <h2>Contact</h2>
+        <p><strong>Téléphone :</strong> <a href={`tel:${e.telephone.replace(/\s/g, "")}`}>{e.telephone}</a></p>
+        <p><strong>E-mail :</strong> <a href={`mailto:${e.email}`}>{e.email}</a></p>
+        <p><strong>Adresse :</strong> {e.adresse}, {e.code_postal} {e.ville}</p>
+        <p><strong>Horaires :</strong></p>
+        <ul>{e.horaires.map((h) => <li>{h.jours} : {h.heures}</li>)}</ul>
+      </div>
+      {formEndpoint ? (
+        <form method="post" action={formEndpoint}>
+          <input type="hidden" name="site" value={site.slug} />
+          {/* Champ piège anti-spam : invisible pour les humains */}
+          <input type="text" name="site_web" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true" />
+          <label for="nom">Nom</label>
+          <input id="nom" name="nom" required />
+          <label for="tel">Téléphone</label>
+          <input id="tel" name="telephone" type="tel" required />
+          <label for="email">E-mail</label>
+          <input id="email" name="email" type="email" />
+          <label for="message">Votre demande</label>
+          <textarea id="message" name="message" rows="5" required></textarea>
+          <p style="font-size:.85rem">Vos données servent uniquement à répondre à votre demande. <a href="/mentions-legales/">En savoir plus</a>.</p>
+          <button class="bouton" type="submit">Envoyer</button>
+          <p id="retour-formulaire" role="status" style="font-weight:600"></p>
+          <script is:inline>
+            const p = new URLSearchParams(location.search);
+            const zone = document.getElementById("retour-formulaire");
+            if (p.get("envoye")) zone.textContent = "Merci, votre demande a bien été envoyée. Nous vous recontactons rapidement.";
+            else if (p.get("erreur")) zone.textContent = "L'envoi n'a pas fonctionné. Appelez-nous directement, merci.";
+          </script>
+        </form>
+      ) : (
+        <div class="carte"><p>Appelez-nous ou écrivez-nous : nous répondons rapidement.</p></div>
+      )}
+    </div>
+  </section>
+</Base>
