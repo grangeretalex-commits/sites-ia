@@ -4,6 +4,7 @@ import { pageQuestionnaire, STYLES } from "./questionnaire.js";
 import { courriel } from "./email.js";
 import { apiModifications } from "./modifications.js";
 import { adminDemos, textePourProspect } from "./demos.js";
+import { adminRapport, envoyerRapports } from "./stats.js";
 
 // Worker « commandes » : questionnaire de commande public + espace d'administration.
 //
@@ -46,6 +47,10 @@ const TARIFS = {
 };
 
 export default {
+  // Le 1er de chaque mois à 7 h (UTC) : rapports du mois écoulé.
+  async scheduled(evenement, env, ctx) {
+    ctx.waitUntil(envoyerRapports(env, env.ORIGINE || "https://commandes.pingouin2311.workers.dev"));
+  },
   async fetch(requete, env) {
     const url = new URL(requete.url);
     const marque = env.MARQUE || "Votre site pro en 48 h";
@@ -301,6 +306,10 @@ async function admin(requete, env, url, marque) {
   if (espaces) return espaces;
   const demos = await adminDemos(requete, env, url, marque);
   if (demos) return demos;
+  if (requete.method === "GET") {
+    const rapport = await adminRapport(env, url, marque);
+    if (rapport) return rapport;
+  }
   const json = url.pathname.match(/^\/admin\/commande\/(\d+)\.json$/);
   if (json && requete.method === "GET") {
     const ligne = await env.DB.prepare("SELECT questionnaire FROM commandes WHERE id = ?").bind(Number(json[1])).first();
