@@ -1,0 +1,72 @@
+---
+// Fond animé en 3D (WebGL, sans bibliothèque) : une houle de points en perspective aux couleurs du site,
+// qui suit doucement la souris. Coupé si l'utilisateur limite les animations, sans WebGL,
+// ou quand l'en-tête n'est plus visible (économie de batterie).
+import { site } from "../site";
+const { principale, accent } = site.couleurs;
+---
+<canvas class="fond-3d" aria-hidden="true" data-p={principale} data-a={accent}></canvas>
+<style>
+  .fond-3d { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1.2s ease; -webkit-mask-image: linear-gradient(to bottom, transparent 30%, #000 80%); mask-image: linear-gradient(to bottom, transparent 30%, #000 80%); }
+  .fond-3d.pret { opacity: .9; }
+</style>
+<script is:inline>
+(() => {
+  const c = document.querySelector(".fond-3d");
+  if (!c || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const gl = c.getContext("webgl", { antialias: true, alpha: true, premultipliedAlpha: false });
+  if (!gl) return;
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  const clair = getComputedStyle(c.parentElement).color.match(/\d+/g).slice(0, 3).reduce((s, x) => s + +x, 0) < 384; // texte sombre = fond clair
+  const vs = `attribute vec2 p; uniform float t; uniform vec2 souris; uniform float ratio; varying float h; varying float prof;
+    void main(){
+      float x = p.x, z = p.y;
+      float y = sin(x*0.9 + t*0.8)*0.16 + cos(z*1.3 + t*0.6)*0.14 + sin((x+z)*1.8 - t*1.1)*0.06;
+      h = y;
+      float ry = souris.x*0.12;
+      vec3 v = vec3(x*cos(ry)-z*sin(ry)*0.2, y - 0.62 - souris.y*0.08, z);
+      prof = v.z;
+      gl_Position = vec4(v.x/ratio*1.25, v.y*1.25 + 0.05, 0.0, v.z);
+      gl_PointSize = (5.0 / v.z) * ${Math.min(devicePixelRatio || 1, 1.5).toFixed(2)};
+    }`;
+  const fs = `precision mediump float; uniform vec3 c1; uniform vec3 c2; uniform float alphaMax; varying float h; varying float prof;
+    void main(){
+      vec2 d = gl_PointCoord - 0.5; if (dot(d,d) > 0.25) discard;
+      vec3 col = mix(c1, c2, smoothstep(-0.25, 0.3, h));
+      gl_FragColor = vec4(col, alphaMax * clamp(1.4 - prof*0.16, 0.08, 1.0));
+    }`;
+  const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, shader(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+  gl.useProgram(prog);
+  const NX = innerWidth < 700 ? 90 : 160, NZ = innerWidth < 700 ? 40 : 60, pts = [];
+  for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) pts.push((i / (NX - 1)) * 12 - 6, 1.1 + (j / (NZ - 1)) * 6.5);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const u = (n) => gl.getUniformLocation(prog, n);
+  // Sur fond sombre, la couleur principale se confond avec le fond : on l'éclaircit.
+  const p = rgb(c.dataset.p), a = rgb(c.dataset.a);
+  gl.uniform3fv(u("c1"), clair ? p : p.map((x) => x * 0.4 + 0.6));
+  gl.uniform3fv(u("c2"), a);
+  gl.uniform1f(u("alphaMax"), clair ? 0.55 : 0.75);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  let souris = [0, 0], cible = [0, 0], actif = true, debut = performance.now();
+  addEventListener("pointermove", (e) => { cible = [e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5]; }, { passive: true });
+  new IntersectionObserver(([e]) => { actif = e.isIntersecting; if (actif) requestAnimationFrame(image); }).observe(c);
+  const taille = () => {
+    const r = Math.min(devicePixelRatio || 1, 1.5);
+    c.width = c.clientWidth * r; c.height = c.clientHeight * r; gl.viewport(0, 0, c.width, c.height);
+    gl.uniform1f(u("ratio"), c.width / c.height);
+  };
+  addEventListener("resize", taille); taille();
+  function image(now) {
+    if (!actif) return;
+    souris = souris.map((s, i) => s + (cible[i] - s) * 0.04);
+    gl.uniform1f(u("t"), (now - debut) / 1000); gl.uniform2fv(u("souris"), souris);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.POINTS, 0, pts.length / 2);
+    requestAnimationFrame(image);
+  }
+  requestAnimationFrame((t) => { image(t); c.classList.add("pret"); });
+})();
+</script>

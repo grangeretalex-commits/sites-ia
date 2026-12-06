@@ -30,7 +30,7 @@ export function page(marque, titre, contenu) {
 }
 
 // Envoi via Resend. Renvoie null si l'envoi d'e-mails n'est pas configuré, sinon true/false.
-export async function envoyerEmail(env, { a, repondreA, sujet, texte }) {
+export async function envoyerEmail(env, { a, repondreA, sujet, texte, html }) {
   if (!env.RESEND_API_KEY || !a) return null;
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -41,6 +41,7 @@ export async function envoyerEmail(env, { a, repondreA, sujet, texte }) {
       ...(repondreA && { reply_to: repondreA }),
       subject: sujet,
       text: texte,
+      ...(html && { html }),
     }),
   });
   if (!r.ok) console.error("Envoi impossible", r.status, await r.text());

@@ -47,3 +47,12 @@ test("le questionnaire de commande s'affiche avec toutes ses étapes", async () 
     assert.ok(html.includes(`name="${champ}"`), `champ absent : ${champ}`);
   }
 });
+
+test("e-mails : HTML échappé, version texte complète", async () => {
+  const { courriel } = await import("../workers/commandes/src/email.js");
+  const m = courriel({ marque: "Test", sujet: "S", titre: "<script>x</script>", details: [["Nom", "A & B"], ["Vide", ""]], boutons: [{ texte: "Ouvrir", url: "https://exemple.fr/?a=1&b=2" }] });
+  assert.ok(!m.html.includes("<script>x"));
+  assert.ok(m.html.includes("A &amp; B"));
+  assert.ok(!m.texte.includes("Vide"));
+  assert.ok(m.texte.includes("Ouvrir : https://exemple.fr/?a=1&b=2"));
+});

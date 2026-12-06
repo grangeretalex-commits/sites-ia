@@ -67,6 +67,8 @@ export const Site = z.object({
   // Style graphique : moderne (sobre et contrasté), chaleureux (tons crème, titres à empattements),
   // epure (blanc, grande typographie).
   style: z.enum(["moderne", "chaleureux", "epure", "nature", "prestige", "energique"]).default("moderne"),
+  // Fond animé en 3D dans l'en-tête (option).
+  animation: z.enum(["aucune", "3d"]).default("aucune"),
   // Photos du client, rangées dans clients/photos/<slug>/ (jamais de photos trouvées sur Internet).
   photos: z
     .object({
