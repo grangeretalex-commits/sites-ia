@@ -1,5 +1,6 @@
 // Schéma du contenu d'un site. Les faits (contact, adresse, SIRET...) viennent
 // toujours du questionnaire ; l'IA n'écrit que les textes marketing.
+import { OPTIONS as MISE_EN_PAGE } from "./mise-en-page.mjs";
 import { z } from "zod";
 
 // Ce que l'IA rédige.
@@ -69,6 +70,11 @@ export const Site = z.object({
   // Style graphique : moderne (sobre et contrasté), chaleureux (tons crème, titres à empattements),
   // epure (blanc, grande typographie).
   style: z.enum(["moderne", "chaleureux", "epure", "nature", "prestige", "energique"]).default("moderne"),
+  // Mise en page (haut de page, services, barre du haut, transition, ordre des sections).
+  // Absente ou partielle : choisie automatiquement selon le style, le métier et le site (scripts/mise-en-page.mjs).
+  mise_en_page: z
+    .object(Object.fromEntries(Object.entries(MISE_EN_PAGE).map(([k, v]) => [k, z.enum(v).optional()])))
+    .optional(),
   // Fond animé en 3D dans l'en-tête (option).
   animation: z.enum(["aucune", "3d"]).default("aucune"),
   // Photos du client, rangées dans clients/photos/<slug>/ (jamais de photos trouvées sur Internet).

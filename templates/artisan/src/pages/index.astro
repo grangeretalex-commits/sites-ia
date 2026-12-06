@@ -1,30 +1,50 @@
 ---
 import Base from "../layouts/Base.astro";
 import Fond3D from "../components/Fond3D.astro";
-import { site, formEndpoint, apiSite, telLien } from "../site";
+import Services from "../components/sections/Services.astro";
+import APropos from "../components/sections/APropos.astro";
+import Avis from "../components/sections/Avis.astro";
+import { site, formEndpoint, apiSite, telLien, initiales } from "../site";
 import { voc, lienPlan } from "../vocabulaire";
+import { coche } from "../pictos";
+import { mp } from "../mise-en-page";
 const e = site.entreprise;
 const t = site.textes;
-
-// Pictogrammes génériques (trait), attribués aux services dans l'ordre.
-const icones = [
-  '<path d="M14.7 6.3a4 4 0 0 0 5 5L22 13.6 13.6 22l-2.3-2.3a4 4 0 0 0-5-5L2 10.4 10.4 2z"/>',
-  '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
-  '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
-  '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>',
-  '<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
-  '<path d="M20 6 9 17l-5-5"/>',
-];
-const coche = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
-const pages = t.pages_services ?? [];
 const avisVisibles = site.avis.length > 0 || !!apiSite;
 const demain = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
 const moyenne = site.avis.length ? site.avis.reduce((s, a) => s + a.note, 0) / site.avis.length : 0;
+const note = moyenne.toFixed(1).replace(".", ",");
+
+// Ordre des premières sections (selon la mise en page) et alternance des fonds.
+const avisEnHaut = mp.ordre === "confiance" && site.avis.length > 0;
+const ordre = mp.ordre === "presentation" ? ["apropos", "services"] : avisEnHaut ? ["services", "avis", "apropos"] : ["services", "apropos"];
+// Fonds alternés sur les sections toujours visibles (la première après le haut de page est teintée).
+const suite = [...ordre, ...(site.photos.realisations.length ? ["realisations"] : []), ...(!avisEnHaut && avisVisibles ? ["avis"] : []), "faq"];
+const teinte = (id: string) => suite.indexOf(id) % 2 === 0;
+const realisationsAlt = site.photos.realisations.length ? teinte("realisations") : true;
+
+// Haut de page : bandeau d'infos pratiques (variantes centrée, magazine et plein écran).
+const photoFond = mp.hero === "plein" && site.photos.accueil;
+const infos = [
+  voc.surPlace
+    ? { titre: voc.zoneTitre, texte: `${e.adresse ? `${e.adresse}, ` : ""}${e.ville}`, lien: lienPlan }
+    : { titre: voc.zoneTitre, texte: e.zone_intervention.length > 1 ? `${e.ville} et ${e.zone_intervention.length - 1} communes autour` : e.ville },
+  ...(e.horaires[0] ? [{ titre: "Horaires", texte: `${e.horaires[0].jours} · ${e.horaires[0].heures}` }] : []),
+  site.avis.length
+    ? { titre: "Avis clients", texte: `${note} ★ sur ${site.avis.length} avis`, lien: "#avis" }
+    : { titre: "Téléphone", texte: e.telephone, lien: telLien },
+];
+// Bande défilante : services répétés pour remplir la largeur même quand il y en a peu.
+const titres = t.services.map((s) => s.titre);
+const bande = Array.from({ length: Math.ceil(8 / Math.max(1, titres.length)) }, () => titres).flat();
+const classesHero = ["hero", `hero--${mp.hero}`, site.animation === "3d" && "hero-3d", photoFond && "hero--photo", ["vague", "biseau"].includes(mp.decor) && `hero--${mp.decor}`].filter(Boolean).join(" ");
 ---
 <Base titre={t.seo.titre} description={t.seo.description}>
   <!-- ---------- Accueil ---------- -->
-  <section class={site.animation === "3d" ? "hero hero-3d" : "hero"}>
+  <section class={classesHero}>
     {site.animation === "3d" && <Fond3D />}
+    {photoFond && <img class="hero-fond-photo" src={`/photos/${site.photos.accueil}`} alt="" width="1600" height="900" fetchpriority="high" />}
+    {!photoFond && (mp.hero === "plein" || mp.hero === "magazine") && <span class="hero-filigrane" aria-hidden="true">{initiales}</span>}
     <div class="conteneur hero-grille">
       <div class="hero-texte">
         <span class="surtitre">{e.metier} · {e.ville}</span>
@@ -38,6 +58,7 @@ const moyenne = site.avis.length ? site.avis.reduce((s, a) => s + a.note, 0) / s
           {t.points_forts.slice(0, 3).map((p) => <li><Fragment set:html={coche} />{p}</li>)}
         </ul>
       </div>
+      {mp.hero === "carte" ? (
       <div class="hero-visuel">
         {site.photos.accueil ? (
           <img class="hero-photo" src={`/photos/${site.photos.accueil}`} alt={`${e.metier} à ${e.ville}`} width="640" height="720" />
@@ -57,66 +78,40 @@ const moyenne = site.avis.length ? site.avis.reduce((s, a) => s + a.note, 0) / s
         )}
         {site.avis.length > 0 && (
           <div class="hero-note">
-            <strong>{moyenne.toFixed(1).replace(".", ",")}</strong>
+            <strong>{note}</strong>
             <span>{"★".repeat(Math.round(moyenne))}<br />{site.avis.length} avis clients</span>
           </div>
         )}
       </div>
-    </div>
-  </section>
-
-  <!-- ---------- Services ---------- -->
-  <section id="services" class="section-alt">
-    <div class="conteneur">
-      <div class="entete-section revele">
-        <span class="surtitre">{voc.servicesNav}</span>
-        <h2>{voc.servicesTitre}</h2>
-      </div>
-      <div class="services">
-        {t.services.map((s, i) => (
-          <article class="service revele" style={`transition-delay:${(i % 3) * 80}ms`}>
-            <span class="icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={icones[i % icones.length]} /></span>
-            <h3>{s.titre}</h3>
-            <p>{s.description}</p>
-            {pages[i] && <a class="en-savoir" href={`/services/${pages[i].slug}/`}>En savoir plus →</a>}
-          </article>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <!-- ---------- À propos ---------- -->
-  <section id="a-propos">
-    <div class="conteneur apropos">
-      <div class="revele">
-        <span class="surtitre">À propos</span>
-        <h2>{e.nom.replace(/\s*\(.*?\)\s*/g, " ").trim()}</h2>
-        <p class="apropos-texte">{t.a_propos}</p>
-        {e.dirigeant && <p class="signature">{e.dirigeant}{e.forme_juridique ? ` · ${e.forme_juridique}` : ""}</p>}
-      </div>
-      <div class="apropos-cote revele">
-        <ul class="atouts">
-          {t.points_forts.map((p) => <li><span class="coche"><Fragment set:html={coche} /></span>{p}</li>)}
+      ) : (
+      <div class="hero-visuel">
+        <ul class="hero-infos">
+          {infos.map((x) => (
+            <li>
+              <span>{x.titre}</span>
+              {x.lien ? <a href={x.lien} target={x.lien.startsWith("http") ? "_blank" : undefined} rel={x.lien.startsWith("http") ? "noopener" : undefined}>{x.texte}</a> : <strong>{x.texte}</strong>}
+            </li>
+          ))}
         </ul>
-        {voc.surPlace ? (
-          <div class="zone">
-            <p><strong>Adresse</strong></p>
-            <p>{e.adresse && <>{e.adresse}, </>}{e.code_postal} {e.ville} · <a href={lienPlan} target="_blank" rel="noopener">Voir le plan ↗</a></p>
-            {e.zone_intervention.length > 1 && <p class="doux-zone">Clients de {e.zone_intervention.slice(0, 6).join(", ")}{e.zone_intervention.length > 6 ? "…" : ""}</p>}
-          </div>
-        ) : (
-          <div class="zone">
-            <p><strong>Zone d'intervention</strong> · {e.zone_intervention.length} communes</p>
-            <ul class="puces">{e.zone_intervention.map((z) => <li>{z}</li>)}</ul>
-          </div>
-        )}
+        {site.photos.accueil && !photoFond && <img class="hero-image" src={`/photos/${site.photos.accueil}`} alt={`${e.metier} à ${e.ville}`} width="1200" height="520" />}
       </div>
+      )}
     </div>
   </section>
+
+  {mp.decor === "defilant" && (
+    <div class="defilant" aria-hidden="true">
+      <div class="defilant-piste">
+        {[0, 1].map(() => bande.map((x) => <span>{x}</span>))}
+      </div>
+    </div>
+  )}
+
+  {ordre.map((id) => id === "services" ? <Services alt={teinte(id)} /> : id === "apropos" ? <APropos alt={teinte(id)} /> : <Avis alt={teinte(id)} />)}
 
   <!-- ---------- Réalisations (photos du site + photos ajoutées depuis l'espace de l'artisan) ---------- -->
   {(site.photos.realisations.length > 0 || apiSite) && (
-    <section id="realisations" class="section-alt" hidden={site.photos.realisations.length === 0}>
+    <section id="realisations" class={realisationsAlt ? "section-alt" : undefined} hidden={site.photos.realisations.length === 0}>
       <div class="conteneur">
         <div class="entete-section">
           <span class="surtitre">{voc.realisationsSurtitre}</span>
@@ -161,60 +156,10 @@ const moyenne = site.avis.length ? site.avis.reduce((s, a) => s + a.note, 0) / s
     </section>
   )}
 
-  <!-- ---------- Avis ---------- -->
-  {avisVisibles && (
-    <section id="avis">
-      <div class="conteneur">
-        <div class="entete-section revele">
-          <span class="surtitre">Avis clients</span>
-          <h2>Ils nous ont fait confiance</h2>
-        </div>
-        <div class="avis" id="avis-liste">
-          {site.avis.map((a) => (
-            <blockquote class="revele">
-              <p class="etoiles" aria-label={`${a.note} sur 5`}>{"★".repeat(a.note)}<span>{"★".repeat(5 - a.note)}</span></p>
-              <p>« {a.texte} »</p>
-              <cite>{a.auteur}</cite>
-            </blockquote>
-          ))}
-        </div>
-        {site.avis.length === 0 && <p class="avis-vide" id="avis-vide">Soyez le premier à donner votre avis.</p>}
-        {apiSite && (
-          <details class="donner-avis" id="donner-avis">
-            <summary class="bouton secondaire">Laisser un avis</summary>
-            <form class="formulaire" method="post" action={`${apiSite}/avis`}>
-              <input type="text" name="site_web" tabindex="-1" autocomplete="off" class="piege" aria-hidden="true" />
-              <fieldset class="notation">
-                <legend>Votre note</legend>
-                <div class="choix-etoiles">
-                {[5, 4, 3, 2, 1].map((n) => (
-                  <>
-                    <input type="radio" name="note" id={`note-${n}`} value={n} required checked={n === 5} />
-                    <label for={`note-${n}`} title={`${n} sur 5`}>★</label>
-                  </>
-                ))}
-                </div>
-              </fieldset>
-              <label>Votre prénom et l'initiale de votre nom<input name="auteur" maxlength="80" required placeholder="Ex. : Marie L." /></label>
-              <label>Votre avis<textarea name="texte" rows="4" maxlength="1000" required></textarea></label>
-              <button class="bouton" type="submit">Envoyer mon avis</button>
-              <p class="mention">Votre avis sera publié après vérification par l'entreprise.</p>
-            </form>
-          </details>
-        )}
-        {apiSite && (
-          <a class="bouton secondaire avis-google" id="avis-google" hidden target="_blank" rel="noopener">
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.8 3.6-4.9 6.7-4.9z"/></svg>
-            Laisser un avis Google
-          </a>
-        )}
-        <p class="retour" id="retour-avis" role="status"></p>
-      </div>
-    </section>
-  )}
+  {!avisEnHaut && <Avis alt={teinte("avis")} />}
 
   <!-- ---------- FAQ ---------- -->
-  <section id="faq" class={avisVisibles ? "section-alt" : ""}>
+  <section id="faq" class={teinte("faq") ? "section-alt" : ""}>
     <div class="conteneur faq-grille">
       <div class="entete-section revele">
         <span class="surtitre">Questions fréquentes</span>

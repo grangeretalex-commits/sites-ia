@@ -3,6 +3,8 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/manrope";
 import "@fontsource-variable/fraunces";
 import "../styles/sections.css";
+import "../styles/mises-en-page.css";
+import { mp } from "../mise-en-page";
 import { site, telLien, initiales, apiSite, formEndpoint } from "../site";
 import { voc } from "../vocabulaire";
 const { titre, description } = Astro.props;
@@ -48,7 +50,7 @@ const faqLd = {
 };
 ---
 <!doctype html>
-<html lang="fr" data-style={site.style}>
+<html lang="fr" data-style={site.style} data-entete={mp.entete} data-hero={mp.hero} data-services={mp.services}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
