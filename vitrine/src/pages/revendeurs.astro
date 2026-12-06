@@ -17,7 +17,7 @@ const etapes = [
   { n: "3", titre: "Vous touchez votre commission", texte: "Sur chaque client qui paie : sur la création du site, puis chaque mois sur l'abonnement." },
 ];
 const exemple = offres.find((o) => o.id === "pro");
-const creationPro = 490, mensuelPro = 49;
+const creationPro = 99, mensuelPro = 39;
 const gainPro = Math.round(creationPro * commission.creation / 100 + mensuelPro * commission.mensuel / 100 * commission.mois);
 ---
 <!doctype html>

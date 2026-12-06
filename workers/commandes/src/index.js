@@ -31,9 +31,9 @@ import { candidature, adminPartenaires, partenaireDuCode } from "./partenaires.j
 // Le nom commercial n'est pas encore choisi : il se règle avec la variable MARQUE.
 
 const FORMULES = {
-  essentiel: "Essentiel (190 € + 19 €/mois)",
-  pro: "Pro (490 € + 49 €/mois)",
-  premium: "Premium (1 290 € + 99 €/mois)",
+  essentiel: "Essentiel (création offerte, puis 19 €/mois)",
+  pro: "Pro (99 € + 39 €/mois)",
+  premium: "Premium (290 € + 69 €/mois)",
 };
 const STATUTS = ["nouvelle", "a_verifier", "en_cours", "livree", "payee", "impayee", "resiliee", "annulee"];
 const LIBELLES_STATUTS = {
@@ -44,9 +44,9 @@ const TONS_STATUTS = { nouvelle: "att", a_verifier: "ko", en_cours: "att", livre
 const badge = (ton, texte) => `<span class="badge ${ton || ""}">${echapper(texte)}</span>`;
 // Montants Stripe en centimes : frais de création (une fois) + abonnement mensuel.
 const TARIFS = {
-  essentiel: { creation: 19000, mensuel: 1900 },
-  pro: { creation: 49000, mensuel: 4900 },
-  premium: { creation: 129000, mensuel: 9900 },
+  essentiel: { creation: 0, mensuel: 1900 },
+  pro: { creation: 9900, mensuel: 3900 },
+  premium: { creation: 29000, mensuel: 6900 },
 };
 
 export default {
@@ -547,14 +547,17 @@ async function creerLienPaiement(env, id, origine, marque) {
     "line_items[0][price_data][unit_amount]": String(tarif.mensuel),
     "line_items[0][price_data][recurring][interval]": "month",
     "line_items[0][price_data][product_data][name]": `${marque} · Abonnement ${nomFormule}`,
-    "line_items[1][quantity]": "1",
-    "line_items[1][price_data][currency]": "eur",
-    "line_items[1][price_data][unit_amount]": String(tarif.creation),
-    "line_items[1][price_data][product_data][name]": `${marque} · Création du site (${nomFormule})`,
+    // Création du site : ligne ajoutée seulement quand elle n'est pas offerte.
+    ...(tarif.creation > 0 && {
+      "line_items[1][quantity]": "1",
+      "line_items[1][price_data][currency]": "eur",
+      "line_items[1][price_data][unit_amount]": String(tarif.creation),
+      "line_items[1][price_data][product_data][name]": `${marque} · Création du site (${nomFormule})`,
+    }),
     "metadata[commande]": String(c.id),
     "subscription_data[metadata][commande]": String(c.id),
     "subscription_data[description]": `Site de ${c.nom_entreprise}`,
-    // Filleul : premier mois d'abonnement offert (la création du site reste due).
+    // Filleul : premier mois d'abonnement offert (la création du site, si elle est payante, reste due).
     ...(c.parrain && { "subscription_data[trial_period_days]": "30" }),
     success_url: `${origine}/paiement/merci`,
     cancel_url: `${origine}/`,

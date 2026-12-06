@@ -7,7 +7,7 @@ export const offres = [
   {
     id: "essentiel",
     nom: "Essentiel",
-    prix: "190 €",
+    prix: "Création offerte",
     mois: "19 €/mois",
     pour: "Pour exister sur Google, simplement.",
     inclus: ["Site une page, 6 styles au choix", "Textes rédigés pour vous", "Bouton d'appel et carte de vos horaires", "Prise de rendez-vous en ligne", "Avis clients et bouton avis Google", "Rapport de visites chaque mois"],
@@ -15,8 +15,8 @@ export const offres = [
   {
     id: "pro",
     nom: "Pro",
-    prix: "490 €",
-    mois: "49 €/mois",
+    prix: "99 €",
+    mois: "39 €/mois",
     pour: "Pour recevoir des demandes de devis.",
     vedette: true,
     inclus: ["Tout l'Essentiel", "Votre espace pour gérer le site", "Photos, actualités et tarifs depuis votre téléphone", "Demandes de devis avec photos", "Assistant IA qui répond à vos visiteurs", "20 modifications par mois, demandées en une phrase"],
@@ -24,8 +24,8 @@ export const offres = [
   {
     id: "premium",
     nom: "Premium",
-    prix: "1 290 €",
-    mois: "99 €/mois",
+    prix: "290 €",
+    mois: "69 €/mois",
     pour: "Pour dominer votre secteur.",
     inclus: ["Tout le Pro", "Une page détaillée pour chaque service", "Votre nom de domaine branché", "Référencement local renforcé", "Animation 3D en en-tête", "60 modifications par mois"],
   },
