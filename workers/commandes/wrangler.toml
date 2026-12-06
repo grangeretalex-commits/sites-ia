@@ -1,0 +1,13 @@
+# Questionnaire de commande + réception des commandes.
+# L'identifiant de la base est renseigné automatiquement par scripts/deployer-commandes.mjs.
+name = "commandes"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "commandes"
+database_id = "A_RENSEIGNER"
+migrations_dir = "migrations"
+
+# Secret : ADMIN_MOT_DE_PASSE (accès à /admin), défini par le workflow.

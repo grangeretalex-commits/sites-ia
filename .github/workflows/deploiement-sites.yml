@@ -12,6 +12,7 @@ on:
       - "clients/**"
       - "templates/**"
       - "scripts/**"
+      - "!scripts/deployer-commandes.mjs"
       - "package-lock.json"
       - ".github/workflows/deploiement-sites.yml"
   workflow_dispatch:
