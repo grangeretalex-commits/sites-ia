@@ -250,13 +250,24 @@ async function contact(requete, env) {
   const telephone = champ(f, "telephone").slice(0, 30);
   const email = champ(f, "email").slice(0, 200);
   const message = champ(f, "message");
+  const prestation = champ(f, "prestation").slice(0, 120);
   if (!nom || !telephone || !message) return redirection(ajouterParam(retour, "erreur", "champs"));
+  // Photos jointes (demande de devis) : 3 au plus, réduites dans le navigateur avant l'envoi.
+  const photos = f.getAll("photos").filter((p) => typeof p !== "string" && p.size > 0).slice(0, 3);
+  if (photos.some((p) => !["image/jpeg", "image/png", "image/webp"].includes(p.type) || p.size > 1.5 * 1024 * 1024)) {
+    return redirection(ajouterParam(retour, "erreur", "photos"));
+  }
 
   const { meta } = await env.DB.prepare(
-    "INSERT INTO messages (site, nom, telephone, email, message) VALUES (?, ?, ?, ?, ?)",
+    "INSERT INTO messages (site, nom, telephone, email, message, prestation) VALUES (?, ?, ?, ?, ?, ?)",
   )
-    .bind(site, nom, telephone, email || null, message)
+    .bind(site, nom, telephone, email || null, message, prestation || null)
     .run();
+  for (const p of photos) {
+    await env.DB.prepare("INSERT INTO pieces_jointes (message_id, site, type, donnees) VALUES (?, ?, ?, ?)")
+      .bind(meta.last_row_id, site, p.type, await p.arrayBuffer())
+      .run();
+  }
 
   // Sans domaine vérifié chez Resend, ALERTE_EMAIL reçoit tout (copie pour le gérant).
   const ok = await envoyerEmail(env, {
@@ -265,14 +276,15 @@ async function contact(requete, env) {
     ...courriel({
       marque: env.MARQUE || "Votre site pro",
       sujet: env.ALERTE_EMAIL ? `[${site}] Nouvelle demande de ${nom}` : `Nouvelle demande de ${nom} via votre site`,
-      etiquette: "Nouveau message",
+      etiquette: prestation || photos.length ? "Demande de devis" : "Nouveau message",
       ton: "info",
       titre: `${nom} vous a écrit depuis votre site`,
       intro: env.ALERTE_EMAIL ? `Site ${site} (client : ${destinataires[site]})` : "Un visiteur attend votre réponse : rappelez-le vite, c'est souvent ce qui fait la différence.",
-      details: [["Nom", nom], ["Téléphone", telephone], ["E-mail", email || "non renseigné"]],
+      details: [["Nom", nom], ["Téléphone", telephone], ["E-mail", email || "non renseigné"], ["Prestation", prestation], ["Photos jointes", photos.length ? String(photos.length) : ""]],
       citation: message,
       boutons: [
         { texte: `Appeler ${nom}`, url: `tel:${telephone.replace(/[^\d+]/g, "")}` },
+        ...(photos.length ? [{ texte: "Voir les photos", url: `${new URL(requete.url).origin}/espace/${site}#messages` }] : []),
         ...(email ? [{ texte: "Répondre par e-mail", url: `mailto:${email}` }] : []),
       ],
       repondre: email ? nom : "",

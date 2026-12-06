@@ -312,7 +312,7 @@ const moyenne = site.avis.length ? site.avis.reduce((s, a) => s + a.note, 0) / s
         </ul>
       </div>
       {formEndpoint ? (
-        <form class="formulaire revele" method="post" action={formEndpoint}>
+        <form class="formulaire revele" id="form-contact" method="post" action={formEndpoint} enctype="multipart/form-data">
           <input type="hidden" name="site" value={site.slug} />
           {/* Champ piège anti-spam : invisible pour les humains */}
           <input type="text" name="site_web" tabindex="-1" autocomplete="off" class="piege" aria-hidden="true" />
@@ -322,7 +322,12 @@ const moyenne = site.avis.length ? site.avis.reduce((s, a) => s + a.note, 0) / s
             <label>Téléphone<input name="telephone" type="tel" autocomplete="tel" required /></label>
           </div>
           <label>E-mail <small>(facultatif)</small><input name="email" type="email" autocomplete="email" /></label>
+          <label>Prestation<select name="prestation"><option value="">Autre demande</option>{t.services.map((s) => <option>{s.titre}</option>)}</select></label>
           <label>Votre demande<textarea name="message" rows="5" required placeholder="Décrivez votre besoin en quelques mots"></textarea></label>
+          <label class="photos-devis">Photos <small>(facultatif, 3 au plus : elles aident à chiffrer le devis)</small>
+            <input name="photos" type="file" accept="image/*" multiple />
+          </label>
+          <p class="mention" id="photos-choisies" hidden></p>
           <button class="bouton" type="submit">Envoyer ma demande</button>
           <p class="mention">Vos données servent uniquement à répondre à votre demande. <a href="/mentions-legales/">En savoir plus</a>.</p>
           <p id="retour-formulaire" role="status"></p>
@@ -330,7 +335,41 @@ const moyenne = site.avis.length ? site.avis.reduce((s, a) => s + a.note, 0) / s
             const p = new URLSearchParams(location.search);
             const zone = document.getElementById("retour-formulaire");
             if (p.get("envoye")) { zone.textContent = "Merci, votre demande a bien été envoyée. Nous vous recontactons rapidement."; zone.className = "ok"; }
+            else if (p.get("erreur") === "photos") { zone.textContent = "Les photos n'ont pas pu être envoyées (JPEG, PNG ou WebP). Réessayez sans photo ou appelez-nous."; zone.className = "ko"; }
             else if (p.get("erreur")) { zone.textContent = "L'envoi n'a pas fonctionné. Appelez-nous directement, merci."; zone.className = "ko"; }
+            // Photos : 3 au plus, réduites à 1600 px (JPEG) avant l'envoi, pour un envoi rapide depuis un téléphone.
+            const formContact = document.getElementById("form-contact");
+            const champPhotos = formContact.querySelector("[name=photos]");
+            const infoPhotos = document.getElementById("photos-choisies");
+            let reduites = false;
+            champPhotos.addEventListener("change", () => {
+              reduites = false;
+              const n = champPhotos.files.length;
+              infoPhotos.hidden = !n;
+              infoPhotos.textContent = n > 3 ? "Seules les 3 premières photos seront envoyées." : `${n} photo${n > 1 ? "s" : ""} sélectionnée${n > 1 ? "s" : ""}.`;
+            });
+            formContact.addEventListener("submit", async (ev) => {
+              if (reduites || !champPhotos.files.length || !window.DataTransfer || !window.createImageBitmap) return;
+              ev.preventDefault();
+              const bouton = formContact.querySelector("button[type=submit]");
+              bouton.disabled = true; bouton.textContent = "Préparation des photos…";
+              const dt = new DataTransfer();
+              for (const [i, f] of [...champPhotos.files].slice(0, 3).entries()) {
+                try {
+                  const img = await createImageBitmap(f);
+                  const r = Math.min(1, 1600 / Math.max(img.width, img.height));
+                  const c = document.createElement("canvas");
+                  c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+                  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+                  const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.8));
+                  if (blob) dt.items.add(new File([blob], `photo-${i + 1}.jpg`, { type: "image/jpeg" }));
+                } catch {}
+              }
+              champPhotos.files = dt.files;
+              reduites = true;
+              bouton.textContent = "Envoi…";
+              formContact.requestSubmit ? formContact.requestSubmit() : formContact.submit();
+            });
           </script>
         </form>
       ) : (
