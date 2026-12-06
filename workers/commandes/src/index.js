@@ -34,6 +34,13 @@ import { adminSuspension, suspendre, siteDeCommande } from "./suspension.js";
 //
 // Le nom commercial n'est pas encore choisi : il se règle avec la variable MARQUE.
 
+// Pays acceptés dans le questionnaire (code postal attendu).
+const PAYS = {
+  FR: { nom: "France", cp: /^\d{5}$/, aide: "5 chiffres en France" },
+  BE: { nom: "Belgique", cp: /^\d{4}$/, aide: "4 chiffres en Belgique" },
+  LU: { nom: "Luxembourg", cp: /^\d{4}$/, aide: "4 chiffres au Luxembourg" },
+};
+
 const FORMULES = {
   essentiel: "Essentiel (création offerte, puis 19 €/mois)",
   pro: "Pro (99 € + 39 €/mois)",
@@ -125,7 +132,8 @@ async function enregistrer(requete, env, marque) {
     nom: req("nom", "nom de l'entreprise"),
     metier: req("metier", "métier"),
     ville: req("ville", "ville"),
-    code_postal: req("code_postal", "code postal"),
+    code_postal: req("code_postal", "code postal").replace(/^[a-z]{1,2}\s*-\s*/i, "").trim(),
+    pays: PAYS[champ(f, "pays")] ? champ(f, "pays") : "FR",
     adresse: req("adresse", "adresse"),
     telephone: req("telephone", "téléphone"),
     email: req("email", "e-mail"),
@@ -148,7 +156,7 @@ async function enregistrer(requete, env, marque) {
   const formule = champ(f, "formule");
   if (!FORMULES[formule]) erreurs.push("formule");
   if (entreprise.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(entreprise.email)) erreurs.push("e-mail valide");
-  if (entreprise.code_postal && !/^\d{5}$/.test(entreprise.code_postal)) erreurs.push("code postal à 5 chiffres");
+  if (entreprise.code_postal && !PAYS[entreprise.pays].cp.test(entreprise.code_postal)) erreurs.push(`code postal (${PAYS[entreprise.pays].aide})`);
   if (!champ(f, "services")) erreurs.push("services proposés");
   if (champ(f, "consentement") !== "oui") erreurs.push("accord sur l'utilisation des données");
 
@@ -229,7 +237,7 @@ async function enregistrer(requete, env, marque) {
       details: [
         ["Formule", FORMULES[formule]],
         ["Métier", entreprise.metier],
-        ["Ville", `${entreprise.code_postal} ${entreprise.ville}`],
+        ["Ville", `${entreprise.code_postal} ${entreprise.ville}${entreprise.pays === "FR" ? "" : `, ${PAYS[entreprise.pays].nom}`}`],
         ["Téléphone", entreprise.telephone],
         ["E-mail", entreprise.email],
         ["Style", STYLES[questionnaire.style]?.nom],
@@ -381,7 +389,7 @@ async function admin(requete, env, url, marque) {
     // Démo de prospection : pas d'espace client, un e-mail avec le message à envoyer au prospect.
     if (c?.demo) {
       const e = JSON.parse(c.questionnaire).entreprise;
-      const commander = `${url.origin}/?${new URLSearchParams({ nom: e.nom, metier: e.metier, ville: e.ville, code_postal: e.code_postal, telephone: e.telephone })}`;
+      const commander = `${url.origin}/?${new URLSearchParams({ nom: e.nom, metier: e.metier, ville: e.ville, pays: e.pays || "FR", code_postal: e.code_postal, telephone: e.telephone })}`;
       await envoyerEmail(env, {
         a: env.ALERTE_EMAIL,
         ...courriel({

@@ -43,9 +43,11 @@ test("le questionnaire de commande s'affiche avec toutes ses étapes", async () 
   const html = pageQuestionnaire("Test", { essentiel: "Essentiel (1 € + 1 €/mois)", pro: "Pro (2 € + 2 €/mois)", premium: "Premium (3 € + 3 €/mois)" });
   assert.equal((html.match(/class="etape"/g) || []).length, 5);
   for (const s of Object.keys(STYLES)) assert.ok(html.includes(`value="${s}"`), `style absent : ${s}`);
-  for (const champ of ["nom", "metier", "adresse", "code_postal", "ville", "telephone", "email", "services", "consentement"]) {
+  for (const champ of ["nom", "metier", "pays", "adresse", "code_postal", "ville", "telephone", "email", "services", "consentement"]) {
     assert.ok(html.includes(`name="${champ}"`), `champ absent : ${champ}`);
   }
+  // Le script de la page doit être du JavaScript valide (une erreur bloque tout le questionnaire).
+  for (const [, code] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) assert.doesNotThrow(() => new Function(code));
 });
 
 test("e-mails : HTML échappé, version texte complète", async () => {
