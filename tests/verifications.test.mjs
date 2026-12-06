@@ -201,3 +201,11 @@ test("formules : chaque fonction réservée à la formule qui l'annonce", async 
   assert.equal(formuleMinimale("actualites"), "pro");
   assert.equal(formuleMinimale("domaine"), "premium");
 });
+
+test("dépense IA : coût estimé d'un appel", async () => {
+  const { coutIA } = await import("../workers/commandes/src/depenses.js");
+  // Opus 5.5 : 4 $ / 20 $ par million de jetons -> 10 000 + 5 000 jetons = 0,04 + 0,10 = 0,14 $
+  assert.equal(coutIA("claude-opus-5-5", { input_tokens: 10000, output_tokens: 5000 }), 140000);
+  // Haiku 5.5 : 0,10 $ / 0,50 $ -> 2 000 + 300 jetons = 0,00035 $
+  assert.equal(coutIA("claude-haiku-5-5", { input_tokens: 2000, output_tokens: 300 }), 350);
+});
