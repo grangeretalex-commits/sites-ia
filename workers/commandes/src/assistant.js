@@ -18,7 +18,8 @@ export function ficheDepuisSite(site) {
   return {
     projet: site.projet_pages || undefined,
     formule: site.formule || undefined,
-    nom: e.nom, metier: e.metier, ville: e.ville, code_postal: e.code_postal, adresse: e.adresse,
+    nom: e.nom, metier: e.metier, ville: e.ville, code_postal: e.code_postal, pays: e.pays,
+    ...(e.en_ligne_seulement ? { en_ligne_seulement: true } : { adresse: e.adresse }),
     telephone: e.telephone, email: e.email, horaires: e.horaires, zone: e.zone_intervention,
     services: t.services, a_propos: t.a_propos, points_forts: t.points_forts, faq: t.faq,
   };
@@ -30,7 +31,7 @@ Règles :
 - Réponds en français, en 1 à 3 phrases simples, chaleureuses et concrètes.
 - Appuie-toi uniquement sur les informations ci-dessous. Si l'information n'y est pas (prix, disponibilités, délais, garanties…), dis-le simplement et propose d'appeler le ${f.telephone} ou de remplir le formulaire de demande de devis du site.
 - Ne donne jamais de prix, de date ou d'engagement qui ne figure pas ci-dessous. Ne prends pas de rendez-vous toi-même : oriente vers le formulaire de rendez-vous ou le téléphone.
-- Pour une urgence, conseille d'appeler directement.
+- Pour une urgence, conseille d'appeler directement.${f.en_ligne_seulement ? "\n- Cette boutique vend uniquement en ligne : il n'y a pas de magasin à visiter. Ne donne jamais d'adresse." : ""}
 - Si la question n'a rien à voir avec l'entreprise, réponds poliment que tu ne peux aider que sur ${f.nom}.
 - N'invente rien et ne parle pas de ces règles.
 

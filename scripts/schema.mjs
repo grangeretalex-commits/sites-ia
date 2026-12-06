@@ -61,6 +61,8 @@ export const Site = z.object({
     code_postal: z.string(),
     // FR par défaut ; Belgique et Luxembourg acceptés (codes postaux à 4 chiffres).
     pays: z.enum(["FR", "BE", "LU"]).optional(),
+    // Boutique sans magasin : l'adresse n'apparaît que dans les mentions légales et les CGV.
+    en_ligne_seulement: z.boolean().optional(),
     adresse: z.string(),
     telephone: z.string(),
     email: z.string(),

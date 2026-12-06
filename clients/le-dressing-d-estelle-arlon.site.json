@@ -11,7 +11,8 @@
     "telephone": "0601854673",
     "email": "ledressingduluxembourg@gmail.com",
     "horaires": [],
-    "zone_intervention": []
+    "zone_intervention": [],
+    "en_ligne_seulement": true
   },
   "couleurs": {
     "principale": "#2b2b2b",
@@ -25,34 +26,34 @@
   "avis": [],
   "textes": {
     "seo": {
-      "titre": "Friperie à Arlon – Le dressing d'Estelle",
-      "description": "Friperie à Arlon : vêtements de seconde main pour femme et homme, pièces vintage. Commandez en ligne, retrait en boutique ou livraison."
+      "titre": "Le Dressing d'Estelle · friperie en ligne, vêtements de seconde main",
+      "description": "Friperie en ligne basée à Arlon : vêtements de seconde main pour femme et homme et pièces vintage, des pièces uniques livrées chez vous. Paiement sécurisé."
     },
     "accueil": {
       "titre": "Le Dressing d'Estelle, friperie à Arlon",
-      "sous_titre": "Vêtements de seconde main pour femme et homme et pièces vintage, à commander en ligne ou à retirer dans notre boutique d'Arlon.",
+      "sous_titre": "Vêtements de seconde main pour femme et homme et pièces vintage. Des pièces uniques, à commander en ligne et livrées chez vous.",
       "appel_action": "Découvrir la boutique"
     },
     "services": [
       {
         "titre": "Seconde main femme",
-        "description": "Des vêtements de seconde main pour femme, sélectionnés pour une deuxième vie. Parcourez le rayon et commandez en ligne vos pièces préférées."
+        "description": "Des vêtements de seconde main pour femme, choisis un par un pour une deuxième vie. Chaque pièce est unique : commandez-la en ligne avant qu'elle ne parte."
       },
       {
         "titre": "Seconde main homme",
-        "description": "Un rayon dédié aux vêtements de seconde main pour homme. Une façon simple de s'habiller autrement, à retirer en boutique à Arlon ou à se faire livrer."
+        "description": "Un rayon de vêtements de seconde main pour homme, pour s'habiller autrement à petit prix. Commande en ligne et livraison à domicile."
       },
       {
         "titre": "Vintage",
-        "description": "Une sélection de pièces vintage au caractère affirmé. Un rayon à consulter régulièrement pour dénicher le vêtement qui vous ressemble."
+        "description": "Une sélection de pièces vintage au caractère affirmé. De nouvelles pièces arrivent régulièrement : revenez souvent pour dénicher le vêtement qui vous ressemble."
       }
     ],
-    "a_propos": "Le dressing d'Estelle est une friperie installée à Arlon, rue des Deux-Luxembourg. Nous proposons des vêtements de seconde main pour femme et pour homme, ainsi qu'une sélection de pièces vintage. Notre idée est simple : donner une nouvelle vie à des vêtements qui ont encore beaucoup à offrir, et permettre à chacun de s'habiller autrement. Vous pouvez découvrir nos articles sur notre boutique en ligne et commander en quelques clics, avec paiement sécurisé par carte. Selon votre préférence, vous récupérez votre commande directement dans notre boutique d'Arlon ou vous la recevez par livraison. Pour toute question, nous restons joignables par téléphone ou par e-mail.",
+    "a_propos": "Le Dressing d'Estelle est une friperie en ligne, basée à Arlon. Nous proposons des vêtements de seconde main pour femme et pour homme, ainsi qu'une sélection de pièces vintage. Notre idée est simple : donner une nouvelle vie à des vêtements qui ont encore beaucoup à offrir, et permettre à chacun de s'habiller autrement. Chaque article est une pièce unique, décrit avec sa taille et son état. Vous commandez en quelques clics, payez en toute sécurité par carte et recevez votre colis chez vous. Pour toute question sur un vêtement, nous restons joignables par téléphone ou par e-mail.",
     "points_forts": [
       "Vêtements de seconde main pour femme et pour homme",
-      "Une sélection de pièces vintage",
-      "Commande en ligne avec paiement sécurisé par carte",
-      "Retrait dans notre boutique d'Arlon ou livraison"
+      "Pièces uniques, taille et état indiqués",
+      "Paiement sécurisé par carte",
+      "Livraison à domicile"
     ],
     "faq": [
       {
@@ -60,16 +61,16 @@
         "reponse": "La taille est indiquée sur la fiche de chaque article. En cas de doute sur une coupe ou une mesure, appelez-nous ou écrivez-nous à ledressingduluxembourg@gmail.com avant de commander."
       },
       {
-        "question": "Puis-je retirer ma commande en boutique à Arlon ?",
-        "reponse": "Oui, vous pouvez choisir le retrait dans notre boutique, au 46 rue des Deux-Luxembourg à Arlon. Contactez-nous pour convenir du moment de passage."
+        "question": "Avez-vous un magasin ?",
+        "reponse": "Non, Le Dressing d'Estelle est une boutique 100 % en ligne. Tous les articles sont visibles sur le site et livrés chez vous."
       },
       {
         "question": "Livrez-vous à domicile ?",
-        "reponse": "Oui, la livraison est proposée lors de la commande en ligne. Pour toute question sur l'envoi, n'hésitez pas à nous appeler."
+        "reponse": "Oui, toutes les commandes sont livrées à domicile. Les frais et les pays livrés sont indiqués dans le panier, avant le paiement."
       },
       {
         "question": "Puis-je échanger ou retourner un article ?",
-        "reponse": "Oui, vous disposez de 14 jours après réception pour demander un échange ou un retour. Contactez-nous par téléphone ou par e-mail pour l'organiser."
+        "reponse": "Oui, vous disposez de 14 jours après réception pour nous renvoyer un article. Faites la demande depuis la page Retours du site, ou contactez-nous par téléphone ou par e-mail."
       },
       {
         "question": "Le paiement en ligne est-il sécurisé ?",
@@ -77,7 +78,7 @@
       },
       {
         "question": "Les articles sont-ils disponibles en plusieurs exemplaires ?",
-        "reponse": "En seconde main et en vintage, les pièces sont généralement uniques. Si un article vous plaît, mieux vaut ne pas trop attendre ; pour toute question sur un vêtement, appelez-nous."
+        "reponse": "Non : chaque vêtement est une pièce unique. Quand il est vendu, il disparaît de la boutique. Si un article vous plaît, mieux vaut ne pas trop attendre !"
       }
     ]
   }

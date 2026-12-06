@@ -26,3 +26,5 @@ export const initiales = site.entreprise.nom
   .join("");
 // Formule Boutique : catalogue, panier et paiement (contenu servi par le Worker, géré par le commerçant).
 export const boutique = formule === "boutique" && !!apiSite;
+// Boutique sans magasin : pas d'adresse ni d'horaires affichés (seulement dans les mentions légales et les CGV).
+export const enLigneSeulement = boutique && !!site.entreprise.en_ligne_seulement;
