@@ -1,0 +1,156 @@
+---
+import "../styles/vitrine.css";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/manrope";
+import { marque, commande, offres, commission, contact } from "../config";
+
+const titre = `Revendeurs · ${marque}`;
+const description = "Agences, comptables, consultants, réseaux d'artisans : proposez nos sites à vos clients et touchez une commission sur chaque vente.";
+const pour = [
+  { titre: "Experts-comptables et consultants", texte: "Vos clients créent ou développent leur activité : un site pro fait partie du démarrage." },
+  { titre: "Agences et freelances", texte: "Les petits budgets ne sont pas rentables pour vous ? Orientez-les vers nous et gardez une commission." },
+  { titre: "Réseaux et fournisseurs d'artisans", texte: "Négoces, enseignes, groupements : offrez à vos clients un site prêt en 48 h." },
+];
+const etapes = [
+  { n: "1", titre: "Vous candidatez", texte: "Deux minutes avec le formulaire ci-dessous. Nous vous répondons sous 48 h." },
+  { n: "2", titre: "Vous recevez votre lien", texte: "Un lien et un code à vous. Chaque commande passée avec, et son abonnement, vous sont attribués." },
+  { n: "3", titre: "Vous touchez votre commission", texte: "Sur chaque client qui paie : sur la création du site, puis chaque mois sur l'abonnement." },
+];
+const exemple = offres.find((o) => o.id === "pro");
+const creationPro = 490, mensuelPro = 49;
+const gainPro = Math.round(creationPro * commission.creation / 100 + mensuelPro * commission.mensuel / 100 * commission.mois);
+---
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titre}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234f46e5'/%3E%3Cpath d='M20 34l8 8 16-18' stroke='white' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <header class="barre">
+      <div class="conteneur">
+        <a class="logo" href="/"><span class="mono">✓</span>{marque}</a>
+        <nav>
+          <a href="/">Nos sites</a>
+          <a href="#fonctionnement">Comment ça marche</a>
+          <a href="#commission">Commission</a>
+        </nav>
+        <a class="bouton petit" href="#candidature">Devenir revendeur</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="conteneur">
+          <span class="badge">Programme revendeurs</span>
+          <h1>Recommandez nos sites.<br /><em>Touchez une commission</em>.</h1>
+          <p class="hero-sous">Vos clients ont besoin d'un site professionnel, rapide et sans prise de tête. Nous le créons en 48 h, l'hébergeons et le faisons vivre. Vous, vous êtes rémunéré à chaque vente, et chaque mois.</p>
+          <div class="actions">
+            <a class="bouton" href="#candidature">Devenir revendeur</a>
+            <a class="bouton fantome" href="/#exemples">Voir nos sites</a>
+          </div>
+          <ul class="preuves">
+            <li><strong>{commission.creation} %</strong><span>de la création</span></li>
+            <li><strong>{commission.mensuel} %</strong><span>de l'abonnement pendant {commission.mois} mois</span></li>
+            <li><strong>0 €</strong><span>pour commencer</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="alt">
+        <div class="conteneur">
+          <div class="entete">
+            <span class="surtitre">Pour qui</span>
+            <h2>Vous conseillez des indépendants ?</h2>
+          </div>
+          <div class="atouts">
+            {pour.map((p) => <article><h3>{p.titre}</h3><p>{p.texte}</p></article>)}
+          </div>
+        </div>
+      </section>
+
+      <section id="fonctionnement">
+        <div class="conteneur">
+          <div class="entete">
+            <span class="surtitre">Comment ça marche</span>
+            <h2>Trois étapes, et nous faisons le reste</h2>
+          </div>
+          <div class="etapes">
+            {etapes.map((e) => <article><span class="numero">{e.n}</span><h3>{e.titre}</h3><p>{e.texte}</p></article>)}
+          </div>
+        </div>
+      </section>
+
+      <section id="commission" class="alt">
+        <div class="conteneur">
+          <div class="entete centre">
+            <span class="surtitre">Commission</span>
+            <h2>Simple et transparente</h2>
+            <p>{commission.creation} % des frais de création, puis {commission.mensuel} % de l'abonnement mensuel pendant {commission.mois} mois, pour chaque client payant venu par votre lien.</p>
+          </div>
+          <div class="offres une">
+            <article class="offre vedette">
+              <h3>Exemple : un client en formule {exemple?.nom}</h3>
+              <p class="prix"><strong>{gainPro} €</strong> pour vous sur la première année</p>
+              <ul>
+                <li>{Math.round(creationPro * commission.creation / 100)} € sur la création du site ({creationPro} €)</li>
+                <li>{(mensuelPro * commission.mensuel / 100).toFixed(2).replace(".", ",")} € par mois pendant {commission.mois} mois</li>
+                <li>Aucun travail technique de votre côté</li>
+                <li>Commission versée chaque mois</li>
+              </ul>
+            </article>
+          </div>
+          <p class="note">Les montants sont indicatifs et précisés dans l'accord de partenariat.</p>
+        </div>
+      </section>
+
+      <section id="candidature">
+        <div class="conteneur candidature-grille">
+          <div>
+            <span class="surtitre">Candidature</span>
+            <h2>Devenons partenaires</h2>
+            <p>Parlez-nous de votre activité et de vos clients. Nous vous rappelons sous 48 h pour vous présenter le programme et vous envoyer votre lien.</p>
+            <p id="retour-candidature" role="status"></p>
+          </div>
+          <form class="formulaire-v" method="post" action={`${commande}/partenaires/candidature`}>
+            <input class="piege" name="site_web" tabindex="-1" autocomplete="off" aria-hidden="true" />
+            <div class="duo">
+              <label>Nom et prénom<input name="nom" required autocomplete="name" /></label>
+              <label>Société<input name="societe" required autocomplete="organization" /></label>
+            </div>
+            <div class="duo">
+              <label>E-mail<input name="email" type="email" required autocomplete="email" /></label>
+              <label>Téléphone<input name="telephone" type="tel" required autocomplete="tel" /></label>
+            </div>
+            <label>Votre activité<input name="activite" placeholder="Ex. cabinet comptable, agence web, négoce de matériaux…" /></label>
+            <label>Votre message <small>(facultatif)</small><textarea name="message" rows="4" placeholder="Combien de clients pourraient être intéressés, dans quels métiers…"></textarea></label>
+            <button class="bouton" type="submit">Envoyer ma candidature</button>
+            <p class="note">Vos informations servent uniquement à étudier votre candidature.</p>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="conteneur">
+        <span>© {new Date().getFullYear()} {marque}</span>
+        <span class="liens">
+          {contact && <a href={`mailto:${contact}`}>{contact}</a>}
+          <a href="/">Nos sites</a>
+          <a href="/conditions-de-vente/">Conditions de vente</a>
+          <a href="/mentions-legales/">Mentions légales</a>
+        </span>
+      </div>
+    </footer>
+    <script is:inline>
+      const etat = new URLSearchParams(location.search).get("candidature");
+      const zone = document.getElementById("retour-candidature");
+      if (etat === "1") { zone.textContent = "Merci ! Votre candidature est bien reçue. Nous vous rappelons sous 48 h."; zone.className = "ok"; }
+      else if (etat === "0") { zone.textContent = "La candidature n'a pas pu être envoyée : vérifiez le nom, la société, l'e-mail et le téléphone."; zone.className = "ko"; }
+    </script>
+  </body>
+</html>

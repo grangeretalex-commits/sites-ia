@@ -10,7 +10,7 @@ export const offres = [
     prix: "190 €",
     mois: "19 €/mois",
     pour: "Pour exister sur Google, simplement.",
-    inclus: ["Site une page, 6 styles au choix", "Textes rédigés pour vous", "Bouton d'appel et carte de vos horaires", "Prise de rendez-vous en ligne", "Avis clients, validés par vous", "Hébergement rapide et sécurisé"],
+    inclus: ["Site une page, 6 styles au choix", "Textes rédigés pour vous", "Bouton d'appel et carte de vos horaires", "Prise de rendez-vous en ligne", "Avis clients et bouton avis Google", "Rapport de visites chaque mois"],
   },
   {
     id: "pro",
@@ -19,7 +19,7 @@ export const offres = [
     mois: "49 €/mois",
     pour: "Pour recevoir des demandes de devis.",
     vedette: true,
-    inclus: ["Tout l'Essentiel", "Votre espace pour gérer le site", "Photos de chantiers depuis votre téléphone", "Actualités et bandeau d'information", "Formulaire de contact relié à votre e-mail", "2 modifications par mois"],
+    inclus: ["Tout l'Essentiel", "Votre espace pour gérer le site", "Photos, actualités et tarifs depuis votre téléphone", "Demandes de devis avec photos", "Assistant IA qui répond à vos visiteurs", "20 modifications par mois, demandées en une phrase"],
   },
   {
     id: "premium",
@@ -27,7 +27,7 @@ export const offres = [
     prix: "1 290 €",
     mois: "99 €/mois",
     pour: "Pour dominer votre secteur.",
-    inclus: ["Tout le Pro", "Une page détaillée pour chaque service", "Nom de domaine à votre nom", "Référencement local renforcé", "Modifications illimitées"],
+    inclus: ["Tout le Pro", "Une page détaillée pour chaque service", "Votre nom de domaine branché", "Référencement local renforcé", "Animation 3D en en-tête", "60 modifications par mois"],
   },
 ];
 
@@ -39,6 +39,17 @@ export const exemples = [
   { style: "prestige", nom: "Prestige", url: "https://demo-style-prestige.pages.dev", texte: "Noir et or, raffiné." },
   { style: "energique", nom: "Énergique", url: "https://demo-style-energique.pages.dev", texte: "Couleurs vives, contours marqués." },
 ];
+
+// Démos par métier (rédigées à la main, entreprises fictives).
+export const metiers = [
+  { id: "coiffure", nom: "Salon de coiffure", url: "https://demo-metier-coiffure.pages.dev", texte: "Prestations, tarifs et rendez-vous en ligne." },
+  { id: "restaurant", nom: "Restaurant", url: "https://demo-metier-restaurant.pages.dev", texte: "La carte, les horaires et la réservation de table." },
+  { id: "garage", nom: "Garage", url: "https://demo-metier-garage.pages.dev", texte: "Devis avec photos et rendez-vous à l'atelier." },
+  { id: "coach", nom: "Coach sportif", url: "https://demo-metier-coach.pages.dev", texte: "Séances, formules et réservation, avec animation 3D." },
+];
+
+// Commission des revendeurs (doit rester identique à workers/commandes/src/partenaires.js).
+export const commission = { creation: 20, mensuel: 10, mois: 12 };
 
 // Adresse de contact affichée (variable GitHub CONTACT_EMAIL). Vide = non affichée.
 export const contact = process.env.CONTACT_EMAIL || "";
