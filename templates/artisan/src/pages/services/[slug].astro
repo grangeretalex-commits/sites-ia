@@ -1,0 +1,87 @@
+---
+// Pages détaillées par service (offre Premium), générées seulement si le site en contient.
+import Base from "../../layouts/Base.astro";
+import { site, formEndpoint, telLien } from "../../site";
+
+export function getStaticPaths() {
+  return (site.textes.pages_services ?? []).map((p) => ({ params: { slug: p.slug }, props: { p } }));
+}
+const { p } = Astro.props;
+const e = site.entreprise;
+const autres = (site.textes.pages_services ?? []).filter((x) => x.slug !== p.slug);
+const faqLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: p.faq.map((f) => ({ "@type": "Question", name: f.question, acceptedAnswer: { "@type": "Answer", text: f.reponse } })),
+};
+---
+<Base titre={p.titre_seo} description={p.description_seo}>
+  <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+  <section class="hero hero-service">
+    <div class="conteneur">
+      <nav class="fil" aria-label="Fil d'Ariane"><a href="/">Accueil</a> › <a href="/#services">Services</a> › {p.titre}</nav>
+      <span class="surtitre">{e.metier} · {e.ville}</span>
+      <h1>{p.titre}</h1>
+      <p class="hero-sous">{p.introduction}</p>
+      <div class="hero-actions">
+        <a class="bouton" href={formEndpoint ? "/#contact" : telLien}>{site.textes.accueil.appel_action}</a>
+        <a class="bouton secondaire" href={telLien}>Appeler le {e.telephone}</a>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="conteneur page-service">
+      <article>
+        {p.sections.map((s) => (
+          <div class="bloc">
+            <h2>{s.titre}</h2>
+            <p>{s.texte}</p>
+          </div>
+        ))}
+        <div class="bloc">
+          <h2>Questions fréquentes</h2>
+          <div class="faq">
+            {p.faq.map((f) => (
+              <details>
+                <summary>{f.question}<span class="plus" aria-hidden="true"></span></summary>
+                <p>{f.reponse}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </article>
+      <aside>
+        <div class="encart">
+          <h3>Besoin de ce service ?</h3>
+          <p>Nous intervenons à {e.zone_intervention.slice(0, 5).join(", ")}{e.zone_intervention.length > 5 ? "…" : "."}</p>
+          <a class="bouton" href={telLien}>{e.telephone}</a>
+        </div>
+        {autres.length > 0 && (
+          <div class="encart">
+            <h3>Nos autres services</h3>
+            <ul>{autres.map((x) => <li><a href={`/services/${x.slug}/`}>{x.titre}</a></li>)}</ul>
+          </div>
+        )}
+      </aside>
+    </div>
+  </section>
+</Base>
+
+<style is:global>
+  .hero-service .hero-actions { margin-top: 8px; }
+  .hero-service h1 { font-size: clamp(2rem, 4.4vw, 3.2rem); max-width: 18em; }
+  .fil { font-size: .9rem; color: var(--hero-doux); margin-bottom: 22px; }
+  .fil a { color: inherit; }
+  .page-service { display: grid; grid-template-columns: 1fr 340px; gap: clamp(32px, 6vw, 72px); align-items: start; }
+  .page-service .bloc { margin-bottom: 44px; }
+  .page-service .bloc h2 { font-size: 1.6rem; margin-bottom: 14px; }
+  .page-service .bloc p { color: var(--doux); font-size: 1.08rem; }
+  .page-service aside { position: sticky; top: 100px; display: grid; gap: 18px; }
+  .encart { background: var(--fond-2); border: 1px solid var(--trait); border-radius: var(--rayon); padding: 24px; }
+  .encart h3 { margin-bottom: 10px; }
+  .encart p { color: var(--doux); }
+  .encart ul { padding-left: 18px; margin: 0; display: grid; gap: 6px; }
+  .encart .bouton { width: 100%; justify-content: center; }
+  @media (max-width: 900px) { .page-service { grid-template-columns: 1fr; } .page-service aside { position: static; } }
+</style>

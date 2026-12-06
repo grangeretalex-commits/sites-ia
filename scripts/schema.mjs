@@ -23,6 +23,25 @@ export const TextesIA = z.object({
     .describe("4 à 6 questions que les clients posent vraiment, réponses factuelles"),
 });
 
+// Offre Premium : une page détaillée par service (rédigée par l'IA, relue avant mise en ligne).
+export const PagesServices = z
+  .array(
+    z.object({
+      slug: z.string().regex(/^[a-z0-9-]+$/).describe("Adresse de la page, ex. « debouchage-canalisation »"),
+      titre_seo: z.string().describe("Balise title, 60 caractères max : service + ville"),
+      description_seo: z.string().describe("Meta description, 155 caractères max"),
+      titre: z.string().describe("Titre de la page"),
+      introduction: z.string().describe("2 à 3 phrases : le besoin du client et la réponse apportée"),
+      sections: z
+        .array(z.object({ titre: z.string(), texte: z.string().describe("60 à 120 mots, concret, sans inventer de faits") }))
+        .describe("3 ou 4 sections : déroulé de l'intervention, cas fréquents, conseils, zone desservie"),
+      faq: z.array(z.object({ question: z.string(), reponse: z.string() })).describe("2 ou 3 questions propres à ce service"),
+    }),
+  )
+  .describe("Une page par service de la liste « services », dans le même ordre");
+
+export const TextesPremium = TextesIA.extend({ pages_services: PagesServices });
+
 // Le site complet = faits du questionnaire + textes de l'IA.
 export const Site = z.object({
   slug: z.string().regex(/^[a-z0-9-]+$/, "slug : minuscules, chiffres et tirets uniquement"),
@@ -56,5 +75,5 @@ export const Site = z.object({
     })
     .default({ realisations: [] }),
   avis: z.array(z.object({ auteur: z.string(), texte: z.string(), note: z.number().min(1).max(5) })).default([]),
-  textes: TextesIA,
+  textes: TextesIA.extend({ pages_services: PagesServices.optional() }),
 });

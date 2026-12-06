@@ -68,6 +68,8 @@ Chaque site envoie son formulaire à `https://<service commandes>/contact`. Le m
 ## Styles et photos
 
 Chaque fichier client choisit un style avec `"style"` : `moderne` (par défaut), `chaleureux` ou `epure`, et ses couleurs avec `"couleurs"`.
+Formule Premium : `textes.pages_services` (générées par `generer.mjs` si `"formule": "premium"`) crée une page par service sous `/services/<slug>/`.
+
 Photos (facultatives, uniquement celles fournies par le client) : les ranger dans `clients/photos/<slug>/` et les déclarer :
 
 ```json

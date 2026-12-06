@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { Site, TextesIA } from "./schema.mjs";
+import { Site, TextesIA, TextesPremium } from "./schema.mjs";
 
 const fichier = process.argv[2];
 if (!fichier) {
@@ -26,7 +26,10 @@ Règles :
 - Les réponses de la FAQ s'appuient uniquement sur le questionnaire ; si une information manque, formule une réponse qui invite à appeler.`;
 
 // Schéma JSON imposé à la réponse (sans la clé $schema).
-const { $schema, ...schemaTextes } = z.toJSONSchema(TextesIA);
+// Formule Premium : une page détaillée par service en plus.
+const premium = q.formule === "premium";
+const Textes = premium ? TextesPremium : TextesIA;
+const { $schema, ...schemaTextes } = z.toJSONSchema(Textes);
 
 const client = new Anthropic();
 
@@ -53,7 +56,7 @@ if (reponse.stop_reason === "max_tokens") {
 }
 
 const texte = reponse.content.filter((b) => b.type === "text").map((b) => b.text).join("");
-const textes = TextesIA.parse(JSON.parse(texte));
+const textes = Textes.parse(JSON.parse(texte));
 
 const site = Site.parse({
   slug: q.slug ?? slugify(`${q.entreprise.nom}-${q.entreprise.ville}`),
