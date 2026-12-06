@@ -194,6 +194,7 @@ const faqLd = {
           <a href="/#a-propos">À propos</a>
           {(site.photos.realisations.length > 0 || apiSite) && <a href="/#realisations" id="nav-realisations" hidden={site.photos.realisations.length === 0}>Réalisations</a>}
           <a href="/#faq">Questions</a>
+          {apiSite && <a href="/#tarifs" id="nav-tarifs" hidden>Tarifs</a>}
           {apiSite && <a href="/#rendez-vous">Rendez-vous</a>}
           <a href="/#contact">Contact</a>
         </nav>
@@ -254,6 +255,27 @@ const faqLd = {
               actus.append(art);
             });
             document.getElementById("actualites").hidden = false;
+          }
+          const tarifs = document.getElementById("tarifs-liste");
+          if (tarifs && c.tarifs && c.tarifs.length) {
+            const groupes = new Map();
+            c.tarifs.forEach((t) => { const k = t.categorie || ""; if (!groupes.has(k)) groupes.set(k, []); groupes.get(k).push(t); });
+            groupes.forEach((lignes, cat) => {
+              const carte = el("div", "tarif-carte");
+              if (cat) carte.append(el("h3", "", cat));
+              const dl = el("dl");
+              lignes.forEach((t) => {
+                const ligne = el("div", "tarif-ligne");
+                const dt = el("dt", "", t.intitule);
+                if (t.detail) dt.append(el("small", "", t.detail));
+                ligne.append(dt, el("span", "tarif-pointilles"), el("dd", "", t.prix));
+                dl.append(ligne);
+              });
+              carte.append(dl);
+              tarifs.append(carte);
+            });
+            document.getElementById("tarifs").hidden = false;
+            const lien = document.getElementById("nav-tarifs"); if (lien) lien.hidden = false;
           }
           const galerie = document.getElementById("galerie-liste");
           if (galerie && c.photos && c.photos.length) {

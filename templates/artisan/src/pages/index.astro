@@ -121,6 +121,20 @@ const moyenne = site.avis.length ? site.avis.reduce((s, a) => s + a.note, 0) / s
     </section>
   )}
 
+  <!-- ---------- Tarifs (remplis depuis l'espace de l'artisan) ---------- -->
+  {apiSite && (
+    <section id="tarifs" class="tarifs" hidden>
+      <div class="conteneur">
+        <div class="entete-section">
+          <span class="surtitre">Tarifs</span>
+          <h2>Des prix clairs, sans surprise</h2>
+          <p>Prix indicatifs : le montant exact vous est confirmé avant toute intervention.</p>
+        </div>
+        <div class="tarifs-grille" id="tarifs-liste"></div>
+      </div>
+    </section>
+  )}
+
   <!-- ---------- Actualités (remplies depuis l'espace de l'artisan) ---------- -->
   {apiSite && (
     <section id="actualites" hidden>
