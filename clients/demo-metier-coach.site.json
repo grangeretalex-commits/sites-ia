@@ -1,0 +1,95 @@
+{
+  "slug": "demo-metier-coach",
+  "projet_pages": "demo-metier-coach",
+  "entreprise": {
+    "nom": "Coach Sami (exemple)",
+    "metier": "Coach sportif",
+    "ville": "Toulouse",
+    "code_postal": "31000",
+    "adresse": "",
+    "telephone": "04 00 00 00 00",
+    "email": "contact@exemple.fr",
+    "siret": "000 000 000 00000",
+    "forme_juridique": "Entreprise individuelle",
+    "dirigeant": "Sami Benali",
+    "horaires": [
+      {
+        "jours": "Lundi au vendredi",
+        "heures": "7h - 21h"
+      },
+      {
+        "jours": "Samedi",
+        "heures": "8h - 13h"
+      }
+    ],
+    "zone_intervention": [
+      "Toulouse",
+      "Balma",
+      "L'Union",
+      "Colomiers",
+      "Blagnac",
+      "Ramonville-Saint-Agne"
+    ]
+  },
+  "couleurs": {
+    "principale": "#0f766e",
+    "accent": "#facc15"
+  },
+  "style": "moderne",
+  "animation": "3d",
+  "avis": [],
+  "textes": {
+    "seo": {
+      "titre": "Coach sportif à Toulouse · À domicile et en extérieur · Coach Sami",
+      "description": "Séances de coaching sportif individuelles ou en petit groupe à Toulouse, à domicile ou en extérieur. Réservez votre séance en ligne."
+    },
+    "accueil": {
+      "titre": "Votre coach sportif à Toulouse",
+      "sous_titre": "Séances individuelles ou en petit groupe, à domicile ou en plein air, à votre rythme.",
+      "appel_action": "Réserver une séance"
+    },
+    "services": [
+      {
+        "titre": "Séances individuelles",
+        "description": "Un programme construit autour de votre objectif : forme, perte de poids, renforcement ou reprise du sport."
+      },
+      {
+        "titre": "Cours collectifs en extérieur",
+        "description": "Petits groupes dans les parcs de Toulouse, pour s'entraîner dans une bonne ambiance."
+      },
+      {
+        "titre": "Programmes personnalisés",
+        "description": "Un plan d'entraînement à suivre entre les séances, ajusté au fil des semaines."
+      },
+      {
+        "titre": "Coaching en entreprise",
+        "description": "Séances pour les équipes, sur place ou en extérieur, sur demande."
+      }
+    ],
+    "a_propos": "Je m'appelle Sami et j'accompagne les Toulousains qui veulent reprendre le sport, retrouver la forme ou atteindre un objectif précis. Les séances ont lieu chez vous, en extérieur ou en petit groupe dans les parcs. On commence par faire le point sur vos envies et votre condition, puis on avance ensemble, séance après séance, à votre rythme. Réservez votre première séance en ligne : je vous rappelle pour la caler.",
+    "points_forts": [
+      "Séances à domicile ou en extérieur",
+      "Programme adapté à votre objectif",
+      "Petits groupes",
+      "Réservation en ligne"
+    ],
+    "faq": [
+      {
+        "question": "Je n'ai pas fait de sport depuis longtemps, est-ce pour moi ?",
+        "reponse": "Oui. La première séance sert à faire le point, puis l'entraînement est adapté à votre condition."
+      },
+      {
+        "question": "Où ont lieu les séances ?",
+        "reponse": "Chez vous, en extérieur dans les parcs de Toulouse et des communes voisines, ou en petit groupe."
+      },
+      {
+        "question": "Faut-il du matériel ?",
+        "reponse": "Non, j'apporte le matériel nécessaire aux séances."
+      },
+      {
+        "question": "Comment réserver ?",
+        "reponse": "Choisissez un jour et un moment en ligne, je vous rappelle pour confirmer l'heure."
+      }
+    ]
+  }
+}

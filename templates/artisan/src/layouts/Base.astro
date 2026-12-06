@@ -4,6 +4,7 @@ import "@fontsource-variable/manrope";
 import "@fontsource-variable/fraunces";
 import "../styles/sections.css";
 import { site, telLien, initiales, apiSite, formEndpoint } from "../site";
+import { voc } from "../vocabulaire";
 const { titre, description } = Astro.props;
 const e = site.entreprise;
 // Démo de prospection : bandeau « aperçu » et lien vers le questionnaire déjà rempli.
@@ -14,7 +15,7 @@ const commander = site.demo && formEndpoint
 // Données structurées : aident Google et les assistants IA à comprendre l'entreprise.
 const jsonLd = {
   "@context": "https://schema.org",
-  "@type": "LocalBusiness",
+  "@type": voc.schemaType,
   name: e.nom,
   description: site.textes.seo.description,
   telephone: e.telephone,
@@ -232,12 +233,12 @@ const faqLd = {
       <div class="conteneur">
         <a class="logo" href="/"><span class="mono">{initiales}</span>{e.nom.replace(/\s*\(.*?\)\s*/g, " ").trim()}</a>
         <nav aria-label="Navigation principale">
-          <a href="/#services">Services</a>
+          <a href="/#services">{voc.servicesNav}</a>
           <a href="/#a-propos">À propos</a>
-          {(site.photos.realisations.length > 0 || apiSite) && <a href="/#realisations" id="nav-realisations" hidden={site.photos.realisations.length === 0}>Réalisations</a>}
+          {(site.photos.realisations.length > 0 || apiSite) && <a href="/#realisations" id="nav-realisations" hidden={site.photos.realisations.length === 0}>{voc.realisationsSurtitre}</a>}
           <a href="/#faq">Questions</a>
-          {apiSite && <a href="/#tarifs" id="nav-tarifs" hidden>Tarifs</a>}
-          {apiSite && <a href="/#rendez-vous">Rendez-vous</a>}
+          {apiSite && <a href="/#tarifs" id="nav-tarifs" hidden>{voc.navTarifs}</a>}
+          {apiSite && <a href="/#rendez-vous">{voc.navRdv}</a>}
           <a href="/#contact">Contact</a>
         </nav>
         <a class="bouton" href={telLien}>
@@ -274,7 +275,7 @@ const faqLd = {
     </footer>
     <div class="appel-mobile">
       <a class="bouton" href={telLien}>Appeler</a>
-      <a class="bouton secondaire" href={apiSite ? "/#rendez-vous" : "/#contact"}>{apiSite ? "Rendez-vous" : "Devis"}</a>
+      <a class="bouton secondaire" href={apiSite ? "/#rendez-vous" : "/#contact"}>{apiSite ? voc.navRdv : "Devis"}</a>
     </div>
     <script is:inline>
       const obs = new IntersectionObserver((entrees) => entrees.forEach((x) => { if (x.isIntersecting) { x.target.classList.add("visible"); obs.unobserve(x.target); } }), { threshold: 0.12 });

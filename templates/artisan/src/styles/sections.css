@@ -53,6 +53,9 @@
   .coche { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--principale); color: #fff; }
   .coche svg { width: 15px; height: 15px; }
   .zone p { margin-bottom: 12px; }
+  .zone .doux-zone { color: var(--doux); font-size: .92rem; }
+  .hero-carte-adresse { margin: 0 0 18px; line-height: 1.5; }
+  .hero-carte-adresse a { font-weight: 700; color: var(--principale); }
   @media (max-width: 900px) { .apropos { grid-template-columns: 1fr; } }
 
   /* ---------- Réalisations ---------- */

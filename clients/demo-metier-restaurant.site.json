@@ -1,0 +1,98 @@
+{
+  "slug": "demo-metier-restaurant",
+  "projet_pages": "demo-metier-restaurant",
+  "entreprise": {
+    "nom": "Le Comptoir du Port (exemple)",
+    "metier": "Restaurant",
+    "ville": "Sète",
+    "code_postal": "34200",
+    "adresse": "1 quai de l'Exemple",
+    "telephone": "04 00 00 00 00",
+    "email": "contact@exemple.fr",
+    "siret": "000 000 000 00000",
+    "forme_juridique": "Entreprise individuelle",
+    "dirigeant": "Marc Durand",
+    "horaires": [
+      {
+        "jours": "Mardi au samedi",
+        "heures": "12h - 14h et 19h - 22h"
+      },
+      {
+        "jours": "Dimanche",
+        "heures": "12h - 14h30"
+      },
+      {
+        "jours": "Lundi",
+        "heures": "Fermé"
+      }
+    ],
+    "zone_intervention": [
+      "Sète",
+      "Frontignan",
+      "Balaruc-les-Bains",
+      "Marseillan",
+      "Mèze"
+    ]
+  },
+  "couleurs": {
+    "principale": "#1c1c1c",
+    "accent": "#c8a45c"
+  },
+  "style": "prestige",
+  "animation": "aucune",
+  "avis": [],
+  "textes": {
+    "seo": {
+      "titre": "Restaurant à Sète sur le port · Le Comptoir du Port",
+      "description": "Cuisine de la mer et produits du marché, face au port de Sète. Réservez votre table en ligne, du mardi au dimanche midi."
+    },
+    "accueil": {
+      "titre": "Une cuisine de la mer, face au port de Sète",
+      "sous_titre": "Poissons de la criée, produits du marché et une carte courte qui change avec les saisons.",
+      "appel_action": "Réserver une table"
+    },
+    "services": [
+      {
+        "titre": "Menu du jour",
+        "description": "Une entrée, un plat, un dessert, selon l'arrivage du matin. Le midi, du mardi au vendredi."
+      },
+      {
+        "titre": "Carte de saison",
+        "description": "Une carte courte, renouvelée au fil des saisons, autour des poissons et coquillages de la région."
+      },
+      {
+        "titre": "Plateaux de coquillages",
+        "description": "Huîtres de l'étang de Thau et coquillages, à partager à table."
+      },
+      {
+        "titre": "Privatisation pour groupes",
+        "description": "Anniversaires, repas de famille ou d'entreprise : contactez-nous pour organiser votre événement."
+      }
+    ],
+    "a_propos": "Le Comptoir du Port, c'est une petite salle et une terrasse face aux bateaux. Chaque matin, nous choisissons ce qui arrive à la criée et au marché, et la carte suit. Une cuisine simple et généreuse, qui laisse parler le produit, servie sans chichis. Pour être sûr d'avoir une table, surtout en terrasse et le week-end, pensez à réserver en ligne ou par téléphone.",
+    "points_forts": [
+      "Produits de la criée et du marché",
+      "Terrasse face au port",
+      "Carte qui change avec les saisons",
+      "Réservation en ligne"
+    ],
+    "faq": [
+      {
+        "question": "Faut-il réserver ?",
+        "reponse": "C'est conseillé, surtout le week-end et en terrasse. Réservez en ligne ou appelez-nous."
+      },
+      {
+        "question": "Êtes-vous ouverts le dimanche ?",
+        "reponse": "Oui, le dimanche midi de 12h à 14h30. Le restaurant est fermé le lundi."
+      },
+      {
+        "question": "Pouvez-vous accueillir un groupe ?",
+        "reponse": "Oui, sur demande. Appelez-nous pour en parler et choisir une date."
+      },
+      {
+        "question": "Y a-t-il des plats sans poisson ?",
+        "reponse": "La carte change selon les saisons : demandez-nous lors de votre réservation, nous vous dirons ce qui est proposé."
+      }
+    ]
+  }
+}
