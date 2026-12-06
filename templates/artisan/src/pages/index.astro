@@ -1,6 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
-import { site, formEndpoint, telLien } from "../site";
+import { site, formEndpoint, apiSite, telLien } from "../site";
 const e = site.entreprise;
 const t = site.textes;
 
@@ -15,6 +15,8 @@ const icones = [
 ];
 const coche = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 const pages = t.pages_services ?? [];
+const avisVisibles = site.avis.length > 0 || !!apiSite;
+const demain = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
 const moyenne = site.avis.length ? site.avis.reduce((s, a) => s + a.note, 0) / site.avis.length : 0;
 ---
 <Base titre={t.seo.titre} description={t.seo.description}>
@@ -117,15 +119,28 @@ const moyenne = site.avis.length ? site.avis.reduce((s, a) => s + a.note, 0) / s
     </section>
   )}
 
+  <!-- ---------- Actualités (remplies depuis l'espace de l'artisan) ---------- -->
+  {apiSite && (
+    <section id="actualites" hidden>
+      <div class="conteneur">
+        <div class="entete-section">
+          <span class="surtitre">Actualités</span>
+          <h2>Les dernières nouvelles</h2>
+        </div>
+        <div class="actus" id="actus-liste"></div>
+      </div>
+    </section>
+  )}
+
   <!-- ---------- Avis ---------- -->
-  {site.avis.length > 0 && (
+  {avisVisibles && (
     <section id="avis">
       <div class="conteneur">
         <div class="entete-section revele">
           <span class="surtitre">Avis clients</span>
           <h2>Ils nous ont fait confiance</h2>
         </div>
-        <div class="avis">
+        <div class="avis" id="avis-liste">
           {site.avis.map((a) => (
             <blockquote class="revele">
               <p class="etoiles" aria-label={`${a.note} sur 5`}>{"★".repeat(a.note)}<span>{"★".repeat(5 - a.note)}</span></p>
@@ -134,12 +149,37 @@ const moyenne = site.avis.length ? site.avis.reduce((s, a) => s + a.note, 0) / s
             </blockquote>
           ))}
         </div>
+        {site.avis.length === 0 && <p class="avis-vide" id="avis-vide">Soyez le premier à donner votre avis.</p>}
+        {apiSite && (
+          <details class="donner-avis" id="donner-avis">
+            <summary class="bouton secondaire">Laisser un avis</summary>
+            <form class="formulaire" method="post" action={`${apiSite}/avis`}>
+              <input type="text" name="site_web" tabindex="-1" autocomplete="off" class="piege" aria-hidden="true" />
+              <fieldset class="notation">
+                <legend>Votre note</legend>
+                <div class="choix-etoiles">
+                {[5, 4, 3, 2, 1].map((n) => (
+                  <>
+                    <input type="radio" name="note" id={`note-${n}`} value={n} required checked={n === 5} />
+                    <label for={`note-${n}`} title={`${n} sur 5`}>★</label>
+                  </>
+                ))}
+                </div>
+              </fieldset>
+              <label>Votre prénom et l'initiale de votre nom<input name="auteur" maxlength="80" required placeholder="Ex. : Marie L." /></label>
+              <label>Votre avis<textarea name="texte" rows="4" maxlength="1000" required></textarea></label>
+              <button class="bouton" type="submit">Envoyer mon avis</button>
+              <p class="mention">Votre avis sera publié après vérification par l'entreprise.</p>
+            </form>
+          </details>
+        )}
+        <p class="retour" id="retour-avis" role="status"></p>
       </div>
     </section>
   )}
 
   <!-- ---------- FAQ ---------- -->
-  <section id="faq" class={site.avis.length > 0 ? "section-alt" : ""}>
+  <section id="faq" class={avisVisibles ? "section-alt" : ""}>
     <div class="conteneur faq-grille">
       <div class="entete-section revele">
         <span class="surtitre">Questions fréquentes</span>
@@ -156,6 +196,41 @@ const moyenne = site.avis.length ? site.avis.reduce((s, a) => s + a.note, 0) / s
       </div>
     </div>
   </section>
+
+  <!-- ---------- Rendez-vous ---------- -->
+  {apiSite && (
+    <section id="rendez-vous">
+      <div class="conteneur rdv-grille">
+        <div class="revele">
+          <span class="surtitre">Rendez-vous</span>
+          <h2>Choisissez votre créneau</h2>
+          <p class="rdv-intro">Indiquez le jour et le moment qui vous arrangent : nous vous rappelons pour confirmer l'heure exacte.</p>
+          <ul class="atouts">
+            <li><span class="coche"><Fragment set:html={coche} /></span>Réponse rapide</li>
+            <li><span class="coche"><Fragment set:html={coche} /></span>Devis gratuit</li>
+            <li><span class="coche"><Fragment set:html={coche} /></span>Sans engagement</li>
+          </ul>
+        </div>
+        <form class="formulaire revele" method="post" action={`${apiSite}/rendez-vous`}>
+          <input type="text" name="site_web" tabindex="-1" autocomplete="off" class="piege" aria-hidden="true" />
+          <div class="duo">
+            <label>Date souhaitée<input name="date" type="date" min={demain} required /></label>
+            <label>Moment<select name="moment"><option>Matin</option><option>Après-midi</option><option selected>Indifférent</option></select></label>
+          </div>
+          <label>Prestation<select name="prestation"><option value="">Je ne sais pas encore</option>{t.services.map((s) => <option>{s.titre}</option>)}</select></label>
+          <div class="duo">
+            <label>Nom<input name="nom" autocomplete="name" required /></label>
+            <label>Téléphone<input name="telephone" type="tel" autocomplete="tel" required /></label>
+          </div>
+          <label>E-mail <small>(facultatif)</small><input name="email" type="email" autocomplete="email" /></label>
+          <label>Précisions <small>(facultatif)</small><textarea name="message" rows="3"></textarea></label>
+          <button class="bouton" type="submit">Demander ce rendez-vous</button>
+          <p class="mention">Vos données servent uniquement à organiser le rendez-vous. <a href="/mentions-legales/">En savoir plus</a>.</p>
+          <p class="retour" id="retour-rdv" role="status"></p>
+        </form>
+      </div>
+    </section>
+  )}
 
   <!-- ---------- Contact ---------- -->
   <section id="contact" class="contact">

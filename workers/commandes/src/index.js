@@ -1,3 +1,6 @@
+import { LIMITE, page, champ, echapper, html, redirection, envoyerEmail, egaliteConstante, ajouterParam } from "./outils.js";
+import { routeDynamique, adminEspaces } from "./dynamique.js";
+
 // Worker « commandes » : questionnaire de commande public + espace d'administration.
 //
 //   GET  /                         questionnaire de commande
@@ -15,6 +18,8 @@
 //   GET  /admin/api/a-generer      commandes à générer (pour la tâche GitHub de génération automatique)
 //   POST /admin/api/commande/<id>/genere  résultat de la génération : adresse du site ou échec
 //
+// Contenu dynamique des sites et espace de chaque artisan : voir dynamique.js.
+//
 // Le nom commercial n'est pas encore choisi : il se règle avec la variable MARQUE.
 
 const FORMULES = {
@@ -29,7 +34,6 @@ const TARIFS = {
   pro: { creation: 49000, mensuel: 4900 },
   premium: { creation: 129000, mensuel: 9900 },
 };
-const LIMITE = 2000; // caractères max par champ texte
 
 export default {
   async fetch(requete, env) {
@@ -51,6 +55,8 @@ export default {
       if (url.pathname === "/contact" && requete.method === "POST") {
         return await contact(requete, env);
       }
+      const dynamique = await routeDynamique(requete, env, url, marque);
+      if (dynamique) return dynamique;
       if (url.pathname.startsWith("/admin")) {
         if (!autorise(requete, env)) {
           return new Response("Accès réservé.", {
@@ -216,35 +222,6 @@ async function contact(requete, env) {
   return redirection(ajouterParam(retour, "envoye", "1"));
 }
 
-// Envoi via Resend. Renvoie null si l'envoi d'e-mails n'est pas configuré, sinon true/false.
-async function envoyerEmail(env, { a, repondreA, sujet, texte }) {
-  if (!env.RESEND_API_KEY || !a) return null;
-  const r = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from: env.EXPEDITEUR || "Sites <onboarding@resend.dev>",
-      to: [a],
-      ...(repondreA && { reply_to: repondreA }),
-      subject: sujet,
-      text: texte,
-    }),
-  });
-  if (!r.ok) console.error("Envoi impossible", r.status, await r.text());
-  return r.ok;
-}
-
-function ajouterParam(adresse, cle, valeur) {
-  try {
-    const u = new URL(adresse);
-    u.searchParams.set(cle, valeur);
-    u.hash = "contact";
-    return u.toString();
-  } catch {
-    return "/";
-  }
-}
-
 // ---------- Administration ----------
 
 function autorise(requete, env) {
@@ -261,15 +238,9 @@ function autorise(requete, env) {
   return egaliteConstante(mdp, env.ADMIN_MOT_DE_PASSE);
 }
 
-function egaliteConstante(a, b) {
-  const x = new TextEncoder().encode(a);
-  const y = new TextEncoder().encode(b);
-  let diff = x.length ^ y.length;
-  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
-  return diff === 0;
-}
-
 async function admin(requete, env, url, marque) {
+  const espaces = await adminEspaces(requete, env, url, marque);
+  if (espaces) return espaces;
   const json = url.pathname.match(/^\/admin\/commande\/(\d+)\.json$/);
   if (json && requete.method === "GET") {
     const ligne = await env.DB.prepare("SELECT questionnaire FROM commandes WHERE id = ?").bind(Number(json[1])).first();
@@ -365,7 +336,7 @@ async function admin(requete, env, url, marque) {
       .join("");
     return html(
       page(marque, "Commandes",
-        `<p><a href="/admin/messages">Messages de contact des sites →</a></p>` +
+        `<p><a href="/admin/messages">Messages de contact des sites →</a> · <a href="/admin/espaces">Espaces clients (rendez-vous, avis, actualités) →</a></p>` +
         (results.length
           ? `<table><tr><th>N°</th><th>Reçue le (UTC)</th><th>Entreprise</th><th>Formule</th><th>Contact</th><th>Statut</th><th></th><th>Paiement</th></tr>${lignes}</table>
              <p class="aide">Le questionnaire téléchargé se donne tel quel à <code>node scripts/generer.mjs</code>.</p>`
@@ -510,46 +481,4 @@ function pageQuestionnaire(marque, formuleChoisie) {
       <button type="submit">Envoyer ma commande</button>
       <p class="aide">Aucun paiement à cette étape. * champs obligatoires.</p>
     </form>`);
-}
-
-function page(marque, titre, contenu) {
-  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-<title>${echapper(titre)} · ${echapper(marque)}</title>
-<style>
-  body{font-family:system-ui,sans-serif;max-width:46rem;margin:0 auto;padding:1.5rem;color:#1d2433;line-height:1.5}
-  header{font-weight:700;color:#1f4e79;margin-bottom:1rem}
-  h1{font-size:1.6rem;margin:.2rem 0 1rem}
-  fieldset{border:1px solid #d5dbe5;border-radius:.6rem;margin:0 0 1.2rem;padding:1rem}
-  legend{font-weight:700;padding:0 .4rem}
-  label{display:block;margin:.6rem 0;font-weight:600}
-  label small{display:block;font-weight:400;color:#5b6577}
-  input,textarea,select{display:block;width:100%;box-sizing:border-box;margin-top:.25rem;padding:.55rem;border:1px solid #b9c2d0;border-radius:.4rem;font:inherit}
-  input[type=color]{height:2.6rem;padding:.2rem}
-  .choix{display:flex;gap:.5rem;align-items:center;font-weight:400}
-  .choix input{width:auto;margin:0}
-  .duo{display:grid;grid-template-columns:1fr 1fr;gap:0 1rem}
-  .cache{position:absolute;left:-9999px}
-  button{background:#1f4e79;color:#fff;border:0;border-radius:.5rem;padding:.8rem 1.4rem;font:inherit;font-weight:700;cursor:pointer}
-  .aide{color:#5b6577;font-size:.9rem}
-  table{border-collapse:collapse;width:100%;font-size:.9rem}
-  td,th{border-bottom:1px solid #e3e7ee;padding:.45rem;text-align:left;vertical-align:top}
-  td select{width:auto}
-  @media (max-width:560px){.duo{grid-template-columns:1fr}}
-</style></head><body><header>${echapper(marque)}</header><h1>${echapper(titre)}</h1>${contenu}</body></html>`;
-}
-
-// ---------- Utilitaires ----------
-
-function champ(f, nom) {
-  return String(f.get(nom) ?? "").trim().slice(0, LIMITE);
-}
-function echapper(s) {
-  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-}
-function html(corps, status = 200) {
-  return new Response(corps, { status, headers: { "Content-Type": "text/html; charset=utf-8" } });
-}
-function redirection(chemin) {
-  return new Response(null, { status: 303, headers: { Location: chemin } });
 }
