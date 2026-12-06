@@ -1,0 +1,40 @@
+# Met en ligne le site commercial de l'entreprise (dossier vitrine/) sur Cloudflare Pages.
+# Secrets : CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID. Variables optionnelles : MARQUE, COMMANDE_URL.
+name: Mise en ligne du site commercial
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "vitrine/**"
+      - ".github/workflows/deploiement-vitrine.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploiement-vitrine
+  cancel-in-progress: false
+
+jobs:
+  deployer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Construire
+        env:
+          MARQUE: ${{ vars.MARQUE }}
+          COMMANDE_URL: ${{ vars.COMMANDE_URL }}
+        run: node node_modules/astro/bin/astro.mjs build --root vitrine
+      - name: Mettre en ligne
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx wrangler pages project create site-commercial --production-branch=main || true
+          npx wrangler pages deploy vitrine/dist --project-name=site-commercial --branch=main --commit-dirty=true | tee sortie.txt
+          adresse=$(grep -oE 'https://[a-z0-9.-]+\.pages\.dev' sortie.txt | tail -1 | sed -E 's#https://[a-f0-9]{8}\.#https://#')
+          echo "## Site commercial en ligne : $adresse" >> "$GITHUB_STEP_SUMMARY"

@@ -6,3 +6,4 @@ sites/
 .astro/
 wrangler.genere.toml
 .dev.vars
+vitrine/dist/

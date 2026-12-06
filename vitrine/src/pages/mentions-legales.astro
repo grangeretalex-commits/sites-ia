@@ -1,0 +1,31 @@
+---
+import { marque } from "../config";
+---
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Mentions légales · {marque}</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 760px; margin: 0 auto; padding: 40px 20px; line-height: 1.65; color: #0f172a; }
+      h1 { font-size: 2rem; } h2 { font-size: 1.2rem; margin-top: 2em; }
+      .a-completer { background: #fef3c7; padding: 2px 6px; border-radius: 4px; }
+    </style>
+  </head>
+  <body>
+    <p><a href="/">← Retour</a></p>
+    <h1>Mentions légales</h1>
+    <h2>Éditeur du site</h2>
+    <p>{marque}<br />
+    Entreprise : <span class="a-completer">à compléter (nom, forme juridique, SIREN)</span><br />
+    Adresse : <span class="a-completer">à compléter</span><br />
+    Directeur de la publication : <span class="a-completer">à compléter</span></p>
+    <h2>Hébergement</h2>
+    <p>Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, États-Unis.</p>
+    <h2>Données personnelles</h2>
+    <p>Les informations saisies dans le questionnaire de commande servent uniquement à créer votre site et à vous recontacter. Elles ne sont ni vendues ni cédées. Vous pouvez demander leur consultation, leur correction ou leur suppression à l'adresse <span class="a-completer">à compléter</span>.</p>
+    <p>Ce site n'utilise aucun cookie publicitaire ni outil de suivi.</p>
+  </body>
+</html>
