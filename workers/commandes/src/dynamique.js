@@ -17,7 +17,7 @@ import { enregistrerStat, carteFrequentation } from "./stats.js";
 import { repondre } from "./assistant.js";
 import { actionDomaine, carteDomaine } from "./domaines.js";
 import { carteParrainage } from "./parrainage.js";
-import { creneauxLibres, creneauDisponible, enregistrerAgenda, carteAgenda } from "./agenda.js";
+import { creneauxLibres, creneauDisponible, enregistrerAgenda, carteAgenda, fermeturesDuSite, estFerme, bandeauFermeture, enregistrerFermeture, supprimerFermeture } from "./agenda.js";
 import { pageGestion, ongletsAdmin, champ, echapper, html, redirection, envoyerEmail, egaliteConstante, ajouterParam, motDePasseBasic, ipDe, compter, lireCompteur, tropDeTentatives } from "./outils.js";
 
 const STATUTS_RDV = { a_traiter: "À traiter", confirme: "Confirmé", refuse: "Refusé", fait: "Fait" };
@@ -102,7 +102,7 @@ export function lienGoogleValide(texte) {
 // ---------- API publique ----------
 
 async function contenu(env, site) {
-  const [annonce, actualites, avis, photos, tarifs, google, assistant] = await Promise.all([
+  const [annonce, actualites, avis, photos, tarifs, google, assistant, fermetures] = await Promise.all([
     env.DB.prepare("SELECT texte FROM annonces WHERE site = ?").bind(site).first(),
     env.DB.prepare("SELECT titre, texte, publie_le FROM actualites WHERE site = ? ORDER BY id DESC LIMIT 6").bind(site).all(),
     env.DB.prepare("SELECT auteur, note, texte, recu_le FROM avis WHERE site = ? AND statut = 'publie' ORDER BY id DESC LIMIT 12").bind(site).all(),
@@ -110,9 +110,11 @@ async function contenu(env, site) {
     env.DB.prepare("SELECT categorie, intitule, prix, detail FROM tarifs WHERE site = ? ORDER BY ordre, id LIMIT 80").bind(site).all(),
     lireReglage(env, site, "avis_google"),
     lireReglage(env, site, "assistant"),
+    fermeturesDuSite(env, site),
   ]);
   return Response.json(
-    { annonce: annonce?.texte || null, actualites: actualites.results, avis: avis.results, photos: photos.results, tarifs: tarifs.results, avis_google: google,
+    // Le bandeau écrit par l'artisan passe avant celui de fermeture.
+    { annonce: annonce?.texte || bandeauFermeture(fermetures), actualites: actualites.results, avis: avis.results, photos: photos.results, tarifs: tarifs.results, avis_google: google,
       assistant: assistant === "oui" && !!env.ANTHROPIC_API_KEY },
     { headers: { ...cors(), "Cache-Control": "public, max-age=30" } },
   );
@@ -169,6 +171,7 @@ async function nouveauRendezVous(requete, env, site) {
     return redirection(ajouterParam(retour, "rdv", "erreur", "rendez-vous"));
   }
   // Créneau précis : il doit être proposé et encore libre (deux visiteurs ne peuvent pas prendre le même).
+  if (estFerme(await fermeturesDuSite(env, site), r.date)) return redirection(ajouterParam(retour, "rdv", "ferme", "rendez-vous"));
   if (r.heure) {
     if (!(await creneauDisponible(env, site, r.date, r.heure))) return redirection(ajouterParam(retour, "rdv", "pris", "rendez-vous"));
     r.moment = r.heure.replace(":", "h");
@@ -400,6 +403,15 @@ async function espaceArtisan(requete, env, site, reste, marque) {
       await enregistrerAgenda(env, site, f);
       return redirection(`/espace/${site}#agenda`);
     }
+    if (reste === "/fermeture") {
+      const erreur = await enregistrerFermeture(env, site, f);
+      return redirection(`/espace/${site}${erreur ? `?fermeture=${erreur}` : ""}#fermetures`);
+    }
+    m = reste.match(/^\/fermeture\/(\d+)\/supprimer$/);
+    if (m) {
+      await supprimerFermeture(env, site, Number(m[1]));
+      return redirection(`/espace/${site}#fermetures`);
+    }
     m = reste.match(/^\/rendez-vous\/(\d+)$/);
     if (m) {
       const statut = champ(f, "statut");
@@ -439,6 +451,7 @@ async function espaceArtisan(requete, env, site, reste, marque) {
     q("SELECT * FROM tarifs WHERE site = ? ORDER BY ordre, id").all(),
     lireReglage(env, site, "avis_google"),
   ]);
+  const fermetures = await fermeturesDuSite(env, site);
   const { results: pieces } = await q("SELECT id, message_id FROM pieces_jointes WHERE site = ? ORDER BY id").all();
   const assistantActif = (await lireReglage(env, site, "assistant")) === "oui";
   const carteModif = await carteModifications(env, site);
@@ -538,7 +551,7 @@ async function espaceArtisan(requete, env, site, reste, marque) {
 
       ${carteModif}
 
-      ${carteAgenda(site, agenda)}
+      ${carteAgenda(site, agenda, fermetures, new URL(requete.url).searchParams.get("fermeture"))}
 
       <section class="carte" id="assistant"><h2>Assistant sur votre site</h2>
         <p>Un assistant répond aux questions de vos visiteurs, jour et nuit, à partir des informations de votre site (services, horaires, zone, questions fréquentes, tarifs). Il ne donne jamais de prix ou de date qui n'y figurent pas et propose toujours de vous appeler ou de demander un devis.</p>
