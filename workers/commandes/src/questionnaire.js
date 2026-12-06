@@ -99,6 +99,7 @@ export function pageQuestionnaire(marque, formules, formuleChoisie) {
 <div class="progression" aria-hidden="true"><span id="barre"></span></div>
 <main>
 <form method="post" action="/commande" id="commande" novalidate>
+  <div class="bandeau-parrain" id="bandeau-parrain" hidden>🎁 Vous êtes parrainé : <strong>votre premier mois d'abonnement est offert.</strong></div>
   <section class="etape" data-titre="Formule">
     <h1>Votre site professionnel, prêt en 48 h</h1>
     <p class="intro">Répondez à quelques questions, nous rédigeons et mettons en ligne votre site. Vous le voyez avant de payer quoi que ce soit.</p>
@@ -168,6 +169,7 @@ export function pageQuestionnaire(marque, formules, formuleChoisie) {
       <span class="vague" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
       <span><strong>Animation 3D en en-tête</strong><small>Une vague de points en relief, à vos couleurs, qui réagit à la souris. Effet « waouh » garanti, sans ralentir le site.</small></span></label>
     ${z("commentaire", "Autre chose à nous dire ?")}
+    <label>Code de parrainage <small>Facultatif : si un client vous a recommandé, son code vous offre le premier mois.</small><input name="parrain" maxlength="12" autocomplete="off" style="text-transform:uppercase"></label>
     <input class="cache" name="site_web" tabindex="-1" autocomplete="off" aria-hidden="true">
     <div class="recap" id="recap"></div>
     <label class="consentement"><input type="checkbox" name="consentement" value="oui" required>
@@ -269,6 +271,7 @@ details.plus summary{cursor:pointer;color:var(--p);font-weight:600;margin-bottom
 .vague i:nth-child(2){animation-delay:.1s}.vague i:nth-child(3){animation-delay:.2s}.vague i:nth-child(4){animation-delay:.3s}.vague i:nth-child(5){animation-delay:.4s}.vague i:nth-child(6){animation-delay:.5s}.vague i:nth-child(7){animation-delay:.6s}.vague i:nth-child(8){animation-delay:.7s}.vague i:nth-child(9){animation-delay:.8s}
 @keyframes vague{50%{transform:translateY(-9px);background:#f9a8d4}}
 @media (prefers-reduced-motion:reduce){.vague i{animation:none}}
+.bandeau-parrain{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;border-radius:12px;padding:12px 14px;margin:0 0 14px}
 .consentement{display:flex;gap:10px;align-items:flex-start;font-weight:400}.consentement input{width:auto;margin:3px 0 0}
 .envoyer{width:100%;padding:17px;font-size:1.08rem;background:var(--a);color:#14202e;box-shadow:0 10px 24px color-mix(in srgb,var(--a) 40%,transparent)}
 .navigation{display:none}
@@ -332,11 +335,13 @@ try {
 // Pré-remplissage depuis un lien (ex. bouton « Je le veux » d'une démo).
 try {
   const p = new URLSearchParams(location.search);
-  ["nom", "metier", "ville", "code_postal", "telephone"].forEach((k) => {
+  ["nom", "metier", "ville", "code_postal", "telephone", "parrain"].forEach((k) => {
     const c = form.querySelector('[name="' + k + '"]');
     if (c && p.get(k)) c.value = p.get(k).slice(0, 100);
   });
 } catch {}
+
+if (form.querySelector("[name=parrain]").value) document.getElementById("bandeau-parrain").hidden = false;
 
 // ---------- Adresse : propositions de la Base Adresse Nationale ----------
 const adresse = $("[name=adresse]"), liste = document.getElementById("propositions-adresse");
