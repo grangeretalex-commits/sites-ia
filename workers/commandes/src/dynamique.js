@@ -11,6 +11,7 @@
 //   GET  /admin/espaces                  liste des sites et de leurs accès
 //   POST /admin/espaces/<site>/acces     crée ou renouvelle le mot de passe de l'artisan (affiché une fois)
 
+import { courriel } from "./email.js";
 import { pageGestion, ongletsAdmin, champ, echapper, html, redirection, envoyerEmail, egaliteConstante, ajouterParam, motDePasseBasic } from "./outils.js";
 
 const STATUTS_RDV = { a_traiter: "À traiter", confirme: "Confirmé", refuse: "Refusé", fait: "Fait" };
@@ -91,7 +92,16 @@ async function nouvelAvis(requete, env, site) {
   const texte = champ(f, "texte").slice(0, 1000);
   if (!auteur || !texte || !(note >= 1 && note <= 5)) return redirection(ajouterParam(retour, "avis", "erreur", "avis"));
   await env.DB.prepare("INSERT INTO avis (site, auteur, note, texte) VALUES (?, ?, ?, ?)").bind(site, auteur, Math.round(note), texte).run();
-  await alerter(env, site, `Nouvel avis (${note}/5) à valider`, `${auteur} a laissé un avis :\n\n« ${texte} »\n\nPubliez-le ou refusez-le depuis votre espace : ${new URL(requete.url).origin}/espace/${site}`);
+  const n = Math.round(note);
+  await alerter(env, site, {
+    sujet: `Nouvel avis (${n}/5) à valider`,
+    etiquette: "Avis à valider",
+    ton: "attente",
+    titre: `${auteur} vous a laissé ${"★".repeat(n)}${"☆".repeat(5 - n)}`,
+    intro: "Un nouvel avis attend votre accord avant d'apparaître sur votre site.",
+    citation: texte,
+    boutons: [{ texte: "Publier ou refuser", url: `${new URL(requete.url).origin}/espace/${site}` }],
+  });
   return redirection(ajouterParam(retour, "avis", "1", "avis"));
 }
 
@@ -119,23 +129,38 @@ async function nouveauRendezVous(requete, env, site) {
   await alerter(
     env,
     site,
-    `Demande de rendez-vous de ${r.nom}`,
-    `${r.nom} souhaite un rendez-vous le ${dateFr(r.date)} (${r.moment.toLowerCase()}).\n` +
-      `Téléphone : ${r.telephone}\nE-mail : ${r.email || "non renseigné"}\nPrestation : ${r.prestation || "non précisée"}\n\n${r.message || ""}\n\n` +
-      `Confirmez-le depuis votre espace : ${new URL(requete.url).origin}/espace/${site}`,
+    {
+      sujet: `Demande de rendez-vous de ${r.nom}`,
+      etiquette: "Rendez-vous demandé",
+      ton: "info",
+      titre: `${r.nom} souhaite un rendez-vous`,
+      intro: `Le ${dateFr(r.date)}, ${r.moment.toLowerCase()}. Confirmez-le ou proposez un autre créneau depuis votre espace.`,
+      details: [["Téléphone", r.telephone], ["E-mail", r.email || "non renseigné"], ["Prestation", r.prestation || "non précisée"]],
+      citation: r.message || "",
+      boutons: [
+        { texte: "Confirmer le rendez-vous", url: `${new URL(requete.url).origin}/espace/${site}` },
+        { texte: `Appeler ${r.nom}`, url: `tel:${r.telephone.replace(/[^\d+]/g, "")}` },
+      ],
+      repondre: r.email ? r.nom : "",
+    },
     r.email,
   );
   return redirection(ajouterParam(retour, "rdv", "1", "rendez-vous"));
 }
 
 // Sans domaine vérifié chez Resend, ALERTE_EMAIL reçoit tout (copie pour le gérant), comme pour /contact.
-async function alerter(env, site, sujet, texte, repondreA) {
+async function alerter(env, site, message, repondreA) {
   const client = sitesConnus(env)[site];
+  const copie = env.ALERTE_EMAIL ? { titre: `Copie gérant · site ${site}`, lignes: [["Client", client || "inconnu"]] } : undefined;
   await envoyerEmail(env, {
     a: env.ALERTE_EMAIL || client,
     repondreA,
-    sujet: env.ALERTE_EMAIL ? `[${site}] ${sujet}` : sujet,
-    texte: env.ALERTE_EMAIL ? `Site : ${site} (client : ${client})\n\n${texte}` : texte,
+    ...courriel({
+      marque: env.MARQUE || "Votre site pro",
+      ...message,
+      sujet: env.ALERTE_EMAIL ? `[${site}] ${message.sujet}` : message.sujet,
+      encadre: copie,
+    }),
   }).catch(() => {});
 }
 

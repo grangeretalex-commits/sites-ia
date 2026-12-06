@@ -164,6 +164,9 @@ export function pageQuestionnaire(marque, formules, formuleChoisie) {
       <div class="duo couleurs"><label>Couleur principale<input type="color" name="couleur_principale" value="#1f4e79"></label>
       <label>Couleur d'accent<input type="color" name="couleur_accent" value="#f2a900"></label></div>
     </div>
+    <label class="option-3d"><input type="checkbox" name="animation" value="3d">
+      <span class="vague" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <span><strong>Animation 3D en en-tête</strong><small>Une vague de points en relief, à vos couleurs, qui réagit à la souris. Effet « waouh » garanti, sans ralentir le site.</small></span></label>
     ${z("commentaire", "Autre chose à nous dire ?")}
     <input class="cache" name="site_web" tabindex="-1" autocomplete="off" aria-hidden="true">
     <div class="recap" id="recap"></div>
@@ -258,6 +261,14 @@ details.plus summary{cursor:pointer;color:var(--p);font-weight:600;margin-bottom
 .couleurs input[type=color]{height:46px;padding:4px;cursor:pointer}
 .recap{background:var(--f);border-radius:12px;padding:16px 18px;margin:10px 0 18px;font-size:.92rem}
 .recap:empty{display:none}.recap dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}.recap dt{color:var(--d)}.recap dd{margin:0;font-weight:600}
+.option-3d{display:flex;gap:14px;align-items:center;border:1px solid var(--l);border-radius:14px;padding:14px 16px;margin:18px 0 6px;cursor:pointer;font-weight:400;transition:border-color .2s,box-shadow .2s}
+.option-3d:has(input:checked){border-color:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,.15)}
+.option-3d input{width:auto;margin:0;flex:none}.option-3d strong{display:block}.option-3d small{display:block;color:var(--d);font-size:.86rem;margin-top:2px}
+.vague{flex:none;display:flex;align-items:center;gap:3px;width:64px;height:40px;border-radius:10px;background:linear-gradient(135deg,#1e1b4b,#4f46e5);padding:0 8px}
+.vague i{flex:1;height:4px;border-radius:2px;background:#c7d2fe;animation:vague 1.6s ease-in-out infinite}
+.vague i:nth-child(2){animation-delay:.1s}.vague i:nth-child(3){animation-delay:.2s}.vague i:nth-child(4){animation-delay:.3s}.vague i:nth-child(5){animation-delay:.4s}.vague i:nth-child(6){animation-delay:.5s}.vague i:nth-child(7){animation-delay:.6s}.vague i:nth-child(8){animation-delay:.7s}.vague i:nth-child(9){animation-delay:.8s}
+@keyframes vague{50%{transform:translateY(-9px);background:#f9a8d4}}
+@media (prefers-reduced-motion:reduce){.vague i{animation:none}}
 .consentement{display:flex;gap:10px;align-items:flex-start;font-weight:400}.consentement input{width:auto;margin:3px 0 0}
 .envoyer{width:100%;padding:17px;font-size:1.08rem;background:var(--a);color:#14202e;box-shadow:0 10px 24px color-mix(in srgb,var(--a) 40%,transparent)}
 .navigation{display:none}
@@ -314,7 +325,7 @@ try {
   const d = JSON.parse(localStorage.getItem("brouillon-commande") || "{}");
   for (const [k, v] of Object.entries(d)) {
     const champs = form.querySelectorAll('[name="' + k + '"]');
-    champs.forEach((c) => { if (c.type === "radio") c.checked = c.value === v; else c.value = v; });
+    champs.forEach((c) => { if (c.type === "radio" || c.type === "checkbox") c.checked = c.value === v; else c.value = v; });
   }
 } catch {}
 
@@ -450,6 +461,7 @@ function recapituler() {
     ["Contact", v("telephone") + " · " + v("email")],
     ["Secteur", choisies().length + " commune(s)"],
     ["Services", services.value.split("\n").filter(Boolean).length + " service(s)"],
+    ["Animation 3D", form.querySelector("[name=animation]").checked ? "Oui" : "Non"],
   ];
   const dl = document.createElement("dl");
   lignes.forEach(([k, x]) => { const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = k; dd.textContent = x || "—"; dl.append(dt, dd); });

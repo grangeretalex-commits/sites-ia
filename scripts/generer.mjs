@@ -67,6 +67,7 @@ const site = Site.parse({
   couleurs: !q.style || q.style === "auto" ? ambiance(q.entreprise.metier).couleurs : q.couleurs ?? { principale: "#1f4e79", accent: "#f2a900" },
   style: !q.style || q.style === "auto" ? ambiance(q.entreprise.metier).style : q.style,
   avis: q.avis ?? [],
+  animation: q.animation === "3d" ? "3d" : "aucune",
   textes,
 });
 

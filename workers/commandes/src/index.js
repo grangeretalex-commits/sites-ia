@@ -1,6 +1,7 @@
 import { pageGestion, ongletsAdmin, LIMITE, page, champ, echapper, html, redirection, envoyerEmail, egaliteConstante, ajouterParam } from "./outils.js";
 import { routeDynamique, adminEspaces, creerAcces } from "./dynamique.js";
 import { pageQuestionnaire, STYLES } from "./questionnaire.js";
+import { courriel } from "./email.js";
 
 // Worker « commandes » : questionnaire de commande public + espace d'administration.
 //
@@ -145,6 +146,7 @@ async function enregistrer(requete, env, marque) {
     entreprise,
     couleurs: { principale: couleur(champ(f, "couleur_principale"), "#1f4e79"), accent: couleur(champ(f, "couleur_accent"), "#f2a900") },
     style: Object.hasOwn(STYLES, champ(f, "style")) ? champ(f, "style") : "auto",
+    animation: champ(f, "animation") === "3d" ? "3d" : "aucune",
     reponses: {
       services: champ(f, "services"),
       ce_qui_vous_distingue: champ(f, "ce_qui_vous_distingue"),
@@ -176,11 +178,32 @@ async function enregistrer(requete, env, marque) {
     }).catch((e) => console.error(e));
   }
 
+  const n = res.meta.last_row_id;
   await envoyerEmail(env, {
     a: env.ALERTE_EMAIL,
     repondreA: entreprise.email,
-    sujet: `Nouvelle commande n°${res.meta.last_row_id} : ${entreprise.nom} (${FORMULES[formule]})`,
-    texte: `${entreprise.nom} · ${entreprise.metier} · ${entreprise.ville}\nTéléphone : ${entreprise.telephone}\nE-mail : ${entreprise.email}\n\nVoir la commande : ${new URL(requete.url).origin}/admin`,
+    ...courriel({
+      marque,
+      sujet: `Nouvelle commande n°${n} : ${entreprise.nom} (${FORMULES[formule]})`,
+      etiquette: `Nouvelle commande n°${n}`,
+      ton: "succes",
+      titre: `${entreprise.nom} veut son site !`,
+      intro: env.GITHUB_DECLENCHEUR
+        ? "La génération automatique est lancée : tu recevras un e-mail dès que le site sera en ligne, en général dans la minute."
+        : "La commande attend d'être générée.",
+      details: [
+        ["Formule", FORMULES[formule]],
+        ["Métier", entreprise.metier],
+        ["Ville", `${entreprise.code_postal} ${entreprise.ville}`],
+        ["Téléphone", entreprise.telephone],
+        ["E-mail", entreprise.email],
+        ["Style", STYLES[questionnaire.style]?.nom],
+        ["Animation 3D", questionnaire.animation === "3d" ? "Oui" : ""],
+      ],
+      citation: questionnaire.commentaire,
+      boutons: [{ texte: "Voir la commande", url: `${new URL(requete.url).origin}/admin` }],
+      repondre: entreprise.nom,
+    }),
   }).catch((e) => console.error(e)); // une alerte qui échoue ne bloque pas la commande
 
   return html(
@@ -219,8 +242,21 @@ async function contact(requete, env) {
   const ok = await envoyerEmail(env, {
     a: env.ALERTE_EMAIL || destinataires[site],
     repondreA: email,
-    sujet: env.ALERTE_EMAIL ? `[${site}] Nouvelle demande de ${nom}` : `Nouvelle demande de ${nom} via votre site`,
-    texte: `${env.ALERTE_EMAIL ? `Site : ${site} (client : ${destinataires[site]})\n` : ""}Nom : ${nom}\nTéléphone : ${telephone}\nE-mail : ${email || "non renseigné"}\n\n${message}`,
+    ...courriel({
+      marque: env.MARQUE || "Votre site pro",
+      sujet: env.ALERTE_EMAIL ? `[${site}] Nouvelle demande de ${nom}` : `Nouvelle demande de ${nom} via votre site`,
+      etiquette: "Nouveau message",
+      ton: "info",
+      titre: `${nom} vous a écrit depuis votre site`,
+      intro: env.ALERTE_EMAIL ? `Site ${site} (client : ${destinataires[site]})` : "Un visiteur attend votre réponse : rappelez-le vite, c'est souvent ce qui fait la différence.",
+      details: [["Nom", nom], ["Téléphone", telephone], ["E-mail", email || "non renseigné"]],
+      citation: message,
+      boutons: [
+        { texte: `Appeler ${nom}`, url: `tel:${telephone.replace(/[^\d+]/g, "")}` },
+        ...(email ? [{ texte: "Répondre par e-mail", url: `mailto:${email}` }] : []),
+      ],
+      repondre: email ? nom : "",
+    }),
   });
   if (ok !== null) {
     await env.DB.prepare("UPDATE messages SET envoi = ? WHERE id = ?").bind(ok ? "envoye" : "echec", meta.last_row_id).run();
@@ -274,20 +310,41 @@ async function admin(requete, env, url, marque) {
       .run();
     const c = await env.DB.prepare("SELECT nom_entreprise FROM commandes WHERE id = ?").bind(id).first();
     // Accès à l'espace de l'artisan créé d'office (une seule fois) et transmis dans l'e-mail.
-    let acces = "";
+    let acces = null;
     if (ok && /^[a-z0-9-]{1,60}$/.test(slug || "")) {
       const existe = await env.DB.prepare("SELECT 1 FROM espaces WHERE site = ?").bind(slug).first();
       if (!existe) {
         const mdp = await creerAcces(env, slug);
-        acces = `\n\nEspace du client (rendez-vous, avis, photos, actualités) :\n${url.origin}/espace/${slug}\nIdentifiant : ${slug}\nMot de passe : ${mdp}\n(à lui transmettre ; tu peux en créer un nouveau dans ${url.origin}/admin/espaces)`;
+        acces = { titre: "Espace du client (rendez-vous, avis, photos, actualités)", lignes: [["Adresse", `${url.origin}/espace/${slug}`], ["Identifiant", slug], ["Mot de passe", mdp]] };
       }
     }
     await envoyerEmail(env, {
       a: env.ALERTE_EMAIL,
-      sujet: ok ? `Site en ligne : ${c?.nom_entreprise} (commande n°${id})` : `Génération à vérifier : commande n°${id}`,
-      texte: ok
-        ? `Le site de ${c?.nom_entreprise} est en ligne : ${site}\n\nRelis-le, puis crée le lien de paiement dans ${url.origin}/admin et envoie les deux au client.${acces}`
-        : `La génération automatique de la commande n°${id} a échoué. Voir les journaux GitHub Actions.`,
+      ...(ok
+        ? courriel({
+            marque,
+            sujet: `Site en ligne : ${c?.nom_entreprise} (commande n°${id})`,
+            etiquette: `Commande n°${id} · en ligne`,
+            ton: "succes",
+            titre: `Le site de ${c?.nom_entreprise} est en ligne`,
+            intro: "Relis-le, puis crée le lien de paiement et envoie les deux au client avec ses accès.",
+            details: [["Adresse du site", site]],
+            encadre: acces,
+            boutons: [
+              { texte: "Voir le site", url: site },
+              { texte: "Créer le lien de paiement", url: `${url.origin}/admin` },
+            ],
+            note: acces ? `Mot de passe à transmettre au client. Tu peux en créer un nouveau dans ${url.origin}/admin/espaces.` : "",
+          })
+        : courriel({
+            marque,
+            sujet: `Génération à vérifier : commande n°${id}`,
+            etiquette: `Commande n°${id} · à vérifier`,
+            ton: "alerte",
+            titre: "La génération automatique a échoué",
+            intro: `Le site de ${c?.nom_entreprise || `la commande n°${id}`} n'a pas pu être créé. Les journaux GitHub Actions donnent la cause ; la commande peut être relancée avec le workflow « Génération automatique des sites ».`,
+            boutons: [{ texte: "Ouvrir les journaux", url: `https://github.com/${env.GITHUB_DEPOT || "grangeretalex-commits/sites-ia"}/actions` }],
+          })),
     }).catch(() => {});
     return Response.json({ ok: true });
   }
@@ -455,17 +512,24 @@ async function webhookStripe(requete, env) {
       .run();
     await envoyerEmail(env, {
       a: env.ALERTE_EMAIL,
-      sujet: `Paiement reçu : commande n°${id} (${(o.amount_total / 100).toFixed(2).replace(".", ",")} €)`,
-      texte: `La commande n°${id} est payée. Le site peut être mis en ligne.`,
+      ...courriel({
+        marque: env.MARQUE || "Votre site pro",
+        sujet: `Paiement reçu : commande n°${id} (${(o.amount_total / 100).toFixed(2).replace(".", ",")} €)`,
+        etiquette: "Paiement reçu",
+        ton: "succes",
+        titre: `${(o.amount_total / 100).toFixed(2).replace(".", ",")} € encaissés`,
+        intro: `La commande n°${id} est payée et l'abonnement mensuel est actif.`,
+        details: [["Client", o.customer_details?.name || o.customer_details?.email || ""], ["E-mail", o.customer_details?.email || ""]],
+      }),
     }).catch(() => {});
   } else if (evenement.type === "invoice.payment_failed" && o.subscription) {
     await changer("impayee", "stripe_abonnement", o.subscription);
-    await envoyerEmail(env, { a: env.ALERTE_EMAIL, sujet: "Paiement mensuel refusé", texte: `Abonnement ${o.subscription} : paiement refusé. Voir le tableau de bord Stripe.` }).catch(() => {});
+    await envoyerEmail(env, { a: env.ALERTE_EMAIL, ...courriel({ marque: env.MARQUE || "Votre site pro", sujet: "Paiement mensuel refusé", etiquette: "Impayé", ton: "alerte", titre: "Un paiement mensuel a été refusé", intro: "Stripe va retenter le prélèvement. Préviens le client si cela se répète.", details: [["Abonnement", o.subscription], ["Client", o.customer_email || ""]], boutons: [{ texte: "Ouvrir Stripe", url: "https://dashboard.stripe.com/subscriptions" }] }) }).catch(() => {});
   } else if (evenement.type === "invoice.paid" && o.subscription && o.billing_reason === "subscription_cycle") {
     await env.DB.prepare("UPDATE commandes SET statut = 'payee' WHERE stripe_abonnement = ? AND statut = 'impayee'").bind(o.subscription).run();
   } else if (evenement.type === "customer.subscription.deleted") {
     await changer("resiliee", "stripe_abonnement", o.id);
-    await envoyerEmail(env, { a: env.ALERTE_EMAIL, sujet: "Abonnement résilié", texte: `Abonnement ${o.id} résilié : penser à mettre le site hors ligne.` }).catch(() => {});
+    await envoyerEmail(env, { a: env.ALERTE_EMAIL, ...courriel({ marque: env.MARQUE || "Votre site pro", sujet: "Abonnement résilié", etiquette: "Résiliation", ton: "attente", titre: "Un abonnement a été résilié", intro: "Pense à mettre le site hors ligne.", details: [["Abonnement", o.id]], boutons: [{ texte: "Ouvrir l'administration", url: `${new URL(requete.url).origin}/admin` }] }) }).catch(() => {});
   }
   return new Response("ok");
 }

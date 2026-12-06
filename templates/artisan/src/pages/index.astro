@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import Fond3D from "../components/Fond3D.astro";
 import { site, formEndpoint, apiSite, telLien } from "../site";
 const e = site.entreprise;
 const t = site.textes;
@@ -21,7 +22,8 @@ const moyenne = site.avis.length ? site.avis.reduce((s, a) => s + a.note, 0) / s
 ---
 <Base titre={t.seo.titre} description={t.seo.description}>
   <!-- ---------- Accueil ---------- -->
-  <section class="hero">
+  <section class={site.animation === "3d" ? "hero hero-3d" : "hero"}>
+    {site.animation === "3d" && <Fond3D />}
     <div class="conteneur hero-grille">
       <div class="hero-texte">
         <span class="surtitre">{e.metier} · {e.ville}</span>
