@@ -12,8 +12,8 @@ const e = site.entreprise;
       <h2>Éditeur du site</h2>
       <p>
         {e.nom}{e.forme_juridique && `, ${e.forme_juridique}`}<br />
-        {e.adresse}, {e.code_postal} {e.ville}<br />
-        Téléphone : {e.telephone} · E-mail : {e.email}<br />
+        {e.adresse && `${e.adresse}, `}{e.code_postal} {e.ville}<br />
+        Téléphone : {e.telephone}{e.email && ` · E-mail : ${e.email}`}<br />
         {e.siret && <>SIRET : {e.siret}<br /></>}
         {e.dirigeant && <>Directeur de la publication : {e.dirigeant}</>}
       </p>
@@ -23,7 +23,7 @@ const e = site.entreprise;
       <p>
         Les informations envoyées par le formulaire de contact servent uniquement à répondre à votre demande.
         Elles sont transmises à {e.nom} et ne sont ni vendues ni utilisées à des fins publicitaires.
-        Vous pouvez demander leur consultation, leur rectification ou leur suppression en écrivant à {e.email}.
+        Vous pouvez demander leur consultation, leur rectification ou leur suppression {e.email ? `en écrivant à ${e.email}` : `par téléphone au ${e.telephone}`}.
         Vous pouvez aussi adresser une réclamation à la CNIL (cnil.fr).
       </p>
       <h2>Cookies</h2>

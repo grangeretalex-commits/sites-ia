@@ -68,6 +68,7 @@ const site = Site.parse({
   style: !q.style || q.style === "auto" ? ambiance(q.entreprise.metier).style : q.style,
   avis: q.avis ?? [],
   animation: q.animation === "3d" ? "3d" : "aucune",
+  ...(q.demo?.pour && { demo: { pour: q.demo.pour } }),
   textes,
 });
 

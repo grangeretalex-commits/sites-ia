@@ -3,9 +3,13 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/manrope";
 import "@fontsource-variable/fraunces";
 import "../styles/sections.css";
-import { site, telLien, initiales, apiSite } from "../site";
+import { site, telLien, initiales, apiSite, formEndpoint } from "../site";
 const { titre, description } = Astro.props;
 const e = site.entreprise;
+// Démo de prospection : bandeau « aperçu » et lien vers le questionnaire déjà rempli.
+const commander = site.demo && formEndpoint
+  ? `${new URL(formEndpoint).origin}/?${new URLSearchParams({ nom: e.nom, metier: e.metier, ville: e.ville, code_postal: e.code_postal, telephone: e.telephone })}`
+  : "";
 
 // Données structurées : aident Google et les assistants IA à comprendre l'entreprise.
 const jsonLd = {
@@ -14,7 +18,7 @@ const jsonLd = {
   name: e.nom,
   description: site.textes.seo.description,
   telephone: e.telephone,
-  email: e.email,
+  ...(e.email && { email: e.email }),
   address: {
     "@type": "PostalAddress",
     streetAddress: e.adresse,
@@ -49,6 +53,7 @@ const faqLd = {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{titre}</title>
     <meta name="description" content={description} />
+    {site.demo && <meta name="robots" content="noindex, nofollow" />}
     <meta name="theme-color" content={site.couleurs.principale} />
     <meta property="og:title" content={titre} />
     <meta property="og:description" content={description} />
@@ -169,6 +174,13 @@ const faqLd = {
       footer.pied .bas { grid-column: 1 / -1; border-top: 1px solid rgba(255,255,255,.12); padding-top: 20px; font-size: .85rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
       @media (max-width: 760px) { footer.pied .conteneur { grid-template-columns: 1fr; } }
 
+      /* ---------- Bandeau de démo ---------- */
+      .bandeau-demo { background: linear-gradient(90deg, #3730a3, #4f46e5 55%, #db2777); color: #fff; font-size: .92rem; }
+      .bandeau-demo .conteneur { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; padding-top: 10px; padding-bottom: 10px; text-align: center; }
+      .bandeau-demo a { background: #fff; color: #3730a3; font-weight: 800; padding: 7px 16px; border-radius: 999px; text-decoration: none; white-space: nowrap; }
+      .bandeau-demo a:hover { background: #eef2ff; }
+      @media (max-width: 760px) { .bandeau-demo { font-size: .85rem; } .bandeau-demo .conteneur { flex-wrap: nowrap; justify-content: space-between; text-align: left; } .demo-plus { display: none; } }
+
       /* ---------- Barre d'appel mobile ---------- */
       .appel-mobile { display: none; }
       @media (max-width: 760px) {
@@ -186,6 +198,14 @@ const faqLd = {
     <script is:inline>document.documentElement.classList.add("js");</script>
   </head>
   <body>
+    {site.demo && (
+      <div class="bandeau-demo" role="note">
+        <div class="conteneur">
+          <span>✨ Aperçu gratuit préparé pour <strong>{site.demo.pour}</strong><span class="demo-plus">. Textes et photos seront complétés avec vos vraies informations</span>.</span>
+          {commander && <a href={commander}>Je le veux</a>}
+        </div>
+      </div>
+    )}
     <header class="barre">
       <div class="conteneur">
         <a class="logo" href="/"><span class="mono">{initiales}</span>{e.nom.replace(/\s*\(.*?\)\s*/g, " ").trim()}</a>
@@ -211,13 +231,13 @@ const faqLd = {
         <div>
           <h3>{e.nom}</h3>
           <p>{e.metier} à {e.ville} et alentours.</p>
-          <p>{e.adresse}, {e.code_postal} {e.ville}</p>
+          <p>{e.adresse && `${e.adresse}, `}{e.code_postal} {e.ville}</p>
         </div>
         <div>
           <h3>Contact</h3>
           <ul>
             <li><a href={telLien}>{e.telephone}</a></li>
-            <li><a href={`mailto:${e.email}`}>{e.email}</a></li>
+            {e.email && <li><a href={`mailto:${e.email}`}>{e.email}</a></li>}
           </ul>
         </div>
         <div>

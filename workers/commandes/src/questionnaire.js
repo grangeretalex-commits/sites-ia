@@ -26,7 +26,7 @@ const PALETTES = [
 ];
 
 // Propositions de services par métier (mots-clés sans accents).
-const SUGGESTIONS = {
+export const SUGGESTIONS = {
   plomb: ["Dépannage fuite et débouchage", "Installation et remplacement de chauffe-eau", "Rénovation de salle de bain", "Entretien de chaudière", "Pose de sanitaires et robinetterie"],
   chauffag: ["Entretien annuel de chaudière", "Installation de pompe à chaleur", "Remplacement de radiateurs", "Dépannage chauffage"],
   electric: ["Dépannage électrique", "Mise aux normes du tableau", "Rénovation électrique complète", "Installation de borne de recharge", "Éclairage intérieur et extérieur"],
@@ -50,7 +50,7 @@ const SUGGESTIONS = {
   plong: ["Plonge en restauration", "Renfort pour événements", "Nettoyage de cuisine professionnelle"],
 };
 
-const METIERS = [
+export const METIERS = [
   "Plombier", "Plombier chauffagiste", "Chauffagiste", "Électricien", "Menuisier", "Ébéniste", "Maçon", "Peintre en bâtiment",
   "Couvreur", "Carreleur", "Plaquiste", "Paysagiste", "Élagueur", "Serrurier", "Vitrier", "Charpentier", "Cuisiniste",
   "Coiffeur", "Barbier", "Esthéticienne", "Masseur bien-être", "Boulanger", "Pâtissier", "Restaurant", "Traiteur",
@@ -327,6 +327,15 @@ try {
     const champs = form.querySelectorAll('[name="' + k + '"]');
     champs.forEach((c) => { if (c.type === "radio" || c.type === "checkbox") c.checked = c.value === v; else c.value = v; });
   }
+} catch {}
+
+// Pré-remplissage depuis un lien (ex. bouton « Je le veux » d'une démo).
+try {
+  const p = new URLSearchParams(location.search);
+  ["nom", "metier", "ville", "code_postal", "telephone"].forEach((k) => {
+    const c = form.querySelector('[name="' + k + '"]');
+    if (c && p.get(k) && !c.value) c.value = p.get(k).slice(0, 100);
+  });
 } catch {}
 
 // ---------- Adresse : propositions de la Base Adresse Nationale ----------
