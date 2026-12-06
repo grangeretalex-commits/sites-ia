@@ -302,7 +302,8 @@ export async function adminEspaces(requete, env, url, marque) {
           <td>${r[site] ? `<span class="badge att">${r[site]} rendez-vous</span> ` : ""}${a[site] ? `<span class="badge att">${a[site]} avis</span>` : ""}${!r[site] && !a[site] ? '<span class="doux">Rien en attente</span>' : ""}</td>
           <td class="doux">${p[site] || 0} photo(s) · ${n[site] || 0} actualité(s)</td>
           <td><div class="actions"><a class="bouton secondaire" href="/espace/${site}">Ouvrir</a>
-            <form class="enligne" method="post" action="/admin/espaces/${site}/acces"><button class="secondaire">${e[site] ? "Nouveau mot de passe" : "Créer l'accès"}</button></form></div></td></tr>`)
+            <form class="enligne" method="post" action="/admin/espaces/${site}/acces"><button class="secondaire">${e[site] ? "Nouveau mot de passe" : "Créer l'accès"}</button></form>
+            <a class="bouton-lien" style="color:var(--ko)" href="/admin/supprimer/${site}">Supprimer le site</a></div></td></tr>`)
       .join("");
     return html(
       pageGestion({ marque, sousTitre: "Administration", titre: "Espaces clients", onglets: ongletsAdmin("espaces"),

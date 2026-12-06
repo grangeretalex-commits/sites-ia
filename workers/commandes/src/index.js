@@ -10,6 +10,7 @@ import { siteDuCode, codePropre, recompenserParrain } from "./parrainage.js";
 import { candidature, adminPartenaires, partenaireDuCode } from "./partenaires.js";
 import { formuleDuSite, permis } from "./formules.js";
 import { adminDepenses } from "./depenses.js";
+import { adminSuppression } from "./suppression.js";
 
 // Worker « commandes » : questionnaire de commande public + espace d'administration.
 //
@@ -338,6 +339,8 @@ async function admin(requete, env, url, marque) {
   if (partenaires) return partenaires;
   const depenses = await adminDepenses(requete, env, url, marque);
   if (depenses) return depenses;
+  const suppression = await adminSuppression(requete, env, url, marque);
+  if (suppression) return suppression;
   if (requete.method === "GET") {
     const rapport = await adminRapport(env, url, marque);
     if (rapport) return rapport;
