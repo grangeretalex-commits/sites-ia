@@ -581,7 +581,8 @@ async function espaceArtisan(requete, env, site, reste, marque) {
     pageGestion({ marque, sousTitre: "Espace client", titre: `Mon site · ${site}`,
       onglets: [
         ...(permis(formule, "boutique") ? [{ href: `/espace/${site}/boutique`, libelle: "Ma boutique" }] : []),
-        { href: "#rendez-vous", libelle: "Rendez-vous", nombre: aTraiter },
+        // Boutique : pas de prise de rendez-vous (le site vend en ligne).
+        ...(permis(formule, "boutique") ? [] : [{ href: "#rendez-vous", libelle: "Rendez-vous", nombre: aTraiter }]),
         { href: "#frequentation", libelle: "Fréquentation" },
         { href: "#modifier", libelle: "Modifier mon site" },
         { href: "#agenda", libelle: "Agenda" },
@@ -599,7 +600,7 @@ async function espaceArtisan(requete, env, site, reste, marque) {
       contenu: `<p class="doux">Votre formule : <strong>${NOMS[formule]}</strong></p>
       ${permis(formule, "boutique") ? await carteBoutique(env, site) : ""}
       <div class="kpis">
-        ${kpi(aTraiter, "rendez-vous à traiter", "#rendez-vous", aTraiter > 0)}
+        ${permis(formule, "boutique") ? "" : kpi(aTraiter, "rendez-vous à traiter", "#rendez-vous", aTraiter > 0)}
         ${kpi(aValider, "avis à valider", "#avis", aValider > 0)}
         ${kpi(demandesNouvelles, "demandes et devis à traiter", "#messages", demandesNouvelles > 0)}
         ${kpi(photos.results.length, "photos en ligne", "#photos")}
@@ -607,9 +608,9 @@ async function espaceArtisan(requete, env, site, reste, marque) {
 
       ${frequentation}
 
-      <section class="carte" id="rendez-vous"><h2>Demandes de rendez-vous</h2>
+      ${permis(formule, "boutique") ? "" : `<section class="carte" id="rendez-vous"><h2>Demandes de rendez-vous</h2>
         ${lignesRdv ? `<div class="tableau"><table><tr><th>Date souhaitée</th><th>Client</th><th>Demande</th><th>État</th></tr>${lignesRdv}</table></div>` : "<p>Aucune demande pour l'instant.</p>"}
-        <p class="doux">Sans heure précise, appelez le client pour la fixer, puis passez la demande à « Confirmé ».</p></section>
+        <p class="doux">Sans heure précise, appelez le client pour la fixer, puis passez la demande à « Confirmé ».</p></section>`}
 
       ${carteModif}
 
