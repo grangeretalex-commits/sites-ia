@@ -162,3 +162,30 @@ export const ongletsAdmin = (actif, aTraiter = 0) => [
   { href: "/", libelle: "Questionnaire ↗" },
 ];
 
+
+// ---------- Anti-abus ----------
+// Compteur sur une fenêtre glissante simple : remis à zéro quand la fenêtre est passée.
+export const ipDe = (requete) => requete.headers.get("CF-Connecting-IP") || "inconnue";
+
+/** Ajoute 1 au compteur et renvoie sa nouvelle valeur. */
+export async function compter(env, cle, minutes) {
+  const fenetre = `-${minutes} minutes`;
+  return env.DB.prepare(
+    `INSERT INTO limites (cle, nb, debut) VALUES (?, 1, datetime('now'))
+     ON CONFLICT(cle) DO UPDATE SET
+       nb = CASE WHEN debut < datetime('now', ?) THEN 1 ELSE nb + 1 END,
+       debut = CASE WHEN debut < datetime('now', ?) THEN datetime('now') ELSE debut END
+     RETURNING nb`,
+  )
+    .bind(cle, fenetre, fenetre)
+    .first("nb");
+}
+
+/** Valeur actuelle du compteur (0 si la fenêtre est passée), sans l'augmenter. */
+export async function lireCompteur(env, cle, minutes) {
+  const nb = await env.DB.prepare("SELECT nb FROM limites WHERE cle = ? AND debut >= datetime('now', ?)").bind(cle, `-${minutes} minutes`).first("nb");
+  return nb ?? 0;
+}
+
+export const tropDeTentatives = () =>
+  new Response("Trop de tentatives. Réessayez dans un quart d'heure.", { status: 429, headers: { "Retry-After": "900" } });

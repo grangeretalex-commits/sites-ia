@@ -53,7 +53,16 @@ export async function actionModification(env, site, reste, f) {
   if (!m) return null;
   const [de, vers] = m[2] === "publier" ? ["prete", "a_publier"] : ["prete", "annulee"];
   const r = await env.DB.prepare("UPDATE modifications SET statut = ? WHERE id = ? AND site = ? AND statut = ?").bind(vers, Number(m[1]), site, de).run();
-  if (vers === "a_publier" && r.meta.changes) await declencher(env, "publier-modification");
+  if (vers === "a_publier" && r.meta.changes) {
+    // Chaque aperçu part de la fiche du moment : publier l'un rend les autres obsolètes
+    // (sinon un aperçu plus ancien, publié ensuite, effacerait les changements du premier).
+    await env.DB.prepare(
+      "UPDATE modifications SET statut = 'annulee', explication = 'Remplacée par une modification publiée ensuite : refaites la demande si besoin.' WHERE site = ? AND statut = 'prete' AND id <> ?",
+    )
+      .bind(site, Number(m[1]))
+      .run();
+    await declencher(env, "publier-modification");
+  }
   return retour;
 }
 

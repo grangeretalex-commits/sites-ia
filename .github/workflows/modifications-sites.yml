@@ -1,5 +1,6 @@
 # Modifications des sites demandées par écrit par les artisans (espace client -> « Modifier mon site »).
 # - « modification-site » : Claude prépare la nouvelle version, mise en ligne en aperçu.
+# Les publications passent en premier : les aperçus suivants partent ainsi de la fiche à jour.
 # - « publier-modification » : la version acceptée par l'artisan est déployée puis enregistrée dans clients/.
 # Déclenché tout de suite par le service de commandes (secret JETON_DECLENCHEUR), et vérifié toutes les heures.
 name: Modifications des sites
@@ -28,20 +29,20 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Préparer les aperçus des demandes en attente
+      - name: Enregistrer les modifications acceptées
+        id: publication
         env:
-          MODE: proposer
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MODE: publier
           ADMIN_MOT_DE_PASSE: ${{ secrets.ADMIN_MOT_DE_PASSE }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           COMMANDES_URL: ${{ vars.COMMANDES_URL }}
           FORM_ENDPOINT: ${{ vars.FORM_ENDPOINT || 'https://commandes.pingouin2311.workers.dev/contact' }}
         run: node scripts/modifier-sites.mjs
-      - name: Enregistrer les modifications acceptées
-        id: publication
+      - name: Préparer les aperçus des demandes en attente
         env:
-          MODE: publier
+          MODE: proposer
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           ADMIN_MOT_DE_PASSE: ${{ secrets.ADMIN_MOT_DE_PASSE }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

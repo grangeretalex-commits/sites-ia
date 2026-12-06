@@ -1,4 +1,4 @@
-import { pageGestion, ongletsAdmin, LIMITE, page, champ, echapper, html, redirection, envoyerEmail, egaliteConstante, ajouterParam } from "./outils.js";
+import { pageGestion, ongletsAdmin, LIMITE, page, champ, echapper, html, redirection, envoyerEmail, egaliteConstante, ajouterParam, ipDe, compter, lireCompteur, tropDeTentatives } from "./outils.js";
 import { routeDynamique, adminEspaces, creerAcces } from "./dynamique.js";
 import { pageQuestionnaire, STYLES } from "./questionnaire.js";
 import { courriel } from "./email.js";
@@ -67,7 +67,11 @@ export default {
       const dynamique = await routeDynamique(requete, env, url, marque);
       if (dynamique) return dynamique;
       if (url.pathname.startsWith("/admin")) {
+        // Mot de passe essayé : 20 échecs par quart d'heure et par adresse IP, puis blocage.
+        const cleConnexion = `connexion:${ipDe(requete)}`;
+        if ((await lireCompteur(env, cleConnexion, 15)) >= 20) return tropDeTentatives();
         if (!autorise(requete, env)) {
+          if (requete.headers.get("Authorization")) await compter(env, cleConnexion, 15);
           return new Response("Accès réservé.", {
             status: 401,
             headers: { "WWW-Authenticate": 'Basic realm="admin", charset="UTF-8"' },
@@ -160,14 +164,20 @@ async function enregistrer(requete, env, marque) {
     commentaire: champ(f, "commentaire") || undefined,
   };
 
+  // Anti-abus : chaque commande déclenche une rédaction payante par l'API Claude.
+  // Au-delà de 3 commandes par adresse IP ou de 20 au total en 24 h, la commande est gardée
+  // mais attend ta vérification (statut « à vérifier ») au lieu d'être générée automatiquement.
+  const parIp = await compter(env, `commande:${ipDe(requete)}`, 24 * 60);
+  const auTotal = await compter(env, "commandes:jour", 24 * 60);
+  const suspecte = parIp > 3 || auTotal > 20;
   const res = await env.DB.prepare(
-    `INSERT INTO commandes (formule, nom_entreprise, email, telephone, questionnaire) VALUES (?, ?, ?, ?, ?)`,
+    `INSERT INTO commandes (formule, nom_entreprise, email, telephone, questionnaire, statut) VALUES (?, ?, ?, ?, ?, ?)`,
   )
-    .bind(formule, entreprise.nom, entreprise.email, entreprise.telephone, JSON.stringify(questionnaire))
+    .bind(formule, entreprise.nom, entreprise.email, entreprise.telephone, JSON.stringify(questionnaire), suspecte ? "a_verifier" : "nouvelle")
     .run();
 
   // Lance tout de suite la génération automatique du site (workflow GitHub).
-  if (env.GITHUB_DECLENCHEUR) {
+  if (env.GITHUB_DECLENCHEUR && !suspecte) {
     await fetch(`https://api.github.com/repos/${env.GITHUB_DEPOT || "grangeretalex-commits/sites-ia"}/dispatches`, {
       method: "POST",
       headers: {
@@ -187,11 +197,13 @@ async function enregistrer(requete, env, marque) {
       marque,
       sujet: `Nouvelle commande n°${n} : ${entreprise.nom} (${FORMULES[formule]})`,
       etiquette: `Nouvelle commande n°${n}`,
-      ton: "succes",
       titre: `${entreprise.nom} veut son site !`,
-      intro: env.GITHUB_DECLENCHEUR
-        ? "La génération automatique est lancée : tu recevras un e-mail dès que le site sera en ligne, en général dans la minute."
-        : "La commande attend d'être générée.",
+      ton: suspecte ? "alerte" : "succes",
+      intro: suspecte
+        ? "Beaucoup de commandes sont arrivées en 24 h : celle-ci n'est pas générée automatiquement, pour protéger ton crédit Claude. Vérifie-la, puis relance-la avec le workflow « Génération automatique des sites » si elle est sérieuse."
+        : env.GITHUB_DECLENCHEUR
+          ? "La génération automatique est lancée : tu recevras un e-mail dès que le site sera en ligne, en général dans la minute."
+          : "La commande attend d'être générée.",
       details: [
         ["Formule", FORMULES[formule]],
         ["Métier", entreprise.metier],
@@ -221,6 +233,7 @@ async function contact(requete, env) {
   const f = await requete.formData();
   const retour = requete.headers.get("Referer") || "";
   if (champ(f, "site_web")) return redirection(ajouterParam(retour, "envoye", "1")); // robot
+  if ((await compter(env, `contact:${ipDe(requete)}`, 60)) > 10) return redirection(ajouterParam(retour, "erreur", "champs"));
 
   // DESTINATAIRES : {"slug": "email du client"}, généré au déploiement depuis clients/*.site.json.
   const destinataires = JSON.parse(env.DESTINATAIRES || "{}");
