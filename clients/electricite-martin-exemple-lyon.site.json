@@ -1,0 +1,106 @@
+{
+  "slug": "electricite-martin-exemple-lyon",
+  "entreprise": {
+    "nom": "Électricité Martin (exemple)",
+    "metier": "Électricien",
+    "ville": "Lyon",
+    "code_postal": "69003",
+    "adresse": "2 rue de l'Exemple",
+    "telephone": "04 00 00 00 01",
+    "email": "contact@exemple.fr",
+    "forme_juridique": "Micro-entreprise",
+    "dirigeant": "Paul Martin",
+    "horaires": [
+      {
+        "jours": "Lundi au vendredi",
+        "heures": "8h - 18h"
+      },
+      {
+        "jours": "Samedi",
+        "heures": "sur rendez-vous"
+      }
+    ],
+    "zone_intervention": [
+      "Lyon 3e",
+      "Lyon 7e",
+      "Lyon 8e",
+      "Villeurbanne",
+      "Bron"
+    ]
+  },
+  "couleurs": {
+    "principale": "#0b3d91",
+    "accent": "#ffb703"
+  },
+  "style": "epure",
+  "photos": {
+    "realisations": []
+  },
+  "avis": [],
+  "textes": {
+    "seo": {
+      "titre": "Électricien à Lyon 3e – Électricité Martin (exemple)",
+      "description": "Électricien à Lyon 3e : mise aux normes, tableau électrique, dépannage, borne de recharge IRVE. Lyon 7e, 8e, Villeurbanne, Bron. Devis gratuit sous 48 h."
+    },
+    "accueil": {
+      "titre": "Votre électricien à Lyon 3e",
+      "sous_titre": "Pour les particuliers et les petits commerces de Lyon 3e, Lyon 7e, Lyon 8e, Villeurbanne et Bron.",
+      "appel_action": "Demander un devis gratuit"
+    },
+    "services": [
+      {
+        "titre": "Mise aux normes électriques",
+        "description": "Nous remettons votre installation en conformité pour plus de sécurité au quotidien. Nous vous expliquons simplement les travaux nécessaires avant de commencer."
+      },
+      {
+        "titre": "Remplacement de tableau électrique",
+        "description": "Votre tableau est ancien ou disjoncte souvent ? Nous le remplaçons par un tableau adapté à votre logement ou à votre commerce."
+      },
+      {
+        "titre": "Installation de prises et éclairages",
+        "description": "Ajout de prises, pose de luminaires, nouveaux points lumineux : nous installons ce dont vous avez besoin, à l'intérieur comme à l'extérieur."
+      },
+      {
+        "titre": "Dépannage électrique",
+        "description": "Panne de courant, disjoncteur qui saute, prise qui ne fonctionne plus : nous recherchons l'origine du problème et réparons. Appelez-nous pour convenir d'une intervention."
+      },
+      {
+        "titre": "Borne de recharge pour voiture électrique",
+        "description": "Nous sommes certifiés IRVE pour installer votre borne de recharge. Nous vérifions que votre installation peut l'accueillir et réalisons la pose."
+      }
+    ],
+    "a_propos": "Électricité Martin est une entreprise d'électricité installée au 2 rue de l'Exemple, à Lyon 3e. Derrière ce nom, il y a Paul Martin, qui réalise lui-même chaque chantier, du devis à la mise en service : vous avez toujours le même interlocuteur. Nous intervenons auprès des particuliers et des petits commerces à Lyon 3e, Lyon 7e, Lyon 8e, Villeurbanne et Bron. Mise aux normes, remplacement de tableau, prises et éclairages, dépannage ou borne de recharge : nous vous expliquons clairement les travaux à prévoir et nous laissons le chantier propre après notre passage. Le devis est gratuit et vous le recevez sous 48 h.",
+    "points_forts": [
+      "Devis gratuit sous 48 h",
+      "Un seul interlocuteur : Paul Martin réalise lui-même chaque chantier",
+      "Chantier laissé propre après intervention",
+      "Certifié IRVE pour l'installation de bornes de recharge"
+    ],
+    "faq": [
+      {
+        "question": "Faites-vous les diagnostics électriques ?",
+        "reponse": "Pour savoir si nous pouvons répondre à votre besoin de diagnostic, le plus simple est de nous appeler au 04 00 00 00 01 : nous vous dirons ce qui est possible pour votre logement ou votre commerce."
+      },
+      {
+        "question": "Combien coûte une mise aux normes électriques ?",
+        "reponse": "Le prix dépend de l'état de votre installation et des travaux à réaliser. Nous établissons un devis gratuit, que vous recevez sous 48 h. Appelez-nous au 04 00 00 00 01 pour en faire la demande."
+      },
+      {
+        "question": "Intervenez-vous le week-end ?",
+        "reponse": "Nous travaillons du lundi au vendredi de 8h à 18h, et le samedi sur rendez-vous. Contactez-nous au 04 00 00 00 01 pour fixer un créneau."
+      },
+      {
+        "question": "Dans quels secteurs intervenez-vous ?",
+        "reponse": "Nous intervenons à Lyon 3e, Lyon 7e, Lyon 8e, Villeurbanne et Bron. Si vous êtes à proximité, appelez-nous pour vérifier."
+      },
+      {
+        "question": "Pouvez-vous installer une borne de recharge pour ma voiture électrique ?",
+        "reponse": "Oui, nous sommes certifiés IRVE pour l'installation de bornes de recharge. Demandez votre devis gratuit au 04 00 00 00 01 ou par e-mail à contact@exemple.fr."
+      },
+      {
+        "question": "Travaillez-vous pour les commerces ?",
+        "reponse": "Oui, nous intervenons pour les particuliers et les petits commerces. Appelez-nous pour nous présenter votre projet."
+      }
+    ]
+  }
+}
