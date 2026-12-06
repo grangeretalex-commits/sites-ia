@@ -26,4 +26,8 @@ execFileSync(
     env: { ...process.env, SITE_JSON: path.resolve(fichier), OUT_DIR: outDir },
   },
 );
+
+// Photos du client : clients/photos/<slug>/ -> dist/<slug>/photos/
+const photos = path.join(racine, "clients", "photos", site.slug);
+if (fs.existsSync(photos)) fs.cpSync(photos, path.join(outDir, "photos"), { recursive: true });
 console.log(`\nSite construit : ${outDir}`);

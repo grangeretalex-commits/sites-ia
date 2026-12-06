@@ -1,8 +1,20 @@
 // Charge le contenu du site passé par scripts/construire.mjs.
 import fs from "node:fs";
+import { Site } from "../../../scripts/schema.mjs";
 
 const chemin = process.env.SITE_JSON;
 if (!chemin) throw new Error("SITE_JSON manquant : lancez la construction via scripts/construire.mjs");
 
-export const site = JSON.parse(fs.readFileSync(chemin, "utf8"));
+// Validé ici aussi pour appliquer les valeurs par défaut (style, photos…).
+export const site = Site.parse(JSON.parse(fs.readFileSync(chemin, "utf8")));
 export const formEndpoint = process.env.FORM_ENDPOINT ?? "";
+export const telLien = `tel:${site.entreprise.telephone.replace(/[^\d+]/g, "")}`;
+
+// Initiales pour le monogramme du logo (ex. « Plomberie Dupont » -> « PD »).
+export const initiales = site.entreprise.nom
+  .replace(/\(.*?\)/g, "")
+  .split(/\s+/)
+  .filter((m) => m.length > 2)
+  .slice(0, 2)
+  .map((m) => m[0].toUpperCase())
+  .join("");

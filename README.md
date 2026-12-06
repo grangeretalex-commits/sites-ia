@@ -64,3 +64,12 @@ Le jeton Cloudflare doit avoir les droits Workers Scripts : Edit et D1 : Edit.
 ### Formulaires de contact des sites
 
 Chaque site envoie son formulaire à `https://<service commandes>/contact`. Le message est enregistré (visible dans `/admin/messages`) puis, si le secret `RESEND_API_KEY` et la variable `EXPEDITEUR` existent, envoyé par e-mail à l'adresse `entreprise.email` du fichier client.
+
+## Styles et photos
+
+Chaque fichier client choisit un style avec `"style"` : `moderne` (par défaut), `chaleureux` ou `epure`, et ses couleurs avec `"couleurs"`.
+Photos (facultatives, uniquement celles fournies par le client) : les ranger dans `clients/photos/<slug>/` et les déclarer :
+
+```json
+"photos": { "accueil": "facade.jpg", "realisations": [{ "fichier": "sdb.jpg", "legende": "Salle de bain rénovée à Bron" }] }
+```
