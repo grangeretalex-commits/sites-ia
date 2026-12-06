@@ -14,7 +14,7 @@
 import { courriel } from "./email.js";
 import { actionModification, carteModifications } from "./modifications.js";
 import { creneauxLibres, creneauDisponible, enregistrerAgenda, carteAgenda } from "./agenda.js";
-import { pageGestion, ongletsAdmin, champ, echapper, html, redirection, envoyerEmail, egaliteConstante, ajouterParam, motDePasseBasic } from "./outils.js";
+import { pageGestion, ongletsAdmin, champ, echapper, html, redirection, envoyerEmail, egaliteConstante, ajouterParam, motDePasseBasic, ipDe, compter, lireCompteur, tropDeTentatives } from "./outils.js";
 
 const STATUTS_RDV = { a_traiter: "À traiter", confirme: "Confirmé", refuse: "Refusé", fait: "Fait" };
 const MOMENTS = ["Matin", "Après-midi", "Indifférent"];
@@ -46,7 +46,10 @@ export async function routeDynamique(requete, env, url, marque) {
   const espace = url.pathname.match(/^\/espace\/([a-z0-9-]+)(\/.*)?$/);
   if (espace) {
     const [, site, reste = ""] = espace;
+    const cleConnexion = `connexion:${ipDe(requete)}`;
+    if ((await lireCompteur(env, cleConnexion, 15)) >= 20) return tropDeTentatives();
     if (!(site in sitesConnus(env)) || !(await accesEspace(requete, env, site))) {
+      if (requete.headers.get("Authorization")) await compter(env, cleConnexion, 15);
       return new Response("Accès réservé : identifiez-vous avec le mot de passe de votre espace.", {
         status: 401,
         headers: { "WWW-Authenticate": `Basic realm="espace-${site}", charset="UTF-8"` },
@@ -93,6 +96,7 @@ async function nouvelAvis(requete, env, site) {
   const f = await requete.formData();
   const retour = requete.headers.get("Referer") || "";
   if (champ(f, "site_web")) return redirection(ajouterParam(retour, "avis", "1", "avis")); // robot
+  if ((await compter(env, `avis:${ipDe(requete)}`, 60)) > 5) return redirection(ajouterParam(retour, "avis", "erreur", "avis"));
   const auteur = champ(f, "auteur").slice(0, 80);
   const note = Number(champ(f, "note"));
   const texte = champ(f, "texte").slice(0, 1000);
@@ -115,6 +119,7 @@ async function nouveauRendezVous(requete, env, site) {
   const f = await requete.formData();
   const retour = requete.headers.get("Referer") || "";
   if (champ(f, "site_web")) return redirection(ajouterParam(retour, "rdv", "1", "rendez-vous"));
+  if ((await compter(env, `rdv:${ipDe(requete)}`, 60)) > 5) return redirection(ajouterParam(retour, "rdv", "erreur", "rendez-vous"));
   const r = {
     nom: champ(f, "nom").slice(0, 100),
     telephone: champ(f, "telephone").slice(0, 30),
