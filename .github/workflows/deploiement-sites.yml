@@ -2,7 +2,7 @@
 # - Un fichier clients/*.site.json ajouté ou modifié : seul ce site est redéployé.
 # - Le modèle ou les scripts modifiés, ou lancement manuel : tous les sites sont redéployés.
 # Secrets requis : CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
-# Variable optionnelle (Settings → Variables) : FORM_ENDPOINT.
+# Variable optionnelle (Settings → Variables) : FORM_ENDPOINT, pour remplacer l'adresse par défaut.
 name: Mise en ligne des sites
 
 on:
@@ -52,6 +52,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          FORM_ENDPOINT: ${{ vars.FORM_ENDPOINT }}
+          # Formulaire de contact : service « commandes » (voir deploiement-commandes.yml).
+          FORM_ENDPOINT: ${{ vars.FORM_ENDPOINT || 'https://commandes.pingouin2311.workers.dev/contact' }}
           FICHIERS: ${{ steps.choix.outputs.fichiers }}
         run: node scripts/deployer.mjs $FICHIERS

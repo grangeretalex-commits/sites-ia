@@ -1,6 +1,8 @@
 # Met en ligne le questionnaire de commande (Worker « commandes » + base D1).
 # Secrets requis : CLOUDFLARE_API_TOKEN (droits Workers Scripts et D1 en écriture),
-# CLOUDFLARE_ACCOUNT_ID, ADMIN_MOT_DE_PASSE. Variable optionnelle : MARQUE.
+# CLOUDFLARE_ACCOUNT_ID, ADMIN_MOT_DE_PASSE. Optionnels : secret RESEND_API_KEY,
+# variables MARQUE et EXPEDITEUR (ex. "Formulaires <formulaires@mon-domaine.fr>").
+# Redéployé aussi quand un client est ajouté, pour que son formulaire de contact soit accepté.
 name: Mise en ligne des commandes
 
 on:
@@ -8,6 +10,7 @@ on:
     branches: [main]
     paths:
       - "workers/commandes/**"
+      - "clients/**"
       - "scripts/deployer-commandes.mjs"
       - ".github/workflows/deploiement-commandes.yml"
   workflow_dispatch:
@@ -31,5 +34,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           ADMIN_MOT_DE_PASSE: ${{ secrets.ADMIN_MOT_DE_PASSE }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           MARQUE: ${{ vars.MARQUE }}
+          EXPEDITEUR: ${{ vars.EXPEDITEUR }}
         run: node scripts/deployer-commandes.mjs

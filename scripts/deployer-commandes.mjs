@@ -1,7 +1,8 @@
 // Met en ligne le Worker « commandes » (questionnaire + espace d'administration) et sa base D1.
 //
 // Variables d'environnement requises : CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, ADMIN_MOT_DE_PASSE.
-// Optionnelle : MARQUE (nom affiché en haut des pages).
+// Optionnelles : MARQUE (nom affiché en haut des pages), RESEND_API_KEY et EXPEDITEUR
+// (envoi par e-mail des messages de contact ; sans eux, les messages restent visibles dans /admin/messages).
 // Le jeton doit avoir les droits Workers Scripts : Edit et D1 : Edit.
 import fs from "node:fs";
 import os from "node:os";
@@ -31,8 +32,23 @@ if (!base) {
 if (!base?.uuid) throw new Error("Base D1 introuvable après création.");
 console.log(`Base D1 : ${base.uuid}`);
 
-// 2. Configuration générée avec l'identifiant de la base (fichier ignoré par git).
-const config = fs.readFileSync(path.join(dossier, "wrangler.toml"), "utf8").replace("A_RENSEIGNER", base.uuid);
+// 2. Configuration générée (fichier ignoré par git) : identifiant de la base et variables.
+//    DESTINATAIRES associe chaque site client à l'e-mail qui reçoit ses messages de contact.
+const destinataires = {};
+for (const f of fs.existsSync("clients") ? fs.readdirSync("clients") : []) {
+  if (!f.endsWith(".site.json")) continue;
+  const site = JSON.parse(fs.readFileSync(path.join("clients", f), "utf8"));
+  destinataires[site.slug] = site.entreprise.email;
+}
+console.log(`Sites acceptés par le formulaire de contact : ${Object.keys(destinataires).join(", ") || "aucun"}`);
+const vars = { DESTINATAIRES: JSON.stringify(destinataires) };
+if (process.env.MARQUE) vars.MARQUE = process.env.MARQUE;
+if (process.env.EXPEDITEUR) vars.EXPEDITEUR = process.env.EXPEDITEUR;
+const config =
+  fs.readFileSync(path.join(dossier, "wrangler.toml"), "utf8").replace("A_RENSEIGNER", base.uuid) +
+  "\n[vars]\n" +
+  Object.entries(vars).map(([k, v]) => `${k} = ${JSON.stringify(v)}`).join("\n") +
+  "\n";
 const configGeneree = path.join(dossier, "wrangler.genere.toml");
 fs.writeFileSync(configGeneree, config);
 
@@ -41,9 +57,10 @@ wrangler(["d1", "migrations", "apply", NOM_BASE, "--remote", "--config", configG
 
 // 4. Déploiement, avec le mot de passe d'administration passé en secret (fichier temporaire hors du dépôt).
 const secrets = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "secrets-")), "secrets.json");
-fs.writeFileSync(secrets, JSON.stringify({ ADMIN_MOT_DE_PASSE: process.env.ADMIN_MOT_DE_PASSE }), { mode: 0o600 });
+const valeursSecretes = { ADMIN_MOT_DE_PASSE: process.env.ADMIN_MOT_DE_PASSE };
+if (process.env.RESEND_API_KEY) valeursSecretes.RESEND_API_KEY = process.env.RESEND_API_KEY;
+fs.writeFileSync(secrets, JSON.stringify(valeursSecretes), { mode: 0o600 });
 const args = ["deploy", "--config", configGeneree, "--secrets-file", secrets];
-if (process.env.MARQUE) args.push("--var", `MARQUE:${process.env.MARQUE}`);
 let sortie;
 try {
   sortie = wrangler(args);
@@ -57,6 +74,6 @@ console.log(adresse ? `Questionnaire en ligne : ${adresse}\nAdministration : ${a
 if (process.env.GITHUB_STEP_SUMMARY && adresse) {
   fs.appendFileSync(
     process.env.GITHUB_STEP_SUMMARY,
-    `## Commandes en ligne\n\n- Questionnaire : ${adresse}\n- Administration : ${adresse}/admin\n`,
+    `## Commandes en ligne\n\n- Questionnaire : ${adresse}\n- Administration : ${adresse}/admin\n- Formulaires de contact (FORM_ENDPOINT) : ${adresse}/contact\n`,
   );
 }
