@@ -1,0 +1,74 @@
+{
+  "slug": "jojo-frontignan",
+  "entreprise": {
+    "nom": "jojo",
+    "metier": "plongeur",
+    "ville": "FRONTIGNAN",
+    "code_postal": "34110",
+    "adresse": "frontignan",
+    "telephone": "0628066139",
+    "email": "gilles.grangeret@yahoo.fr",
+    "dirigeant": "MOI",
+    "horaires": [],
+    "zone_intervention": []
+  },
+  "couleurs": {
+    "principale": "#1f4e79",
+    "accent": "#f2a900"
+  },
+  "style": "chaleureux",
+  "photos": {
+    "realisations": []
+  },
+  "avis": [],
+  "textes": {
+    "seo": {
+      "titre": "Jojo, plongeur à Frontignan (34110)",
+      "description": "Jojo, plongeur à Frontignan (34110) : services en cuisine. Contactez-nous au 06 28 06 61 39 ou par e-mail pour parler de votre besoin."
+    },
+    "accueil": {
+      "titre": "Jojo, plongeur à Frontignan",
+      "sous_titre": "Un plongeur à Frontignan (34110) pour vous accompagner en cuisine, joignable directement par téléphone ou e-mail.",
+      "appel_action": "Appelez-nous au 06 28 06 61 39"
+    },
+    "services": [
+      {
+        "titre": "Cuisine (cooking)",
+        "description": "Nous vous proposons nos services en cuisine à Frontignan. Appelez-nous pour en parler et voir ensemble ce qui correspond à votre besoin."
+      }
+    ],
+    "a_propos": "Jojo, c'est une entreprise de plongeur installée à Frontignan, dans l'Hérault (34110). Nous proposons nos services autour de la cuisine, avec une approche simple et chaleureuse. Nous aimons les échanges directs : pour parler de votre besoin, le plus simple est de nous appeler au 06 28 06 61 39 ou de nous écrire à gilles.grangeret@yahoo.fr. Nous prenons le temps de vous écouter, de comprendre ce que vous attendez et de vous répondre clairement. Chaque demande est différente, c'est pourquoi nous préférons en discuter avec vous avant de commencer. À Frontignan, vous avez ainsi un interlocuteur proche de chez vous, facile à joindre et disponible pour répondre à vos questions.",
+    "points_forts": [
+      "Basés à Frontignan (34110)",
+      "Un interlocuteur direct, joignable par téléphone",
+      "Réponse possible par e-mail",
+      "Des échanges simples et chaleureux"
+    ],
+    "faq": [
+      {
+        "question": "Où êtes-vous situés ?",
+        "reponse": "Nous sommes basés à Frontignan, dans l'Hérault (34110)."
+      },
+      {
+        "question": "Quels services proposez-vous ?",
+        "reponse": "Nous proposons nos services de plongeur en cuisine (cooking). Pour savoir si nous pouvons répondre à votre demande précise, appelez-nous au 06 28 06 61 39."
+      },
+      {
+        "question": "Intervenez-vous en dehors de Frontignan ?",
+        "reponse": "Le plus simple est de nous appeler au 06 28 06 61 39 en nous indiquant votre commune : nous vous dirons rapidement si nous pouvons intervenir."
+      },
+      {
+        "question": "Quels sont vos horaires ?",
+        "reponse": "Pour connaître nos disponibilités, contactez-nous au 06 28 06 61 39 ou par e-mail à gilles.grangeret@yahoo.fr."
+      },
+      {
+        "question": "Combien coûtent vos services ?",
+        "reponse": "Le tarif dépend de votre besoin. Appelez-nous au 06 28 06 61 39 pour en discuter et obtenir une réponse adaptée."
+      },
+      {
+        "question": "Comment vous contacter ?",
+        "reponse": "Par téléphone au 06 28 06 61 39 ou par e-mail à gilles.grangeret@yahoo.fr."
+      }
+    ]
+  }
+}
