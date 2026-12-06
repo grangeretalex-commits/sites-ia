@@ -99,6 +99,7 @@
   .formulaire h3 { font-size: 1.4rem; margin-bottom: 20px; }
   .formulaire label { display: block; font-weight: 600; font-size: .92rem; margin-bottom: 16px; }
   .formulaire small { font-weight: 400; color: var(--doux); }
+  .photos-devis input[type=file] { padding: 10px; background: var(--fond-2); border-style: dashed; cursor: pointer; }
   .formulaire input, .formulaire textarea { display: block; width: 100%; margin-top: 6px; padding: 13px 14px; border: 1.5px solid var(--trait); border-radius: calc(var(--rayon) * .6); font: inherit; background: var(--fond); color: var(--texte); transition: border-color .15s ease, box-shadow .15s ease; }
   .formulaire input:focus, .formulaire textarea:focus { outline: none; border-color: var(--principale); box-shadow: 0 0 0 4px color-mix(in srgb, var(--principale) 15%, transparent); }
   .formulaire .bouton { width: 100%; justify-content: center; margin-top: 4px; }

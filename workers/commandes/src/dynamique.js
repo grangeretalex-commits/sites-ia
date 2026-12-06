@@ -19,6 +19,8 @@ import { pageGestion, ongletsAdmin, champ, echapper, html, redirection, envoyerE
 
 const STATUTS_RDV = { a_traiter: "À traiter", confirme: "Confirmé", refuse: "Refusé", fait: "Fait" };
 const MOMENTS = ["Matin", "Après-midi", "Indifférent"];
+const STATUTS_DEMANDE = { nouveau: "Nouveau", devis_envoye: "Devis envoyé", accepte: "Accepté", refuse: "Refusé", traite: "Traité" };
+const TONS_DEMANDE = { nouveau: "att", devis_envoye: "info", accepte: "ok", refuse: "", traite: "" };
 const TYPES_PHOTO = ["image/jpeg", "image/png", "image/webp"];
 const TAILLE_MAX_PHOTO = 1.5 * 1024 * 1024; // une ligne D1 est limitée à 2 Mo
 const MAX_PHOTOS = 24;
@@ -394,7 +396,22 @@ async function espaceArtisan(requete, env, site, reste, marque) {
       }
       return retour;
     }
+    m = reste.match(/^\/messages\/(\d+)\/statut$/);
+    if (m) {
+      const statut = champ(f, "statut");
+      if (statut in STATUTS_DEMANDE) {
+        await env.DB.prepare("UPDATE messages SET statut = ? WHERE id = ? AND site = ?").bind(statut, Number(m[1]), site).run();
+      }
+      return redirection(`/espace/${site}#messages`);
+    }
     return new Response("Action inconnue.", { status: 404 });
+  }
+  // Photos jointes à une demande : visibles seulement dans l'espace (données des visiteurs).
+  const piece = reste.match(/^\/pieces\/(\d+)$/);
+  if (piece) {
+    const p = await env.DB.prepare("SELECT type, donnees FROM pieces_jointes WHERE id = ? AND site = ?").bind(Number(piece[1]), site).first();
+    if (!p) return new Response("Photo introuvable.", { status: 404 });
+    return new Response(new Uint8Array(p.donnees), { headers: { "Content-Type": p.type, "Cache-Control": "private, max-age=86400" } });
   }
   if (reste !== "" && reste !== "/") return new Response("Page introuvable.", { status: 404 });
 
@@ -404,12 +421,13 @@ async function espaceArtisan(requete, env, site, reste, marque) {
     q("SELECT * FROM rendez_vous WHERE site = ? ORDER BY statut = 'a_traiter' DESC, date_souhaitee, id DESC LIMIT 100").all(),
     q("SELECT * FROM avis WHERE site = ? ORDER BY statut = 'en_attente' DESC, id DESC LIMIT 100").all(),
     q("SELECT * FROM actualites WHERE site = ? ORDER BY id DESC LIMIT 50").all(),
-    q("SELECT recu_le, nom, telephone, email, message FROM messages WHERE site = ? ORDER BY id DESC LIMIT 50").all(),
+    q("SELECT id, recu_le, nom, telephone, email, message, prestation, statut FROM messages WHERE site = ? ORDER BY statut = 'nouveau' DESC, id DESC LIMIT 50").all(),
     q("SELECT id, legende FROM photos WHERE site = ? ORDER BY id DESC").all(),
     q("SELECT * FROM agendas WHERE site = ?").first(),
     q("SELECT * FROM tarifs WHERE site = ? ORDER BY ordre, id").all(),
     lireReglage(env, site, "avis_google"),
   ]);
+  const { results: pieces } = await q("SELECT id, message_id FROM pieces_jointes WHERE site = ? ORDER BY id").all();
   const carteModif = await carteModifications(env, site);
   const frequentation = await carteFrequentation(env, site);
   const lignesTarifs = tarifs.results
@@ -454,10 +472,20 @@ async function espaceArtisan(requete, env, site, reste, marque) {
     )
     .join("");
   const lignesMessages = messages.results
-    .map(
-      (m) => `<tr><td>${echapper(m.recu_le)}</td><td>${echapper(m.nom)}<br><a href="tel:${echapper(m.telephone)}">${echapper(m.telephone)}</a>${m.email ? `<br><a href="mailto:${echapper(m.email)}">${echapper(m.email)}</a>` : ""}</td><td style="white-space:pre-wrap">${echapper(m.message)}</td></tr>`,
-    )
+    .map((m) => {
+      const photosM = pieces.filter((p) => p.message_id === m.id);
+      const corps = `Bonjour ${m.nom},\n\nSuite à votre demande${m.prestation ? ` (${m.prestation})` : ""}, voici ma proposition :\n\nTravaux : \nMontant : € TTC\nDélai : \n\nJe reste à votre disposition.\nCordialement`;
+      const mailto = m.email ? `mailto:${m.email}?subject=${encodeURIComponent(m.prestation ? `Votre devis : ${m.prestation}` : "Votre demande")}&body=${encodeURIComponent(corps)}` : "";
+      return `<tr${m.statut === "nouveau" ? ' class="neuf"' : ""}><td>${echapper(m.recu_le.slice(0, 16))}</td>
+        <td><strong>${echapper(m.nom)}</strong><br><a href="tel:${echapper(m.telephone)}">${echapper(m.telephone)}</a>${m.email ? `<br><a href="mailto:${echapper(m.email)}">${echapper(m.email)}</a>` : ""}</td>
+        <td>${m.prestation ? `<span class="badge info">${echapper(m.prestation)}</span><br>` : ""}<span style="white-space:pre-wrap">${echapper(m.message)}</span>
+          ${photosM.length ? `<div class="vignettes" style="grid-template-columns:repeat(auto-fill,minmax(90px,1fr));margin-top:10px">${photosM.map((p) => `<a href="/espace/${site}/pieces/${p.id}" target="_blank"><img src="/espace/${site}/pieces/${p.id}" alt="Photo jointe" loading="lazy" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px"></a>`).join("")}</div>` : ""}</td>
+        <td><span class="badge ${TONS_DEMANDE[m.statut] || ""}">${STATUTS_DEMANDE[m.statut] || echapper(m.statut)}</span>
+          <form method="post" action="/espace/${site}/messages/${m.id}/statut" style="margin-top:6px"><select name="statut" onchange="this.form.submit()" aria-label="Suivi">${Object.entries(STATUTS_DEMANDE).map(([v, l]) => `<option value="${v}" ${v === m.statut ? "selected" : ""}>${l}</option>`).join("")}</select></form>
+          <div class="actions" style="margin-top:6px"><a class="bouton-lien" href="tel:${echapper(m.telephone.replace(/[^\d+]/g, ""))}">Appeler</a>${mailto ? `<a class="bouton-lien" href="${echapper(mailto)}">Répondre avec un devis</a>` : ""}</div></td></tr>`;
+    })
     .join("");
+  const demandesNouvelles = messages.results.filter((m) => m.statut === "nouveau").length;
   const aTraiter = rdv.results.filter((r) => r.statut === "a_traiter").length;
   const aValider = avis.results.filter((a) => a.statut === "en_attente").length;
 
@@ -475,12 +503,12 @@ async function espaceArtisan(requete, env, site, reste, marque) {
         { href: "#tarifs", libelle: "Tarifs" },
         { href: "#actualites", libelle: "Actualités" },
         { href: "#annonce", libelle: "Bandeau" },
-        { href: "#messages", libelle: "Messages" },
+        { href: "#messages", libelle: "Demandes et devis", nombre: demandesNouvelles },
       ],
       contenu: `<div class="kpis">
         ${kpi(aTraiter, "rendez-vous à traiter", "#rendez-vous", aTraiter > 0)}
         ${kpi(aValider, "avis à valider", "#avis", aValider > 0)}
-        ${kpi(messages.results.length, "messages reçus", "#messages")}
+        ${kpi(demandesNouvelles, "demandes et devis à traiter", "#messages", demandesNouvelles > 0)}
         ${kpi(photos.results.length, "photos en ligne", "#photos")}
       </div>
 
@@ -562,8 +590,9 @@ async function espaceArtisan(requete, env, site, reste, marque) {
           <input name="texte" maxlength="300" value="${echapper(annonce?.texte || "")}"></label>
           <button>Enregistrer</button></form></section>
 
-      <section class="carte" id="messages"><h2>Messages de contact</h2>
-        ${lignesMessages ? `<div class="tableau"><table><tr><th>Reçu le (UTC)</th><th>Visiteur</th><th>Message</th></tr>${lignesMessages}</table></div>` : "<p>Aucun message pour l'instant.</p>"}</section>` }),
+      <section class="carte" id="messages"><h2>Demandes et devis</h2>
+        ${lignesMessages ? `<div class="tableau"><table><tr><th>Reçu le (UTC)</th><th>Visiteur</th><th>Demande</th><th>Suivi</th></tr>${lignesMessages}</table></div>` : "<p>Aucune demande pour l'instant.</p>"}
+        <p class="doux">« Répondre avec un devis » ouvre votre messagerie avec un modèle prêt à compléter. Pensez à passer la demande à « Devis envoyé », puis « Accepté » ou « Refusé ».</p></section>` }),
   );
 }
 
