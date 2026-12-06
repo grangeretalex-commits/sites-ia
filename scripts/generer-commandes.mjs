@@ -19,9 +19,11 @@ const entetes = {
   "X-Generateur": "1",
 };
 
-const reponse = await fetch(`${BASE}/admin/api/a-generer`, { headers: entetes });
+// COMMANDE_ID : régénère une commande précise (même déjà traitée), sinon toutes les nouvelles.
+const idForce = Number(process.env.COMMANDE_ID) || null;
+const reponse = await fetch(idForce ? `${BASE}/admin/commande/${idForce}.json` : `${BASE}/admin/api/a-generer`, { headers: entetes });
 if (!reponse.ok) throw new Error(`Service de commandes : ${reponse.status}`);
-const commandes = await reponse.json();
+const commandes = idForce ? [{ id: idForce, questionnaire: await reponse.json() }] : await reponse.json();
 if (commandes.length === 0) {
   console.log("Aucune nouvelle commande.");
   process.exit(0);
