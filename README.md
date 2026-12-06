@@ -73,3 +73,9 @@ Photos (facultatives, uniquement celles fournies par le client) : les ranger dan
 ```json
 "photos": { "accueil": "facade.jpg", "realisations": [{ "fichier": "sdb.jpg", "legende": "Salle de bain rénovée à Bron" }] }
 ```
+
+## Site commercial
+
+Le dossier `vitrine/` contient le site qui vend l'offre (exemples, tarifs, bouton « Commander » vers le questionnaire).
+Mise en ligne automatique (workflow « Mise en ligne du site commercial »). Nom affiché réglable avec la variable GitHub `MARQUE`.
+Il reste non indexé par Google (`noindex`) tant que le nom et les mentions légales ne sont pas définitifs.
