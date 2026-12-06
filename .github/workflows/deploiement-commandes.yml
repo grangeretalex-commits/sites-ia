@@ -38,7 +38,10 @@ jobs:
           ADMIN_MOT_DE_PASSE: ${{ secrets.ADMIN_MOT_DE_PASSE }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
-          GITHUB_DECLENCHEUR: ${{ secrets.GITHUB_DECLENCHEUR }}
+          JETON_DECLENCHEUR: ${{ secrets.JETON_DECLENCHEUR }}
+          DECLENCHEUR_GITHUB: ${{ secrets.DECLENCHEUR_GITHUB }}
+          DECLENCHEUR: ${{ secrets.DECLENCHEUR }}
+          JETON_GITHUB: ${{ secrets.JETON_GITHUB }}
           MARQUE: ${{ vars.MARQUE }}
           EXPEDITEUR: ${{ vars.EXPEDITEUR }}
           ALERTE_EMAIL: ${{ vars.ALERTE_EMAIL }}

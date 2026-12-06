@@ -61,7 +61,15 @@ const secrets = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "secrets-")), "s
 const valeursSecretes = { ADMIN_MOT_DE_PASSE: process.env.ADMIN_MOT_DE_PASSE };
 if (process.env.RESEND_API_KEY) valeursSecretes.RESEND_API_KEY = process.env.RESEND_API_KEY;
 if (process.env.STRIPE_SECRET_KEY) valeursSecretes.STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY;
-if (process.env.GITHUB_DECLENCHEUR) valeursSecretes.GITHUB_DECLENCHEUR = process.env.GITHUB_DECLENCHEUR;
+// GitHub interdit les noms de secret commençant par GITHUB_ : on accepte plusieurs noms côté dépôt.
+const nomsJeton = ["JETON_DECLENCHEUR", "DECLENCHEUR_GITHUB", "DECLENCHEUR", "JETON_GITHUB"];
+const nomJeton = nomsJeton.find((n) => process.env[n]);
+if (nomJeton) {
+  valeursSecretes.GITHUB_DECLENCHEUR = process.env[nomJeton];
+  console.log(`Jeton de déclenchement trouvé (secret ${nomJeton}) : génération immédiate activée.`);
+} else {
+  console.log("Pas de jeton de déclenchement : génération toutes les heures.");
+}
 fs.writeFileSync(secrets, JSON.stringify(valeursSecretes), { mode: 0o600 });
 const args = ["deploy", "--config", configGeneree, "--secrets-file", secrets];
 let sortie;

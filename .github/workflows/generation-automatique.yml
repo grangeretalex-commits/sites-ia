@@ -1,5 +1,5 @@
 # Génération automatique : chaque nouvelle commande -> textes rédigés par Claude -> site en ligne.
-# Déclenchée tout de suite par le service de commandes (si le secret GITHUB_DECLENCHEUR y est passé),
+# Déclenchée tout de suite par le service de commandes (si le secret JETON_DECLENCHEUR y est passé),
 # et vérifiée chaque heure par sécurité.
 # Secrets : ANTHROPIC_API_KEY, ADMIN_MOT_DE_PASSE, CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
 # (+ ceux du service de commandes, redéployé pour accepter les formulaires des nouveaux sites).
@@ -55,7 +55,10 @@ jobs:
           ADMIN_MOT_DE_PASSE: ${{ secrets.ADMIN_MOT_DE_PASSE }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
-          GITHUB_DECLENCHEUR: ${{ secrets.GITHUB_DECLENCHEUR }}
+          JETON_DECLENCHEUR: ${{ secrets.JETON_DECLENCHEUR }}
+          DECLENCHEUR_GITHUB: ${{ secrets.DECLENCHEUR_GITHUB }}
+          DECLENCHEUR: ${{ secrets.DECLENCHEUR }}
+          JETON_GITHUB: ${{ secrets.JETON_GITHUB }}
           MARQUE: ${{ vars.MARQUE }}
           EXPEDITEUR: ${{ vars.EXPEDITEUR }}
           ALERTE_EMAIL: ${{ vars.ALERTE_EMAIL }}
