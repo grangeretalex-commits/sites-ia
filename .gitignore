@@ -7,3 +7,4 @@ sites/
 wrangler.genere.toml
 .dev.vars
 vitrine/dist/
+sauvegardes/

@@ -1,0 +1,35 @@
+# Sauvegarde chaque nuit de la base des commandes et des espaces clients (D1).
+# Le fichier est gardé 30 jours dans l'onglet Actions (« Artifacts » de chaque exécution) ;
+# GitHub prévient par e-mail si une sauvegarde échoue. Restauration : voir scripts/sauvegarder.mjs.
+name: Sauvegarde des données
+
+on:
+  schedule:
+    - cron: "17 2 * * *" # chaque nuit vers 3 h (heure de Paris)
+  workflow_dispatch:
+
+concurrency:
+  group: sauvegarde
+  cancel-in-progress: false
+
+jobs:
+  sauvegarder:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Export de la base
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/sauvegarder.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sauvegarde-${{ github.run_id }}
+          path: sauvegardes/*.sql.gz
+          retention-days: 30
+          if-no-files-found: error
