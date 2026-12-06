@@ -11,7 +11,7 @@ const { titre, description } = Astro.props;
 const e = site.entreprise;
 // Démo de prospection : bandeau « aperçu » et lien vers le questionnaire déjà rempli.
 const commander = site.demo && formEndpoint
-  ? `${new URL(formEndpoint).origin}/?${new URLSearchParams({ nom: e.nom, metier: e.metier, ville: e.ville, code_postal: e.code_postal, telephone: e.telephone })}`
+  ? `${new URL(formEndpoint).origin}/?${new URLSearchParams({ nom: e.nom, metier: e.metier, ville: e.ville, pays: e.pays ?? "FR", code_postal: e.code_postal, telephone: e.telephone })}`
   : "";
 
 // Données structurées : aident Google et les assistants IA à comprendre l'entreprise.
@@ -27,7 +27,7 @@ const jsonLd = {
     streetAddress: e.adresse,
     postalCode: e.code_postal,
     addressLocality: e.ville,
-    addressCountry: "FR",
+    addressCountry: e.pays ?? "FR",
   },
   areaServed: e.zone_intervention,
   openingHours: e.horaires.map((h) => `${h.jours} ${h.heures}`),
@@ -256,7 +256,7 @@ const faqLd = {
         <div>
           <h3>{e.nom}</h3>
           <p>{e.metier} à {e.ville} et alentours.</p>
-          <p>{e.adresse && `${e.adresse}, `}{e.code_postal} {e.ville}</p>
+          <p>{e.adresse && `${e.adresse}, `}{e.code_postal} {e.ville}{e.pays && e.pays !== "FR" && `, ${{ BE: "Belgique", LU: "Luxembourg" }[e.pays]}`}</p>
         </div>
         <div>
           <h3>Contact</h3>

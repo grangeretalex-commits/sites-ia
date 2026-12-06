@@ -20,7 +20,7 @@ const q = nettoyerQuestionnaire(JSON.parse(fs.readFileSync(fichier, "utf8")));
 const slugify = (s) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
-const SYSTEME = `Tu rédiges le contenu du site vitrine d'une petite entreprise française.
+const SYSTEME = `Tu rédiges le contenu du site vitrine d'une petite entreprise francophone (France, sauf si le questionnaire indique pays BE pour la Belgique ou LU pour le Luxembourg : adapte alors les références locales).
 Règles :
 - Écris en français clair, concret, sans jargon ni superlatifs creux ("leader", "incontournable").
 - N'invente aucun fait : pas de chiffres, d'années d'expérience, de certifications, de prix ou d'avis qui ne figurent pas dans le questionnaire.

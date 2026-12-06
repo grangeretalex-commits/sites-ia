@@ -59,6 +59,8 @@ export const Site = z.object({
     metier: z.string(),
     ville: z.string(),
     code_postal: z.string(),
+    // FR par défaut ; Belgique et Luxembourg acceptés (codes postaux à 4 chiffres).
+    pays: z.enum(["FR", "BE", "LU"]).optional(),
     adresse: z.string(),
     telephone: z.string(),
     email: z.string(),

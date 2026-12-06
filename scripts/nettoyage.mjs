@@ -17,7 +17,7 @@ export function nettoyerQuestionnaire(q) {
   if (typeof e.metier === "string" && e.metier === e.metier.toUpperCase()) e.metier = e.metier.toLowerCase();
   for (const k of ["dirigeant", "forme_juridique", "siret"]) if (vide(e[k])) delete e[k];
   if (e.adresse && e.ville && e.adresse.toLowerCase() === e.ville.toLowerCase()) e.adresse = e.ville;
-  if (typeof e.telephone === "string" && /^0\d{9}$/.test(e.telephone.replace(/\s/g, ""))) {
+  if ((e.pays ?? "FR") === "FR" && typeof e.telephone === "string" && /^0\d{9}$/.test(e.telephone.replace(/\s/g, ""))) {
     e.telephone = e.telephone.replace(/\s/g, "").replace(/(\d{2})(?=\d)/g, "$1 ");
   }
   return { ...q, entreprise: e };

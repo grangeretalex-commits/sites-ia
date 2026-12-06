@@ -112,11 +112,12 @@ export function pageQuestionnaire(marque, formules, formuleChoisie) {
     ${t("nom", "Nom de l'entreprise *", 'required maxlength=120 autocomplete="organization" placeholder="Ex. : Plomberie Dupont"')}
     ${t("metier", "Métier *", 'required maxlength=120 list="liste-metiers" placeholder="Commencez à taper : plombier, coiffeur…"')}
     <datalist id="liste-metiers">${METIERS.map((m) => `<option value="${m}">`).join("")}</datalist>
+    <label>Pays *<select name="pays" required><option value="FR">France</option><option value="BE">Belgique</option><option value="LU">Luxembourg</option></select></label>
     <div class="auto">
       ${t("adresse", "Adresse *", 'required maxlength=200 autocomplete="off" placeholder="Tapez votre adresse, puis choisissez-la dans la liste"')}
       <ul class="propositions" id="propositions-adresse" role="listbox" hidden></ul>
     </div>
-    <div class="duo">${t("code_postal", "Code postal *", 'required inputmode="numeric" pattern="[0-9]{5}" maxlength=5 autocomplete="postal-code"')}${t("ville", "Ville *", 'required maxlength=120 autocomplete="address-level2"')}</div>
+    <div class="duo">${t("code_postal", "Code postal *", 'required inputmode="numeric" pattern="[0-9]{5}" maxlength=7 autocomplete="postal-code" placeholder="Ex. : 34110"')}${t("ville", "Ville *", 'required maxlength=120 autocomplete="address-level2"')}</div>
     <div class="duo">${t("telephone", "Téléphone *", 'required type="tel" maxlength=30 autocomplete="tel" placeholder="06 12 34 56 78"')}${t("email", "E-mail *", 'required type="email" maxlength=200 autocomplete="email"')}</div>
     <details class="plus"><summary>Informations légales (facultatif)</summary>
       <div class="duo">${t("siret", "SIRET", 'maxlength=20 inputmode="numeric"')}${t("forme_juridique", "Forme juridique", 'maxlength=80 list="liste-formes" placeholder="Micro-entreprise, SARL…"')}</div>
@@ -336,7 +337,7 @@ try {
 // Pré-remplissage depuis un lien (ex. bouton « Je le veux » d'une démo).
 try {
   const p = new URLSearchParams(location.search);
-  ["nom", "metier", "ville", "code_postal", "telephone", "parrain", "partenaire"].forEach((k) => {
+  ["nom", "metier", "ville", "pays", "code_postal", "telephone", "parrain", "partenaire"].forEach((k) => {
     const c = form.querySelector('[name="' + k + '"]');
     if (c && p.get(k)) c.value = p.get(k).slice(0, 100);
   });
@@ -344,13 +345,30 @@ try {
 
 if (form.querySelector("[name=parrain]").value) document.getElementById("bandeau-parrain").hidden = false;
 
-// ---------- Adresse : propositions de la Base Adresse Nationale ----------
+// ---------- Pays : la France a des propositions d'adresses, la Belgique et le Luxembourg se saisissent à la main ----------
+const pays = $("[name=pays]"), champCP = $("[name=code_postal]");
+const enFrance = () => pays.value === "FR";
+function reglerPays() {
+  const fr = enFrance();
+  champCP.pattern = fr ? "[0-9]{5}" : "[0-9]{4}";
+  champCP.placeholder = { FR: "Ex. : 34110", BE: "Ex. : 1000", LU: "Ex. : 1009" }[pays.value];
+  adresse.placeholder = fr ? "Tapez votre adresse, puis choisissez-la dans la liste" : "Rue et numéro";
+  if (!fr) liste.hidden = true;
+  const aide = document.querySelector("#puces-communes .aide");
+  if (aide) aide.textContent = fr ? "Renseignez d'abord votre adresse (étape précédente)." : "Ajoutez ci-dessous les communes où vous intervenez.";
+}
+pays.addEventListener("change", () => { champCP.classList.remove("invalide"); reglerPays(); sauver(); });
+// « B-1000 », « L-1009 » ou « 1000 Bruxelles » collé dans le champ : on garde les chiffres.
+champCP.addEventListener("change", () => { const m = champCP.value.match(/\d{4,5}/); if (m) champCP.value = m[0]; });
+
+// ---------- Adresse : propositions de la Base Adresse Nationale (France) ----------
 const adresse = $("[name=adresse]"), liste = document.getElementById("propositions-adresse");
 let minuterie, coords = null;
+reglerPays();
 adresse.addEventListener("input", () => {
   clearTimeout(minuterie);
   const q = adresse.value.trim();
-  if (q.length < 4) { liste.hidden = true; return; }
+  if (!enFrance() || q.length < 4) { liste.hidden = true; return; }
   minuterie = setTimeout(async () => {
     try {
       const r = await fetch("https://data.geopf.fr/geocodage/search?index=address&limit=5&autocomplete=1&q=" + encodeURIComponent(q));
@@ -379,7 +397,7 @@ function choisirAdresse(f) {
   sauver();
 }
 $("[name=code_postal]").addEventListener("change", async (e) => {
-  if (!/^\d{5}$/.test(e.target.value)) return;
+  if (!enFrance() || !/^\d{5}$/.test(e.target.value)) return;
   try {
     const r = await fetch("https://geo.api.gouv.fr/communes?fields=nom,code,centre&codePostal=" + e.target.value);
     const c = await r.json();
@@ -472,7 +490,7 @@ function recapituler() {
   const lignes = [
     ["Formule", form.querySelector("[name=formule]:checked")?.closest("label").querySelector("strong").textContent],
     ["Entreprise", v("nom") + " · " + v("metier")],
-    ["Adresse", v("adresse") + ", " + v("code_postal") + " " + v("ville")],
+    ["Adresse", v("adresse") + ", " + v("code_postal") + " " + v("ville") + (enFrance() ? "" : ", " + pays.options[pays.selectedIndex].text)],
     ["Contact", v("telephone") + " · " + v("email")],
     ["Secteur", choisies().length + " commune(s)"],
     ["Services", services.value.split("\n").filter(Boolean).length + " service(s)"],
