@@ -291,7 +291,7 @@ const faqLd = {
           z.className = "retour " + (reussi ? "ok" : "ko");
         };
         retour("retour-avis", "avis", "Merci pour votre avis ! Il sera publié après vérification.", "Votre avis n'a pas pu être envoyé : vérifiez la note, le nom et le texte.");
-        retour("retour-rdv", "rdv", "Merci, votre demande de rendez-vous est envoyée. Nous vous rappelons pour confirmer.", "La demande n'a pas pu être envoyée : vérifiez la date, le nom et le téléphone.");
+        retour("retour-rdv", "rdv", "Merci, votre rendez-vous est bien enregistré. Vous serez recontacté pour le confirmer.", p.get("rdv") === "pris" ? "Désolé, ce créneau vient d'être réservé : choisissez-en un autre." : "La demande n'a pas pu être envoyée : vérifiez la date, le nom et le téléphone.");
       </script>
     )}
   </body>

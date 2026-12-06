@@ -12,6 +12,7 @@
 //   POST /admin/espaces/<site>/acces     crée ou renouvelle le mot de passe de l'artisan (affiché une fois)
 
 import { courriel } from "./email.js";
+import { creneauxLibres, creneauDisponible, enregistrerAgenda, carteAgenda } from "./agenda.js";
 import { pageGestion, ongletsAdmin, champ, echapper, html, redirection, envoyerEmail, egaliteConstante, ajouterParam, motDePasseBasic } from "./outils.js";
 
 const STATUTS_RDV = { a_traiter: "À traiter", confirme: "Confirmé", refuse: "Refusé", fait: "Fait" };
@@ -28,12 +29,15 @@ const sitesConnus = (env) => JSON.parse(env.DESTINATAIRES || "{}");
 export async function routeDynamique(requete, env, url, marque) {
   const photo = url.pathname.match(/^\/api\/sites\/([a-z0-9-]+)\/photos\/(\d+)$/);
   if (photo && requete.method === "GET") return imagePhoto(env, photo[1], Number(photo[2]));
-  const api = url.pathname.match(/^\/api\/sites\/([a-z0-9-]+)\/(contenu|avis|rendez-vous)$/);
+  const api = url.pathname.match(/^\/api\/sites\/([a-z0-9-]+)\/(contenu|avis|rendez-vous|creneaux)$/);
   if (api) {
     const [, site, action] = api;
     if (!(site in sitesConnus(env))) return new Response("Site inconnu.", { status: 404, headers: cors() });
     if (requete.method === "OPTIONS") return new Response(null, { status: 204, headers: cors() });
     if (action === "contenu" && requete.method === "GET") return contenu(env, site);
+    if (action === "creneaux" && requete.method === "GET") {
+      return Response.json((await creneauxLibres(env, site)) || { jours: [] }, { headers: { ...cors(), "Cache-Control": "no-store" } });
+    }
     if (action === "avis" && requete.method === "POST") return nouvelAvis(requete, env, site);
     if (action === "rendez-vous" && requete.method === "POST") return nouveauRendezVous(requete, env, site);
     return new Response("Méthode refusée.", { status: 405 });
@@ -115,16 +119,22 @@ async function nouveauRendezVous(requete, env, site) {
     email: champ(f, "email").slice(0, 200) || null,
     date: champ(f, "date"),
     moment: MOMENTS.includes(champ(f, "moment")) ? champ(f, "moment") : "Indifférent",
+    heure: /^\d{2}:\d{2}$/.test(champ(f, "heure")) ? champ(f, "heure") : null,
     prestation: champ(f, "prestation").slice(0, 200) || null,
     message: champ(f, "message").slice(0, 1500) || null,
   };
   if (!r.nom || !r.telephone || !/^\d{4}-\d{2}-\d{2}$/.test(r.date)) {
     return redirection(ajouterParam(retour, "rdv", "erreur", "rendez-vous"));
   }
+  // Créneau précis : il doit être proposé et encore libre (deux visiteurs ne peuvent pas prendre le même).
+  if (r.heure) {
+    if (!(await creneauDisponible(env, site, r.date, r.heure))) return redirection(ajouterParam(retour, "rdv", "pris", "rendez-vous"));
+    r.moment = r.heure.replace(":", "h");
+  }
   await env.DB.prepare(
-    "INSERT INTO rendez_vous (site, nom, telephone, email, date_souhaitee, moment, prestation, message) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO rendez_vous (site, nom, telephone, email, date_souhaitee, moment, heure, prestation, message) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
   )
-    .bind(site, r.nom, r.telephone, r.email, r.date, r.moment, r.prestation, r.message)
+    .bind(site, r.nom, r.telephone, r.email, r.date, r.moment, r.heure, r.prestation, r.message)
     .run();
   await alerter(
     env,
@@ -133,8 +143,10 @@ async function nouveauRendezVous(requete, env, site) {
       sujet: `Demande de rendez-vous de ${r.nom}`,
       etiquette: "Rendez-vous demandé",
       ton: "info",
-      titre: `${r.nom} souhaite un rendez-vous`,
-      intro: `Le ${dateFr(r.date)}, ${r.moment.toLowerCase()}. Confirmez-le ou proposez un autre créneau depuis votre espace.`,
+      titre: r.heure ? `${r.nom} a réservé un créneau` : `${r.nom} souhaite un rendez-vous`,
+      intro: r.heure
+        ? `Le ${dateFr(r.date)} à ${r.moment}, choisi dans votre agenda en ligne. Confirmez-le depuis votre espace (ou refusez-le pour libérer le créneau).`
+        : `Le ${dateFr(r.date)}, ${r.moment.toLowerCase()}. Confirmez-le ou proposez un autre créneau depuis votre espace.`,
       details: [["Téléphone", r.telephone], ["E-mail", r.email || "non renseigné"], ["Prestation", r.prestation || "non précisée"]],
       citation: r.message || "",
       boutons: [
@@ -299,6 +311,10 @@ async function espaceArtisan(requete, env, site, reste, marque) {
       await env.DB.prepare("UPDATE avis SET statut = ? WHERE id = ? AND site = ?").bind(m[2], Number(m[1]), site).run();
       return retour;
     }
+    if (reste === "/agenda") {
+      await enregistrerAgenda(env, site, f);
+      return redirection(`/espace/${site}#agenda`);
+    }
     m = reste.match(/^\/rendez-vous\/(\d+)$/);
     if (m) {
       const statut = champ(f, "statut");
@@ -312,13 +328,14 @@ async function espaceArtisan(requete, env, site, reste, marque) {
   if (reste !== "" && reste !== "/") return new Response("Page introuvable.", { status: 404 });
 
   const q = (sql) => env.DB.prepare(sql).bind(site);
-  const [annonce, rdv, avis, actualites, messages, photos] = await Promise.all([
+  const [annonce, rdv, avis, actualites, messages, photos, agenda] = await Promise.all([
     q("SELECT texte FROM annonces WHERE site = ?").first(),
     q("SELECT * FROM rendez_vous WHERE site = ? ORDER BY statut = 'a_traiter' DESC, date_souhaitee, id DESC LIMIT 100").all(),
     q("SELECT * FROM avis WHERE site = ? ORDER BY statut = 'en_attente' DESC, id DESC LIMIT 100").all(),
     q("SELECT * FROM actualites WHERE site = ? ORDER BY id DESC LIMIT 50").all(),
     q("SELECT recu_le, nom, telephone, email, message FROM messages WHERE site = ? ORDER BY id DESC LIMIT 50").all(),
     q("SELECT id, legende FROM photos WHERE site = ? ORDER BY id DESC").all(),
+    q("SELECT * FROM agendas WHERE site = ?").first(),
   ]);
   const vignettes = photos.results
     .map(
@@ -367,6 +384,7 @@ async function espaceArtisan(requete, env, site, reste, marque) {
     pageGestion({ marque, sousTitre: "Espace client", titre: `Mon site · ${site}`,
       onglets: [
         { href: "#rendez-vous", libelle: "Rendez-vous", nombre: aTraiter },
+        { href: "#agenda", libelle: "Agenda" },
         { href: "#avis", libelle: "Avis", nombre: aValider },
         { href: "#photos", libelle: "Photos" },
         { href: "#actualites", libelle: "Actualités" },
@@ -382,7 +400,9 @@ async function espaceArtisan(requete, env, site, reste, marque) {
 
       <section class="carte" id="rendez-vous"><h2>Demandes de rendez-vous</h2>
         ${lignesRdv ? `<div class="tableau"><table><tr><th>Date souhaitée</th><th>Client</th><th>Demande</th><th>État</th></tr>${lignesRdv}</table></div>` : "<p>Aucune demande pour l'instant.</p>"}
-        <p class="doux">Appelez le client pour fixer l'heure, puis passez la demande à « Confirmé ».</p></section>
+        <p class="doux">Sans heure précise, appelez le client pour la fixer, puis passez la demande à « Confirmé ».</p></section>
+
+      ${carteAgenda(site, agenda)}
 
       <section class="carte" id="avis"><h2>Avis clients</h2>
         ${lignesAvis ? `<div class="tableau"><table><tr><th>Note</th><th>Avis</th><th>État</th></tr>${lignesAvis}</table></div>` : "<p>Aucun avis pour l'instant.</p>"}

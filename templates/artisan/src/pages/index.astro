@@ -215,10 +215,17 @@ const moyenne = site.avis.length ? site.avis.reduce((s, a) => s + a.note, 0) / s
         </div>
         <form class="formulaire revele" method="post" action={`${apiSite}/rendez-vous`}>
           <input type="text" name="site_web" tabindex="-1" autocomplete="off" class="piege" aria-hidden="true" />
-          <div class="duo">
+          <div class="duo" id="rdv-libre">
             <label>Date souhaitée<input name="date" type="date" min={demain} required /></label>
             <label>Moment<select name="moment"><option>Matin</option><option>Après-midi</option><option selected>Indifférent</option></select></label>
           </div>
+          <fieldset class="agenda" id="agenda" hidden>
+            <legend>Choisissez un créneau libre</legend>
+            <div class="agenda-jours" id="agenda-jours" role="listbox" aria-label="Jour"></div>
+            <div class="agenda-heures" id="agenda-heures" role="listbox" aria-label="Heure"></div>
+            <input type="hidden" name="heure" />
+            <p class="agenda-choix" id="agenda-choix" aria-live="polite"></p>
+          </fieldset>
           <label>Prestation<select name="prestation"><option value="">Je ne sais pas encore</option>{t.services.map((s) => <option>{s.titre}</option>)}</select></label>
           <div class="duo">
             <label>Nom<input name="nom" autocomplete="name" required /></label>
@@ -230,6 +237,43 @@ const moyenne = site.avis.length ? site.avis.reduce((s, a) => s + a.note, 0) / s
           <p class="mention">Vos données servent uniquement à organiser le rendez-vous. <a href="/mentions-legales/">En savoir plus</a>.</p>
           <p class="retour" id="retour-rdv" role="status"></p>
         </form>
+        <script is:inline define:vars={{ apiSite }}>
+          // Agenda en ligne : si l'artisan l'a activé, le visiteur choisit un créneau libre précis.
+          fetch(`${apiSite}/creneaux`).then((r) => (r.ok ? r.json() : null)).then((a) => {
+            if (!a || !a.jours || !a.jours.length) return;
+            const form = document.getElementById("agenda").closest("form");
+            const libre = document.getElementById("rdv-libre"), bloc = document.getElementById("agenda");
+            const jours = document.getElementById("agenda-jours"), heures = document.getElementById("agenda-heures");
+            const date = form.elements.date, heure = form.elements.heure, choix = document.getElementById("agenda-choix");
+            libre.style.display = "none"; date.type = "hidden"; date.value = ""; bloc.hidden = false;
+            const intro = document.querySelector(".rdv-intro");
+            if (intro) intro.textContent = "Choisissez directement un créneau libre dans l'agenda : il vous est réservé dès l'envoi.";
+            form.querySelector("button[type=submit]").textContent = "Réserver ce créneau";
+            const bouton = (texte, classe) => { const b = document.createElement("button"); b.type = "button"; b.className = classe; b.innerHTML = texte; return b; };
+            const choisirJour = (j, b) => {
+              jours.querySelectorAll("button").forEach((x) => x.setAttribute("aria-selected", x === b));
+              date.value = j.date; heure.value = ""; choix.textContent = ""; heures.innerHTML = "";
+              j.heures.forEach((h) => {
+                const bh = bouton(h.replace(":", "h"), "agenda-heure");
+                bh.onclick = () => {
+                  heures.querySelectorAll("button").forEach((x) => x.setAttribute("aria-selected", x === bh));
+                  heure.value = h; choix.classList.remove("ko"); choix.textContent = "Créneau choisi : " + j.libelle + " à " + h.replace(":", "h") + " (" + a.duree + " min)";
+                };
+                heures.append(bh);
+              });
+            };
+            a.jours.forEach((j, i) => {
+              const [nom, ...reste] = j.libelle.replace(".", "").split(" ");
+              const b = bouton("<small>" + nom + "</small><b>" + reste.join(" ") + "</b>", "agenda-jour");
+              b.onclick = () => choisirJour(j, b);
+              jours.append(b);
+              if (i === 0) choisirJour(j, b);
+            });
+            form.addEventListener("submit", (ev) => {
+              if (!heure.value) { ev.preventDefault(); choix.textContent = "Choisissez une heure dans l'agenda."; choix.classList.add("ko"); heures.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+            });
+          }).catch(() => {});
+        </script>
       </div>
     </section>
   )}
