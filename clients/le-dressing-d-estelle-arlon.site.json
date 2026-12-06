@@ -1,0 +1,84 @@
+{
+  "slug": "le-dressing-d-estelle-arlon",
+  "formule": "boutique",
+  "entreprise": {
+    "nom": "Le dressing d'Estelle",
+    "metier": "Friperie",
+    "ville": "Arlon",
+    "code_postal": "6700",
+    "pays": "BE",
+    "adresse": "Rue des deux luxembourg,46",
+    "telephone": "0601854673",
+    "email": "ledressingdestelle@gmail.com",
+    "horaires": [],
+    "zone_intervention": []
+  },
+  "couleurs": {
+    "principale": "#2b2b2b",
+    "accent": "#c0896b"
+  },
+  "style": "epure",
+  "animation": "aucune",
+  "photos": {
+    "realisations": []
+  },
+  "avis": [],
+  "textes": {
+    "seo": {
+      "titre": "Friperie à Arlon – Le dressing d'Estelle",
+      "description": "Friperie à Arlon : vêtements de seconde main pour femme et homme, pièces vintage. Commandez en ligne, retrait en boutique ou livraison."
+    },
+    "accueil": {
+      "titre": "Friperie et vintage à Arlon",
+      "sous_titre": "Vêtements de seconde main pour femme et homme et pièces vintage, à commander en ligne ou à retirer dans notre boutique d'Arlon.",
+      "appel_action": "Découvrir la boutique"
+    },
+    "services": [
+      {
+        "titre": "Seconde main femme",
+        "description": "Des vêtements de seconde main pour femme, sélectionnés pour une deuxième vie. Parcourez le rayon et commandez en ligne vos pièces préférées."
+      },
+      {
+        "titre": "Seconde main homme",
+        "description": "Un rayon dédié aux vêtements de seconde main pour homme. Une façon simple de s'habiller autrement, à retirer en boutique à Arlon ou à se faire livrer."
+      },
+      {
+        "titre": "Vintage",
+        "description": "Une sélection de pièces vintage au caractère affirmé. Un rayon à consulter régulièrement pour dénicher le vêtement qui vous ressemble."
+      }
+    ],
+    "a_propos": "Le dressing d'Estelle est une friperie installée à Arlon, rue des Deux-Luxembourg. Nous proposons des vêtements de seconde main pour femme et pour homme, ainsi qu'une sélection de pièces vintage. Notre idée est simple : donner une nouvelle vie à des vêtements qui ont encore beaucoup à offrir, et permettre à chacun de s'habiller autrement. Vous pouvez découvrir nos articles sur notre boutique en ligne et commander en quelques clics, avec paiement sécurisé par carte. Selon votre préférence, vous récupérez votre commande directement dans notre boutique d'Arlon ou vous la recevez par livraison. Pour toute question, nous restons joignables par téléphone ou par e-mail.",
+    "points_forts": [
+      "Vêtements de seconde main pour femme et pour homme",
+      "Une sélection de pièces vintage",
+      "Commande en ligne avec paiement sécurisé par carte",
+      "Retrait dans notre boutique d'Arlon ou livraison"
+    ],
+    "faq": [
+      {
+        "question": "Comment connaître la taille d'un vêtement ?",
+        "reponse": "La taille est indiquée sur la fiche de chaque article. En cas de doute sur une coupe ou une mesure, appelez-nous ou écrivez-nous à ledressingdestelle@gmail.com avant de commander."
+      },
+      {
+        "question": "Puis-je retirer ma commande en boutique à Arlon ?",
+        "reponse": "Oui, vous pouvez choisir le retrait dans notre boutique, au 46 rue des Deux-Luxembourg à Arlon. Contactez-nous pour convenir du moment de passage."
+      },
+      {
+        "question": "Livrez-vous à domicile ?",
+        "reponse": "Oui, la livraison est proposée lors de la commande en ligne. Pour toute question sur l'envoi, n'hésitez pas à nous appeler."
+      },
+      {
+        "question": "Puis-je échanger ou retourner un article ?",
+        "reponse": "Oui, vous disposez de 14 jours après réception pour demander un échange ou un retour. Contactez-nous par téléphone ou par e-mail pour l'organiser."
+      },
+      {
+        "question": "Le paiement en ligne est-il sécurisé ?",
+        "reponse": "Oui, le paiement par carte sur notre boutique en ligne est sécurisé."
+      },
+      {
+        "question": "Les articles sont-ils disponibles en plusieurs exemplaires ?",
+        "reponse": "En seconde main et en vintage, les pièces sont généralement uniques. Si un article vous plaît, mieux vaut ne pas trop attendre ; pour toute question sur un vêtement, appelez-nous."
+      }
+    ]
+  }
+}
