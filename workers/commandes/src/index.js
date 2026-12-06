@@ -12,6 +12,8 @@
 //   POST /admin/commande/<id>/paiement  crée le lien de paiement Stripe (création + abonnement mensuel)
 //   POST /stripe/webhook           événements Stripe : paiement reçu, impayé, résiliation
 //   GET  /paiement/merci           page affichée au client après paiement
+//   GET  /admin/api/a-generer      commandes à générer (pour la tâche GitHub de génération automatique)
+//   POST /admin/api/commande/<id>/genere  résultat de la génération : adresse du site ou échec
 //
 // Le nom commercial n'est pas encore choisi : il se règle avec la variable MARQUE.
 
@@ -20,7 +22,7 @@ const FORMULES = {
   pro: "Pro (490 € + 49 €/mois)",
   premium: "Premium (1 290 € + 99 €/mois)",
 };
-const STATUTS = ["nouvelle", "en_cours", "livree", "payee", "impayee", "resiliee", "annulee"];
+const STATUTS = ["nouvelle", "a_verifier", "en_cours", "livree", "payee", "impayee", "resiliee", "annulee"];
 // Montants Stripe en centimes : frais de création (une fois) + abonnement mensuel.
 const TARIFS = {
   essentiel: { creation: 19000, mensuel: 1900 },
@@ -57,7 +59,9 @@ export default {
           });
         }
         // Les actions d'administration ne sont acceptées que depuis l'espace lui-même.
-        if (requete.method === "POST" && requete.headers.get("Origin") !== url.origin) {
+        // Exception : la tâche de génération (en-tête personnalisé, impossible à envoyer depuis un autre site).
+        const tache = url.pathname.startsWith("/admin/api/") && requete.headers.get("X-Generateur") === "1";
+        if (requete.method === "POST" && !tache && requete.headers.get("Origin") !== url.origin) {
           return new Response("Origine refusée.", { status: 403 });
         }
         return await admin(requete, env, url, marque);
@@ -145,6 +149,19 @@ async function enregistrer(requete, env, marque) {
   )
     .bind(formule, entreprise.nom, entreprise.email, entreprise.telephone, JSON.stringify(questionnaire))
     .run();
+
+  // Lance tout de suite la génération automatique du site (workflow GitHub).
+  if (env.GITHUB_DECLENCHEUR) {
+    await fetch(`https://api.github.com/repos/${env.GITHUB_DEPOT || "grangeretalex-commits/sites-ia"}/dispatches`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.GITHUB_DECLENCHEUR}`,
+        Accept: "application/vnd.github+json",
+        "User-Agent": "service-commandes",
+      },
+      body: JSON.stringify({ event_type: "nouvelle-commande" }),
+    }).catch((e) => console.error(e));
+  }
 
   await envoyerEmail(env, {
     a: env.ALERTE_EMAIL,
@@ -264,6 +281,29 @@ async function admin(requete, env, url, marque) {
       },
     });
   }
+  if (url.pathname === "/admin/api/a-generer" && requete.method === "GET") {
+    const { results } = await env.DB.prepare(
+      "SELECT id, questionnaire FROM commandes WHERE statut = 'nouvelle' ORDER BY id LIMIT 10",
+    ).all();
+    return Response.json(results.map((c) => ({ id: c.id, questionnaire: JSON.parse(c.questionnaire) })));
+  }
+  const genere = url.pathname.match(/^\/admin\/api\/commande\/(\d+)\/genere$/);
+  if (genere && requete.method === "POST") {
+    const { ok, site } = await requete.json();
+    const id = Number(genere[1]);
+    await env.DB.prepare("UPDATE commandes SET statut = ?, site = ? WHERE id = ?")
+      .bind(ok ? "en_cours" : "a_verifier", ok ? site : null, id)
+      .run();
+    const c = await env.DB.prepare("SELECT nom_entreprise FROM commandes WHERE id = ?").bind(id).first();
+    await envoyerEmail(env, {
+      a: env.ALERTE_EMAIL,
+      sujet: ok ? `Site en ligne : ${c?.nom_entreprise} (commande n°${id})` : `Génération à vérifier : commande n°${id}`,
+      texte: ok
+        ? `Le site de ${c?.nom_entreprise} est en ligne : ${site}\n\nRelis-le, puis crée le lien de paiement dans ${url.origin}/admin et envoie les deux au client.`
+        : `La génération automatique de la commande n°${id} a échoué. Voir les journaux GitHub Actions.`,
+    }).catch(() => {});
+    return Response.json({ ok: true });
+  }
   const paiement = url.pathname.match(/^\/admin\/commande\/(\d+)\/paiement$/);
   if (paiement && requete.method === "POST") {
     await creerLienPaiement(env, Number(paiement[1]), url.origin, marque);
@@ -299,7 +339,7 @@ async function admin(requete, env, url, marque) {
   }
   if (url.pathname === "/admin" && requete.method === "GET") {
     const { results } = await env.DB.prepare(
-      "SELECT id, recue_le, formule, nom_entreprise, email, telephone, statut, lien_paiement FROM commandes ORDER BY id DESC LIMIT 200",
+      "SELECT id, recue_le, formule, nom_entreprise, email, telephone, statut, lien_paiement, site FROM commandes ORDER BY id DESC LIMIT 200",
     ).all();
     const lignes = results
       .map(
@@ -311,7 +351,7 @@ async function admin(requete, env, url, marque) {
             <select name="statut" onchange="this.form.submit()">${STATUTS.map(
               (s) => `<option ${s === c.statut ? "selected" : ""}>${s}</option>`,
             ).join("")}</select></form></td>
-          <td><a href="/admin/commande/${c.id}.json">Questionnaire</a></td>
+          <td><a href="/admin/commande/${c.id}.json">Questionnaire</a>${c.site ? `<br><a href="${echapper(c.site)}" target="_blank">Voir le site</a>` : ""}</td>
           <td>${
             c.statut === "payee" || c.statut === "resiliee"
               ? "Payé"
