@@ -35,7 +35,7 @@ export const offres = [
     prix: "Création offerte",
     mois: "59 €/mois",
     pour: "Pour vendre en ligne, sans commission.",
-    inclus: ["Tout le Pro", "Boutique en ligne : panier et paiement par carte", "Articles, tailles, couleurs et stock gérés par vous", "Livraison, retrait en boutique, retours et codes promo", "L'argent des ventes arrive directement sur votre compte", "Votre nom de domaine branché"],
+    inclus: ["Tout le Pro", "Boutique en ligne : panier et paiement par carte", "Articles, tailles et stock gérés par vous, ou pièces uniques de seconde main", "Livraison, retrait en boutique, retours et codes promo", "L'argent des ventes arrive directement sur votre compte", "Votre nom de domaine branché"],
   },
 ];
 

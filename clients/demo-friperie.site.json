@@ -1,0 +1,56 @@
+{
+  "slug": "demo-friperie",
+  "projet_pages": "demo-friperie",
+  "formule": "boutique",
+  "entreprise": {
+    "nom": "Seconde Main de Rose (exemple)",
+    "metier": "Friperie",
+    "ville": "Sète",
+    "code_postal": "34200",
+    "adresse": "1 rue de l'Exemple",
+    "telephone": "04 00 00 00 00",
+    "email": "contact@exemple.fr",
+    "siret": "000 000 000 00000",
+    "forme_juridique": "Entreprise individuelle",
+    "dirigeant": "Rose Martin",
+    "horaires": [
+      { "jours": "Mercredi au samedi", "heures": "10h - 18h" },
+      { "jours": "Dimanche au mardi", "heures": "Fermé" }
+    ],
+    "zone_intervention": ["Sète"]
+  },
+  "couleurs": { "principale": "#3f4a3c", "accent": "#d9a05b" },
+  "style": "chaleureux",
+  "animation": "aucune",
+  "avis": [],
+  "textes": {
+    "seo": {
+      "titre": "Friperie à Sète · vêtements de seconde main · Seconde Main de Rose",
+      "description": "Vêtements de seconde main choisis un par un à Sète : pièces uniques en très bon état, à petit prix. Achat en ligne, retrait ou envoi."
+    },
+    "accueil": {
+      "titre": "De belles pièces de seconde main, choisies une par une",
+      "sous_titre": "Chaque vêtement est unique : quand il est vendu, il disparaît de la boutique. Réservez-le en ligne, retirez-le à Sète ou recevez-le chez vous.",
+      "appel_action": "Voir les pièces du moment"
+    },
+    "services": [
+      { "titre": "Femme", "description": "Robes, vestes, pulls et jeans de marque, triés, lavés et vérifiés avant d'être mis en vente." },
+      { "titre": "Homme", "description": "Chemises, vestes et pulls de qualité, à une fraction du prix du neuf." },
+      { "titre": "Vintage", "description": "Des pièces d'époque qui ont du caractère, sélectionnées pour leur état." },
+      { "titre": "Accessoires", "description": "Sacs, ceintures et foulards pour compléter une tenue." }
+    ],
+    "a_propos": "Seconde Main de Rose, c'est une petite friperie de Sète où chaque vêtement est choisi à la main, lavé et vérifié. L'état de chaque pièce est indiqué honnêtement, avec ses éventuels petits défauts. Acheter d'occasion, c'est faire un geste pour la planète et pour son porte-monnaie. Les nouveautés arrivent chaque semaine : les plus belles pièces partent vite !",
+    "points_forts": [
+      "Pièces uniques, état vérifié",
+      "Nouveautés chaque semaine",
+      "Retrait gratuit à Sète",
+      "Paiement sécurisé par carte"
+    ],
+    "faq": [
+      { "question": "Les vêtements sont-ils propres ?", "reponse": "Oui, chaque pièce est lavée et vérifiée avant d'être mise en vente. Son état est indiqué sur sa fiche." },
+      { "question": "Comment connaître la taille ?", "reponse": "La taille est indiquée sur chaque fiche. En cas de doute, appelez-nous : nous vous donnons les mesures." },
+      { "question": "Puis-je retourner un article ?", "reponse": "Oui, vous avez 14 jours après réception pour changer d'avis. Faites la demande depuis la page Retours." },
+      { "question": "Pourquoi une pièce a disparu de mon panier ?", "reponse": "Chaque vêtement est unique : si un autre client l'achète avant vous, il est retiré de votre panier. Ne tardez pas trop !" }
+    ]
+  }
+}

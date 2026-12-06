@@ -5,6 +5,7 @@ import { apiSite } from "../../site";
 ---
 <div class="panier-grille">
   <div>
+    <p class="panier-info" id="panier-info" role="status" hidden></p>
     <div id="panier-lignes"><p class="boutique-message">Chargement…</p></div>
     <p style="margin-top:20px"><a href="/boutique/">← Continuer mes achats</a></p>
   </div>
@@ -45,12 +46,30 @@ import { apiSite } from "../../site";
       return n;
     };
     const PAYS = { FR: "France", BE: "Belgique", LU: "Luxembourg" };
-    if (new URLSearchParams(location.search).get("annule")) $("erreur-commande").textContent = "Le paiement a été annulé : votre panier est toujours là.";
+    const q = new URLSearchParams(location.search);
+    if (q.get("annule")) {
+      $("erreur-commande").textContent = "Le paiement a été annulé : votre panier est toujours là.";
+      // Les articles réservés pendant le paiement sont rendus tout de suite (sinon au bout de 30 minutes).
+      if (q.get("n") && q.get("cle")) await fetch(`${apiSite}/boutique/vente/${encodeURIComponent(q.get("n"))}/abandon`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cle: q.get("cle") }) }).catch(() => {});
+      history.replaceState(null, "", location.pathname);
+    }
 
     let donnees;
     try { donnees = await (await fetch(`${apiSite}/boutique`)).json(); } catch { zone.replaceChildren(el("p", { class: "boutique-message" }, "La boutique est momentanément indisponible.")); return; }
     const parDeclinaison = new Map();
     for (const a of donnees.articles) for (const d of a.declinaisons) parDeclinaison.set(d.id, { a, d });
+    const unique = donnees.mode === "unique";
+    // Pièces uniques : une pièce vendue entre-temps est retirée du panier, avec un mot pour le client.
+    function retirerVendues() {
+      if (!unique) return;
+      const panier = window.Panier.lire();
+      const vendues = panier.filter((l) => !parDeclinaison.get(l.declinaison) || parDeclinaison.get(l.declinaison).d.stock <= 0);
+      if (!vendues.length) return;
+      window.Panier.ecrire(panier.filter((l) => !vendues.includes(l)).map((l) => ({ ...l, quantite: 1 })));
+      $("panier-info").hidden = false;
+      $("panier-info").textContent = vendues.length === 1 ? `« ${vendues[0].nom} » vient d'être vendu : nous l'avons retiré de votre panier.` : `${vendues.map((v) => `« ${v.nom} »`).join(", ")} viennent d'être vendus : nous les avons retirés de votre panier.`;
+    }
+    retirerVendues();
     let remise = null; // { code, remise, libelle }
 
     // Le panier est remis à jour avec les prix et le stock actuels.
@@ -80,8 +99,8 @@ import { apiSite } from "../../site";
         const alerte = x.retire ? "Cet article n'est plus en vente." : x.stock <= 0 ? "Épuisé : retirez-le pour commander." : x.quantite > x.stock ? `Plus que ${x.stock} en stock.` : null;
         return el("div", { class: "panier-ligne" },
           x.photo ? el("img", { src: `${apiSite}/boutique/photo/${x.photo}`, alt: "" }) : el("span", { class: "vide" }),
-          el("div", {}, el("strong", {}, x.nom), el("div", { class: "detail" }, [x.taille, x.couleur].filter(Boolean).join(" · ")),
-            el("div", { style: "display:flex;gap:14px;align-items:center;margin-top:8px" }, el("span", { class: "quantite" }, moins, el("span", {}, String(x.quantite)), plus), retirer),
+          el("div", {}, el("strong", {}, x.nom), el("div", { class: "detail" }, [x.taille && (unique && !/^taille/i.test(x.taille) ? `Taille ${x.taille}` : x.taille), x.couleur, unique && "Pièce unique"].filter(Boolean).join(" · ")),
+            el("div", { style: "display:flex;gap:14px;align-items:center;margin-top:8px" }, unique ? null : el("span", { class: "quantite" }, moins, el("span", {}, String(x.quantite)), plus), retirer),
             alerte ? el("p", { class: "alerte", style: "margin:6px 0 0" }, alerte) : null),
           el("strong", {}, x.retire ? "—" : euros(x.prix * x.quantite)));
       }));
@@ -153,6 +172,14 @@ import { apiSite } from "../../site";
           }),
         });
         const d = await r.json();
+        if (r.status === 409 && d.vendu) {
+          // Article pris entre-temps : on le retire et on réaffiche le panier à jour.
+          const ligne = window.Panier.lire().find((z) => z.declinaison === d.vendu);
+          if (unique) window.Panier.ecrire(window.Panier.lire().filter((z) => z.declinaison !== d.vendu));
+          parDeclinaison.delete(d.vendu);
+          afficher();
+          throw new Error(unique && ligne ? `« ${ligne.nom} » vient d'être vendu : nous l'avons retiré de votre panier. Vous pouvez payer le reste.` : d.erreur);
+        }
         if (!r.ok || !d.url) throw new Error(d.erreur || "Le paiement n'a pas pu démarrer.");
         location.href = d.url;
       } catch (e) {

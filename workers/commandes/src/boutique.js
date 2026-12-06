@@ -15,6 +15,7 @@
 // Espace du commerçant : /espace/<site>/boutique…     (accès vérifié par dynamique.js)
 import { champ, echapper, html, redirection, envoyerEmail, ipDe, compter, pageGestion, egaliteConstante } from "./outils.js";
 import { courriel } from "./email.js";
+import fiches from "./fiches.json" with { type: "json" };
 
 const TYPES_PHOTO = ["image/jpeg", "image/png", "image/webp"];
 const TAILLE_MAX_PHOTO = 1.5 * 1024 * 1024;
@@ -22,6 +23,10 @@ const MAX_ARTICLES = 500;
 const MAX_PHOTOS_ARTICLE = 6;
 const MAX_LIGNES_PANIER = 30;
 const TAILLES_COURANTES = ["XS", "S", "M", "L", "XL", "XXL"];
+/** Tailles proposées à la saisie d'une pièce unique (le commerçant peut écrire autre chose). */
+const TAILLES_PROPOSEES = [...TAILLES_COURANTES, "34", "36", "38", "40", "42", "44", "46", "48", "Taille unique", "3 ans", "6 ans", "8 ans", "10 ans", "12 ans", "37", "38", "39", "40", "41", "42"];
+export const ETATS = ["Neuf avec étiquette", "Neuf sans étiquette", "Très bon état", "Bon état", "Satisfaisant"];
+const SECONDE_MAIN = /fripe|friperie|seconde main|occasion|depot|dépôt|vintage|revente|troc/i;
 
 export const STATUTS_VENTE = {
   en_attente: "Paiement en cours",
@@ -67,6 +72,29 @@ async function ecrire(env, site, cle, valeur) {
     "INSERT INTO reglages (site, cle, valeur) VALUES (?, ?, ?) ON CONFLICT (site, cle) DO UPDATE SET valeur = excluded.valeur, modifie_le = datetime('now')",
   ).bind(site, cle, valeur).run();
 }
+/**
+ * « stock » : articles en plusieurs tailles et couleurs, avec quantités.
+ * « unique » : pièces uniques (seconde main) : une taille par article, vendu dès qu'il est acheté.
+ * Sans choix du commerçant : déduit du métier du site.
+ */
+export async function modeBoutique(env, site) {
+  const choisi = await reglage(env, site, "boutique_mode");
+  if (choisi === "unique" || choisi === "stock") return { mode: choisi, choisi: true };
+  return { mode: SECONDE_MAIN.test(fiches[site]?.metier || "") ? "unique" : "stock", choisi: false };
+}
+
+/** Rend le stock réservé par une vente non payée (paiement abandonné ou impossible). Sans effet la 2e fois. */
+async function libererReservation(env, id) {
+  const maj = await env.DB.prepare("UPDATE ventes SET reserve = 0 WHERE id = ? AND reserve = 1 AND statut IN ('en_attente', 'annulee')").bind(id).run();
+  if (!maj.meta.changes) return;
+  const { results } = await env.DB.prepare("SELECT declinaison, quantite FROM lignes_ventes WHERE vente = ?").bind(id).all();
+  for (const l of results) await env.DB.prepare("UPDATE declinaisons SET stock = stock + ? WHERE id = ?").bind(l.quantite, l.declinaison).run();
+}
+async function annulerVente(env, id, note) {
+  await env.DB.prepare("UPDATE ventes SET statut = 'annulee', note = ? WHERE id = ? AND statut = 'en_attente'").bind(note, id).run();
+  await libererReservation(env, id);
+}
+
 export async function livraisonDuSite(env, site) {
   try {
     return { ...LIVRAISON_DEFAUT, ...JSON.parse((await reglage(env, site, "boutique_livraison")) || "{}") };
@@ -109,7 +137,7 @@ async function stripeConnect(env, chemin, { params, compte, methode = "POST" } =
 
 async function articlesDuSite(env, site, { tous = false } = {}) {
   const [articles, declinaisons, photos] = await Promise.all([
-    env.DB.prepare(`SELECT id, nom, description, categorie, prix, prix_barre, actif FROM articles WHERE site = ? ${tous ? "" : "AND actif = 1"} ORDER BY ordre, id DESC LIMIT ${MAX_ARTICLES}`).bind(site).all(),
+    env.DB.prepare(`SELECT id, nom, description, categorie, prix, prix_barre, actif, etat, marque FROM articles WHERE site = ? ${tous ? "" : "AND actif = 1"} ORDER BY ordre, id DESC LIMIT ${MAX_ARTICLES}`).bind(site).all(),
     env.DB.prepare("SELECT id, article, taille, couleur, stock FROM declinaisons WHERE site = ? ORDER BY id").bind(site).all(),
     env.DB.prepare("SELECT id, article FROM photos_articles WHERE site = ? ORDER BY ordre, id").bind(site).all(),
   ]);
@@ -130,9 +158,12 @@ export async function apiBoutique(requete, env, url, marque) {
   if (requete.method === "OPTIONS") return new Response(null, { status: 204, headers: cors() });
 
   if (reste === "" && requete.method === "GET") {
-    const [articles, l, compte] = await Promise.all([articlesDuSite(env, site), livraisonDuSite(env, site), reglage(env, site, "stripe_compte_actif")]);
+    const [articles, l, compte, { mode }] = await Promise.all([articlesDuSite(env, site), livraisonDuSite(env, site), reglage(env, site, "stripe_compte_actif"), modeBoutique(env, site)]);
+    // Pièces uniques : un article vendu (ou réservé pendant un paiement) disparaît de la boutique.
+    const visibles = mode === "unique" ? articles.filter((a) => a.declinaisons.some((d) => d.stock > 0)) : articles;
     return json({
-      articles: articles.map(({ actif, ...a }) => a),
+      mode,
+      articles: visibles.map(({ actif, ...a }) => a),
       livraison: { modes: modesLivraison(l, 0), gratuite_des: l.gratuite_des || null, pays: l.pays, retours_jours: l.retours_jours },
       paiement: !!compte && !!env.STRIPE_SECRET_KEY,
     });
@@ -151,6 +182,8 @@ export async function apiBoutique(requete, env, url, marque) {
     return json(r.erreur ? { erreur: r.erreur } : { code: ligne.code, ...r });
   }
   if (reste === "/commande" && requete.method === "POST") return nouvelleVente(requete, env, site);
+  const abandon = reste.match(/^\/vente\/(\d+)\/abandon$/);
+  if (abandon && requete.method === "POST") return abandonVente(requete, env, site, Number(abandon[1]));
   const vente = reste.match(/^\/vente\/(\d+)$/);
   if (vente && requete.method === "GET") return suiviVente(env, site, Number(vente[1]), url.searchParams.get("cle") || "");
   if (reste === "/retour" && requete.method === "POST") return demandeRetour(requete, env, site, marque);
@@ -175,12 +208,15 @@ async function nouvelleVente(requete, env, site) {
     .map((l) => ({ declinaison: Number(l.declinaison), quantite: Math.max(1, Math.min(20, Math.floor(Number(l.quantite) || 1))) }))
     .filter((l) => l.declinaison > 0);
   if (!lignes.length) return json({ erreur: "Votre panier est vide." }, 400);
+  const { mode: modeVente } = await modeBoutique(env, site);
+  if (modeVente === "unique") for (const l of lignes) l.quantite = 1;
   const details = [];
   for (const l of lignes) {
     const d = await env.DB.prepare(
       "SELECT d.id, d.taille, d.couleur, d.stock, a.id AS article, a.nom, a.prix FROM declinaisons d JOIN articles a ON a.id = d.article WHERE d.id = ? AND d.site = ? AND a.actif = 1",
     ).bind(l.declinaison, site).first();
     if (!d) return json({ erreur: "Un article de votre panier n'est plus en vente. Retirez-le puis réessayez." }, 409);
+    if (modeVente === "unique" && d.stock < 1) return json({ erreur: `« ${d.nom} » vient d'être vendu (ou un autre client est en train de le payer). Retirez-le de votre panier.`, vendu: d.id }, 409);
     if (d.stock < l.quantite) return json({ erreur: d.stock > 0 ? `Il ne reste que ${d.stock} « ${d.nom} »${d.taille ? ` en ${d.taille}` : ""}.` : `« ${d.nom} »${d.taille ? ` en ${d.taille}` : ""} vient d'être épuisé.` }, 409);
     details.push({ ...d, quantite: l.quantite });
   }
@@ -206,10 +242,22 @@ async function nouvelleVente(requete, env, site) {
   }
   const total = sousTotal - remise + mode.prix;
 
+  // Réservation : le stock est retiré tout de suite, pour que deux clients ne paient pas la même pièce.
+  // Il est rendu si le paiement est abandonné, expire (30 min) ou ne peut pas démarrer.
+  const reserves = [];
+  for (const d of details) {
+    const r = await env.DB.prepare("UPDATE declinaisons SET stock = stock - ? WHERE id = ? AND stock >= ?").bind(d.quantite, d.id, d.quantite).run();
+    if (!r.meta.changes) {
+      for (const x of reserves) await env.DB.prepare("UPDATE declinaisons SET stock = stock + ? WHERE id = ?").bind(x.quantite, x.id).run();
+      return json({ erreur: `« ${d.nom} »${d.taille ? ` en ${d.taille}` : ""} vient d'être pris par un autre client.`, vendu: d.id }, 409);
+    }
+    reserves.push(d);
+  }
+
   const cle = aleatoire(16);
   const v = await env.DB.prepare(
-    `INSERT INTO ventes (site, cle, nom, email, telephone, adresse, code_postal, ville, pays, livraison, livraison_libelle, frais_livraison, sous_total, remise, code_promo, total)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO ventes (site, cle, nom, email, telephone, adresse, code_postal, ville, pays, livraison, livraison_libelle, frais_livraison, sous_total, remise, code_promo, total, reserve)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
   ).bind(site, cle, client.nom, client.email, client.telephone, client.adresse, client.code_postal, client.ville, client.pays, mode.id, mode.libelle, mode.prix, sousTotal, remise, codePromo, total).run();
   const id = v.meta.last_row_id;
   for (const d of details) {
@@ -224,7 +272,7 @@ async function nouvelleVente(requete, env, site) {
     locale: "fr",
     customer_email: client.email,
     success_url: `${origine}/commande/?n=${id}&cle=${cle}`,
-    cancel_url: `${origine}/panier/?annule=1`,
+    cancel_url: `${origine}/panier/?annule=1&n=${id}&cle=${cle}`,
     expires_at: String(Math.floor(Date.now() / 1000) + 30 * 60),
     "metadata[vente]": String(id),
     "metadata[site]": site,
@@ -254,7 +302,7 @@ async function nouvelleVente(requete, env, site) {
     return json({ url: session.url, vente: id });
   } catch (e) {
     console.error(e);
-    await env.DB.prepare("UPDATE ventes SET statut = 'annulee', note = ? WHERE id = ?").bind(`Paiement impossible : ${e.message}`.slice(0, 300), id).run();
+    await annulerVente(env, id, `Paiement impossible : ${e.message}`.slice(0, 300));
     return json({ erreur: "Le paiement n'a pas pu démarrer. Réessayez dans un instant." }, 502);
   }
 }
@@ -266,7 +314,19 @@ export async function finaliserVente(env, id, paiement, marque) {
   if (!maj.meta.changes) return false;
   const v = await env.DB.prepare("SELECT * FROM ventes WHERE id = ?").bind(id).first();
   const { results: lignes } = await env.DB.prepare("SELECT * FROM lignes_ventes WHERE vente = ?").bind(id).all();
-  for (const l of lignes) await env.DB.prepare("UPDATE declinaisons SET stock = MAX(0, stock - ?) WHERE id = ?").bind(l.quantite, l.declinaison).run();
+  // Stock déjà retiré à la réservation ; sinon (paiement arrivé après l'abandon), on le retire maintenant.
+  const manquants = [];
+  if (v.reserve) {
+    await env.DB.prepare("UPDATE ventes SET reserve = 0 WHERE id = ?").bind(id).run();
+  } else {
+    for (const l of lignes) {
+      const r = await env.DB.prepare("UPDATE declinaisons SET stock = stock - ? WHERE id = ? AND stock >= ?").bind(l.quantite, l.declinaison, l.quantite).run();
+      if (!r.meta.changes) {
+        manquants.push(l.nom);
+        await env.DB.prepare("UPDATE declinaisons SET stock = 0 WHERE id = ?").bind(l.declinaison).run();
+      }
+    }
+  }
   if (v.code_promo) await env.DB.prepare("UPDATE codes_promo SET utilisations = utilisations + 1 WHERE site = ? AND code = ?").bind(v.site, v.code_promo).run();
 
   const detail = lignes.map((l) => [`${l.quantite} × ${l.nom}${l.taille ? ` (${l.taille}${l.couleur ? `, ${l.couleur}` : ""})` : l.couleur ? ` (${l.couleur})` : ""}`, euros(l.prix * l.quantite)]);
@@ -282,7 +342,8 @@ export async function finaliserVente(env, id, paiement, marque) {
       etiquette: "Nouvelle vente",
       ton: "succes",
       titre: `${v.nom} a commandé pour ${euros(v.total)}`,
-      intro: v.livraison === "retrait" ? "Retrait en boutique : préparez la commande puis prévenez le client." : "À expédier : passez la commande à « Expédiée » avec le numéro de suivi depuis votre espace.",
+      intro: (manquants.length ? `Attention : ${manquants.join(", ")} n'était plus disponible (paiement arrivé après l'expiration de la réservation). Prévenez le client et remboursez depuis votre espace. ` : "")
+        + (v.livraison === "retrait" ? "Retrait en boutique : préparez la commande puis prévenez le client." : "À expédier : passez la commande à « Expédiée » avec le numéro de suivi depuis votre espace."),
       details: [...recap, ["Client", `${v.nom} · ${v.email}${v.telephone ? ` · ${v.telephone}` : ""}`], ...(v.livraison === "domicile" ? [["Adresse", `${v.adresse}, ${v.code_postal} ${v.ville}, ${PAYS_LIVRAISON[v.pays] || v.pays}`]] : [])],
       boutons: [{ texte: "Voir la commande", url: `${env.ADRESSE_SERVICE || "https://commandes.pingouin2311.workers.dev"}/espace/${v.site}/boutique#ventes` }],
     }),
@@ -317,6 +378,28 @@ async function suiviVente(env, site, id, cle) {
     numero: v.id, statut: v.statut, libelle: STATUTS_VENTE[v.statut], lignes,
     sous_total: v.sous_total, remise: v.remise, code_promo: v.code_promo, livraison: v.livraison_libelle, frais_livraison: v.frais_livraison, total: v.total, suivi: v.suivi,
   });
+}
+
+/** Retour du client depuis Stripe sans payer : on ferme le paiement et on rend les articles réservés. */
+async function abandonVente(requete, env, site, id) {
+  const { cle } = await requete.json().catch(() => ({}));
+  const v = await env.DB.prepare("SELECT * FROM ventes WHERE id = ? AND site = ?").bind(id, site).first();
+  if (!v || !egaliteConstante(String(cle || ""), v.cle)) return json({ erreur: "Commande introuvable." }, 404);
+  if (v.statut !== "en_attente") return json({ ok: true, statut: v.statut });
+  try {
+    const compte = await reglage(env, site, "stripe_compte");
+    if (v.stripe_session) {
+      const s = await stripeConnect(env, `checkout/sessions/${v.stripe_session}`, { compte, methode: "GET" });
+      if (s.payment_status === "paid") { await finaliserVente(env, id, s.payment_intent); return json({ ok: true, statut: "payee" }); }
+      // Le paiement est fermé avant de rendre les articles : impossible de payer ensuite une pièce revendue.
+      if (s.status === "open") await stripeConnect(env, `checkout/sessions/${v.stripe_session}/expire`, { compte });
+    }
+    await annulerVente(env, id, "Paiement abandonné");
+    return json({ ok: true, statut: "annulee" });
+  } catch (e) {
+    console.error(e);
+    return json({ ok: false, statut: v.statut }, 502); // la réservation tombera à l'expiration (30 min)
+  }
 }
 
 async function demandeRetour(requete, env, site, marque) {
@@ -355,7 +438,7 @@ export async function webhookConnect(requete, env, signatureValide, marque) {
   } else if (e.type === "checkout.session.async_payment_succeeded" && id) {
     await finaliserVente(env, id, o.payment_intent, marque);
   } else if (e.type === "checkout.session.expired" && id) {
-    await env.DB.prepare("UPDATE ventes SET statut = 'annulee', note = 'Paiement abandonné' WHERE id = ? AND statut = 'en_attente'").bind(id).run();
+    await annulerVente(env, id, "Paiement abandonné");
   } else if (e.type === "account.updated" && e.account) {
     const site = (await env.DB.prepare("SELECT site FROM reglages WHERE cle = 'stripe_compte' AND valeur = ?").bind(e.account).first("site"));
     if (site) await ecrire(env, site, "stripe_compte_actif", o.charges_enabled ? e.account : null);
@@ -422,25 +505,32 @@ const ongletsBoutique = (site) => [
 ];
 
 async function tableauBoutique(requete, env, site, marque, url) {
-  const [stripe, articles, ventes, retours, promos, l] = await Promise.all([
+  const [stripe, articles, ventes, retours, promos, l, { mode, choisi }, enPaiement] = await Promise.all([
     etatStripe(env, site),
     articlesDuSite(env, site, { tous: true }),
     env.DB.prepare("SELECT * FROM ventes WHERE site = ? AND statut != 'en_attente' ORDER BY id DESC LIMIT 100").bind(site).all(),
     env.DB.prepare("SELECT r.*, v.nom, v.email, v.total FROM retours r JOIN ventes v ON v.id = r.vente WHERE r.site = ? ORDER BY r.id DESC LIMIT 50").bind(site).all(),
     env.DB.prepare("SELECT * FROM codes_promo WHERE site = ? ORDER BY id DESC").bind(site).all(),
     livraisonDuSite(env, site),
+    modeBoutique(env, site),
+    env.DB.prepare("SELECT l.declinaison FROM lignes_ventes l JOIN ventes v ON v.id = l.vente WHERE v.site = ? AND v.reserve = 1 AND v.statut = 'en_attente'").bind(site).all(),
   ]);
+  const unique = mode === "unique";
+  const reservees = new Set(enPaiement.results.map((r) => r.declinaison));
   const { results: lignes } = ventes.results.length
     ? await env.DB.prepare(`SELECT * FROM lignes_ventes WHERE vente IN (${ventes.results.map(() => "?").join(",")})`).bind(...ventes.results.map((v) => v.id)).all()
     : { results: [] };
   const p = url.searchParams;
   const aPreparer = ventes.results.filter((v) => v.statut === "payee").length;
   const retoursOuverts = retours.results.filter((r) => ["demande", "accepte", "recu"].includes(r.statut)).length;
-  const stockBas = articles.filter((a) => a.actif && a.declinaisons.length && a.declinaisons.every((d) => d.stock <= 0)).length;
+  const vendus = unique ? articles.filter((a) => a.declinaisons.length && a.declinaisons.every((d) => d.stock <= 0 && !reservees.has(d.id))).length : 0;
+  const stockBas = unique ? 0 : articles.filter((a) => a.actif && a.declinaisons.length && a.declinaisons.every((d) => d.stock <= 0)).length;
   const ca = ventes.results.filter((v) => !["annulee", "remboursee"].includes(v.statut)).reduce((s, v) => s + v.total, 0);
   const messages = {
     stripe: { retour: stripe.actif ? '<p class="badge ok">Votre compte Stripe est relié : la boutique accepte les paiements ✓</p>' : '<p class="badge att">Stripe vérifie encore vos informations. Revenez dans quelques minutes ; si un élément manque, cliquez sur « Terminer la configuration ».</p>' },
-    article: { supprime: '<p class="badge ok">Article supprimé.</p>' },
+    article: { supprime: '<p class="badge ok">Article supprimé.</p>', invalide: '<p class="badge ko">Indiquez au moins un titre et un prix (ex. : 12,50).</p>' },
+    ajoute: { 1: '<p class="badge ok">Article en ligne ✓ Au suivant !</p>' },
+    mode: { ok: '<p class="badge ok">Type de boutique enregistré ✓</p>' },
     promo: { existe: '<p class="badge ko">Ce code existe déjà.</p>', invalide: '<p class="badge ko">Code ou valeur invalide.</p>' },
     livraison: { ok: '<p class="badge ok">Livraison enregistrée ✓</p>', invalide: '<p class="badge ko">Prix invalide : écrivez par exemple 5,90.</p>' },
     remboursement: { ok: '<p class="badge ok">Remboursement envoyé ✓</p>', erreur: `<p class="badge ko">Remboursement refusé par Stripe${p.get("detail") ? ` : ${echapper(p.get("detail"))}` : ""}.</p>` },
@@ -476,8 +566,23 @@ async function tableauBoutique(requete, env, site, marque, url) {
       </td></tr>`;
   }).join("");
 
+  const etatPiece = (a) => {
+    const d = a.declinaisons[0];
+    if (d && d.stock > 0) return a.actif ? '<span class="badge ok">En vente</span>' : '<span class="badge">Masqué</span>';
+    if (d && reservees.has(d.id)) return '<span class="badge att">Paiement en cours</span>';
+    return `<span class="badge ko">Vendu</span><form class="enligne" method="post" action="${lien(site, `/article/${a.id}/remettre`)}"><button class="petit secondaire">Remettre en vente</button></form>`;
+  };
   const lignesArticles = articles.map((a) => {
     const stock = a.declinaisons.reduce((s, d) => s + Math.max(0, d.stock), 0);
+    if (unique) {
+      const d = a.declinaisons[0];
+      // Liste en cartes : lisible sur téléphone.
+      return `<div style="display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #e5e7eb">
+        <a href="${lien(site, `/article/${a.id}`)}" style="flex:none">${a.photos[0] ? `<img src="/api/sites/${site}/boutique/photo/${a.photos[0]}" alt="" style="width:60px;height:75px;object-fit:cover;border-radius:8px;display:block">` : '<span class="doux" style="display:grid;place-items:center;width:60px;height:75px;border-radius:8px;background:#f1f5f9;font-size:.75rem">Photo</span>'}</a>
+        <div style="flex:1;min-width:0"><a href="${lien(site, `/article/${a.id}`)}"><strong>${echapper(a.nom)}</strong></a>
+          <div class="doux" style="font-size:.9rem">${echapper([d?.taille && (/^taille/i.test(d.taille) ? d.taille : `Taille ${d.taille}`), a.etat, a.marque].filter(Boolean).join(" · "))}</div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px"><strong>${euros(a.prix)}</strong> ${etatPiece(a)}</div></div></div>`;
+    }
     return `<tr><td>${a.photos[0] ? `<img src="/api/sites/${site}/boutique/photo/${a.photos[0]}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px">` : '<span class="doux">Sans photo</span>'}</td>
       <td><a href="${lien(site, `/article/${a.id}`)}"><strong>${echapper(a.nom)}</strong></a><br><span class="doux">${echapper(a.categorie || "Sans catégorie")}</span></td>
       <td>${euros(a.prix)}${a.prix_barre ? ` <s class="doux">${euros(a.prix_barre)}</s>` : ""}</td>
@@ -502,7 +607,10 @@ async function tableauBoutique(requete, env, site, marque, url) {
     <div class="kpis">
       ${kpi(aPreparer, "commandes à préparer", "#ventes", aPreparer > 0)}
       ${kpi(retoursOuverts, "retours en cours", "#retours", retoursOuverts > 0)}
-      ${kpi(articles.filter((a) => a.actif).length, "articles en ligne", "#articles")}
+      ${unique
+        ? kpi(articles.filter((a) => a.actif && a.declinaisons.some((d) => d.stock > 0)).length, "pièces en vente", "#articles")
+        : kpi(articles.filter((a) => a.actif).length, "articles en ligne", "#articles")}
+      ${unique ? kpi(vendus, "pièces vendues", "#articles") : ""}
       ${kpi(euros(ca), "de ventes (100 dernières)", "#ventes")}
       ${stockBas ? kpi(stockBas, "articles épuisés", "#articles", true) : ""}
     </div>
@@ -512,7 +620,8 @@ async function tableauBoutique(requete, env, site, marque, url) {
       ${lignesVentes ? `<div class="tableau"><table><tr><th>N°</th><th>Client</th><th>Articles et livraison</th><th>Total</th><th>État</th></tr>${lignesVentes}</table></div>` : "<p>Aucune commande pour l'instant.</p>"}
       <p class="doux">Passez la commande à « Expédiée » avec le numéro de suivi : le client le retrouve sur la page de sa commande.</p></section>
 
-    <section class="carte" id="articles"><h2>Articles</h2>
+    ${!choisi && !articles.length ? carteMode(site, mode) : ""}
+    ${unique ? sectionPiecesUniques(site, lignesArticles, categories) : `<section class="carte" id="articles"><h2>Articles</h2>
       ${lignesArticles ? `<div class="tableau"><table><tr><th></th><th>Article</th><th>Prix</th><th>Stock</th><th>Site</th><th></th></tr>${lignesArticles}</table></div>` : "<p>Votre boutique est vide : ajoutez votre premier article ci-dessous.</p>"}
       <h2 style="margin-top:24px">Ajouter un article</h2>
       <form method="post" action="${lien(site, "/article")}">
@@ -524,7 +633,8 @@ async function tableauBoutique(requete, env, site, marque, url) {
         <label>Tailles <small>Séparées par des virgules. Vide = taille unique.</small><input name="tailles" value="${TAILLES_COURANTES.slice(1, 5).join(", ")}" maxlength="200"></label>
         <label>Couleurs <small>Séparées par des virgules. Vide = une seule couleur.</small><input name="couleurs" maxlength="200" placeholder="Ex. : Écru, Noir"></label>
         <label>Stock de départ par taille et couleur<input name="stock" inputmode="numeric" value="1" style="max-width:120px"></label>
-        <button>Ajouter, puis ajouter les photos</button></form></section>
+        <button>Ajouter, puis ajouter les photos</button></form>
+      ${choisi || articles.length ? formulaireMode(site, mode) : ""}</section>`}
 
     <section class="carte" id="retours"><h2>Retours</h2>
       <p class="doux">Vos clients ont ${l.retours_jours} jours après réception pour changer d'avis (droit de rétractation). Ils font leur demande depuis la page « Retours » de votre site.</p>
@@ -553,10 +663,84 @@ async function tableauBoutique(requete, env, site, marque, url) {
         <button>Enregistrer</button></form></section>` }));
 }
 
+const optionsTailles = () => `<datalist id="tailles">${[...new Set(TAILLES_PROPOSEES)].map((t) => `<option value="${t}">`).join("")}</datalist>`;
+const optionsEtats = (choisi = "Très bon état") => ETATS.map((e) => `<option ${e === choisi ? "selected" : ""}>${e}</option>`).join("");
+
+function carteMode(site, mode) {
+  const choix = (valeur, titre, texte) => `<button name="mode" value="${valeur}" class="${valeur === mode ? "" : "secondaire"}" style="text-align:left;padding:18px;height:auto;white-space:normal;display:block;width:100%"><strong style="display:block;font-size:1.05rem">${titre}</strong><span style="font-weight:400">${texte}</span></button>`;
+  return `<section class="carte" style="border-color:var(--p)"><h2>Comment vendez-vous ?</h2>
+    <form method="post" action="${lien(site, "/mode")}" class="grille2">
+      ${choix("unique", "Des pièces uniques", "Seconde main, dépôt-vente, vintage : chaque vêtement est unique, avec sa taille. Il disparaît de la boutique dès qu'il est vendu.")}
+      ${choix("stock", "Des articles en stock", "Le même article en plusieurs tailles et couleurs, avec des quantités.")}
+    </form><p class="doux">Vous pourrez changer plus tard.</p></section>`;
+}
+function formulaireMode(site, mode) {
+  return `<form method="post" action="${lien(site, "/mode")}" class="actions" style="margin-top:22px;align-items:center">
+    <span class="doux">Type de boutique : <strong>${mode === "unique" ? "pièces uniques" : "articles en stock"}</strong></span>
+    <button class="petit secondaire" name="mode" value="${mode === "unique" ? "stock" : "unique"}">Passer en ${mode === "unique" ? "articles en stock (tailles et quantités)" : "pièces uniques (seconde main)"}</button></form>`;
+}
+
+/** Pièces uniques : ajout en 30 secondes depuis le téléphone (photos, titre, taille, état, prix), puis la liste. */
+function sectionPiecesUniques(site, lignesArticles, categories) {
+  return `<section class="carte" id="ajouter"><h2>Mettre une pièce en vente</h2>
+    <form method="post" action="${lien(site, "/article")}" enctype="multipart/form-data" id="ajout-rapide">
+      <label>Photos <small>La première est celle de la boutique. Lumière du jour, fond uni.</small><input type="file" name="photos" accept="image/*" multiple></label>
+      <div id="apercu-photos" class="vignettes" style="margin-bottom:10px"></div>
+      <label>Titre *<input name="nom" required maxlength="120" placeholder="Ex. : Veste en jean Levi's"></label>
+      <div class="grille2"><label>Taille *<input name="taille" required maxlength="30" list="tailles" placeholder="Ex. : M ou 38" autocomplete="off">${optionsTailles()}</label>
+      <label>État *<select name="etat">${optionsEtats()}</select></label></div>
+      <div class="grille2"><label>Prix *<input name="prix" required inputmode="decimal" placeholder="Ex. : 18"></label>
+      <label>Marque <small>Facultatif</small><input name="marque" maxlength="60"></label></div>
+      <details><summary class="doux" style="margin-bottom:10px">Plus de détails (catégorie, description, ancien prix)</summary>
+        <label>Catégorie <small>« Vestes », « Robes »… pour ranger la boutique</small><input name="categorie" maxlength="60" list="categories"><datalist id="categories">${categories.map((c) => `<option value="${echapper(c)}">`).join("")}</datalist></label>
+        <label>Description <small>Matière, mesures, petit défaut éventuel…</small><textarea name="description" rows="3" maxlength="2000"></textarea></label>
+        <label>Prix neuf ou ancien prix <small>Affiché barré</small><input name="prix_barre" inputmode="decimal"></label>
+      </details>
+      <button style="width:100%">Mettre en vente</button> <p id="etat-ajout" class="doux" aria-live="polite"></p></form>
+    <script>
+      // Photos réduites (1600 px, JPEG) sur le téléphone, puis envoyées une à une après la création de l'article.
+      const formAjout = document.getElementById("ajout-rapide"), apercu = document.getElementById("apercu-photos");
+      formAjout.photos.addEventListener("change", () => {
+        apercu.replaceChildren(...[...formAjout.photos.files].slice(0, ${MAX_PHOTOS_ARTICLE}).map((f) => { const i = document.createElement("img"); i.src = URL.createObjectURL(f); i.style.cssText = "width:72px;height:90px;object-fit:cover;border-radius:8px"; return i; }));
+      });
+      formAjout.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const etat = document.getElementById("etat-ajout"), bouton = formAjout.querySelector("button");
+        bouton.disabled = true; etat.textContent = "Enregistrement…";
+        try {
+          const champs = new FormData(formAjout); champs.delete("photos");
+          const rep = await fetch(formAjout.action, { method: "POST", body: new URLSearchParams(champs), credentials: "same-origin" });
+          const m = rep.url.match(/\\/article\\/([0-9]+)/);
+          if (!m) { location.href = rep.url; return; }
+          const fichiers = [...formAjout.photos.files].slice(0, ${MAX_PHOTOS_ARTICLE});
+          for (const [i, fichier] of fichiers.entries()) {
+            etat.textContent = "Photo " + (i + 1) + "/" + fichiers.length + "…";
+            const img = await createImageBitmap(fichier);
+            const r = Math.min(1, 1600 / Math.max(img.width, img.height));
+            const c = new OffscreenCanvas(Math.round(img.width * r), Math.round(img.height * r));
+            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+            const fd = new FormData();
+            fd.append("photo", await c.convertToBlob({ type: "image/jpeg", quality: 0.84 }), "photo.jpg");
+            await fetch(formAjout.action + "/" + m[1] + "/photo", { method: "POST", body: fd, credentials: "same-origin" });
+          }
+          location.href = "${lien(site, "?ajoute=1#ajouter")}";
+        } catch (e) { etat.textContent = "Échec : " + (e.message || "réessayez"); bouton.disabled = false; }
+      });
+    </script></section>
+
+    <section class="carte" id="articles"><h2>Mes pièces</h2>
+      ${lignesArticles ? `<div>${lignesArticles}</div>` : "<p>Aucune pièce pour l'instant : mettez la première en vente ci-dessus.</p>"}
+      <p class="doux">Une pièce vendue en boutique ? Ouvrez-la et cliquez « Marquer comme vendue » pour la retirer du site.</p>
+      ${formulaireMode(site, "unique")}</section>`;
+}
+
 async function pageArticle(env, site, id, marque, url) {
   const a = (await articlesDuSite(env, site, { tous: true })).find((x) => x.id === id);
   if (!a) return redirection(lien(site, "#articles"));
   const erreur = { prix: "Prix invalide : écrivez par exemple 49,90.", photo: "Photo refusée (JPEG, PNG ou WebP, 1,5 Mo maximum).", photos: `${MAX_PHOTOS_ARTICLE} photos maximum par article.` }[url.searchParams.get("erreur")];
+  const { mode } = await modeBoutique(env, site);
+  const unique = mode === "unique";
+  const piece = a.declinaisons[0];
   const stocks = a.declinaisons.map((d) => `<tr><td>${echapper(d.taille || "Taille unique")}</td><td>${echapper(d.couleur || "—")}</td>
     <td><input name="stock_${d.id}" type="number" min="0" max="99999" value="${d.stock}" style="max-width:110px;margin:0"></td></tr>`).join("");
   return html(pageGestion({ marque, sousTitre: "Espace client", titre: a.nom, onglets: [{ href: lien(site, "#articles"), libelle: "← Ma boutique" }],
@@ -590,8 +774,15 @@ async function pageArticle(env, site, id, marque, url) {
         });
       </script>` : ""}</section>
 
+    ${unique ? `<section class="carte"><h2>Vente</h2>
+      ${piece && piece.stock > 0
+        ? `<p class="badge ok">En vente sur le site</p><form method="post" action="${lien(site, `/article/${id}/vendu`)}"><button class="secondaire">Marquer comme vendue</button> <span class="doux">Vendue en boutique ou ailleurs : elle disparaît du site.</span></form>`
+        : `<p class="badge ko">Vendue</p><form method="post" action="${lien(site, `/article/${id}/remettre`)}"><button class="secondaire">Remettre en vente</button> <span class="doux">Après un retour, par exemple.</span></form>`}</section>` : ""}
     <section class="carte"><h2>Informations</h2>
       <form method="post" action="${lien(site, `/article/${id}`)}">
+        ${unique ? `<div class="grille2"><label>Taille *<input name="taille" required maxlength="30" list="tailles" value="${echapper(piece?.taille || "")}">${optionsTailles()}</label>
+        <label>État<select name="etat">${optionsEtats(a.etat || "Très bon état")}</select></label></div>
+        <label>Marque<input name="marque" maxlength="60" value="${echapper(a.marque)}"></label>` : ""}
         <div class="grille2"><label>Nom *<input name="nom" required maxlength="120" value="${echapper(a.nom)}"></label>
         <label>Catégorie<input name="categorie" maxlength="60" value="${echapper(a.categorie)}"></label></div>
         <div class="grille2"><label>Prix TTC *<input name="prix" required inputmode="decimal" value="${euros(a.prix).replace(" €", "")}"></label>
@@ -600,14 +791,14 @@ async function pageArticle(env, site, id, marque, url) {
         <label class="choix" style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="actif" value="oui" ${a.actif ? "checked" : ""} style="width:auto;margin:0"> Visible sur le site</label>
         <button>Enregistrer</button></form></section>
 
-    <section class="carte"><h2>Tailles, couleurs et stock</h2>
+    ${unique ? "" : `<section class="carte"><h2>Tailles, couleurs et stock</h2>
       <form method="post" action="${lien(site, `/article/${id}/stocks`)}">
         <div class="tableau"><table><tr><th>Taille</th><th>Couleur</th><th>En stock</th></tr>${stocks}</table></div>
         <button style="margin-top:12px">Enregistrer le stock</button></form>
       <form method="post" action="${lien(site, `/article/${id}/declinaison`)}" style="margin-top:20px">
         <div class="grille2"><label>Ajouter une taille<input name="taille" maxlength="30" placeholder="Ex. : XXL"></label><label>Couleur<input name="couleur" maxlength="40"></label></div>
         <label>Stock<input name="stock" type="number" min="0" value="1" style="max-width:110px"></label>
-        <button class="secondaire">Ajouter</button></form></section>
+        <button class="secondaire">Ajouter</button></form></section>`}
 
     <section class="carte"><form method="post" action="${lien(site, `/article/${id}/supprimer`)}" onsubmit="return confirm('Supprimer définitivement cet article et ses photos ?')">
       <button class="danger">Supprimer l'article</button> <span class="doux">Pour le retirer seulement un temps, décochez plutôt « Visible sur le site ».</span></form></section>` }));
@@ -620,6 +811,11 @@ async function actionBoutique(requete, env, site, chemin, url) {
   const retour = (suite = "") => redirection(lien(site, suite));
   let m;
 
+  if (chemin === "/mode") {
+    const mode = champ(f, "mode");
+    if (mode === "unique" || mode === "stock") await ecrire(env, site, "boutique_mode", mode);
+    return retour("?mode=ok#articles");
+  }
   if (chemin === "/article") {
     const nombre = await env.DB.prepare("SELECT COUNT(*) AS n FROM articles WHERE site = ?").bind(site).first("n");
     if (nombre >= MAX_ARTICLES) return new Response(`${MAX_ARTICLES} articles maximum.`, { status: 400 });
@@ -627,9 +823,16 @@ async function actionBoutique(requete, env, site, chemin, url) {
     const nom = champ(f, "nom").slice(0, 120);
     if (!nom || !prix) return retour("?article=invalide#articles");
     const barre = centimes(champ(f, "prix_barre"));
-    const r = await env.DB.prepare("INSERT INTO articles (site, nom, description, categorie, prix, prix_barre) VALUES (?, ?, ?, ?, ?, ?)")
-      .bind(site, nom, champ(f, "description").slice(0, 2000), champ(f, "categorie").slice(0, 60), prix, barre && barre > prix ? barre : null).run();
+    const { mode } = await modeBoutique(env, site);
+    const etat = ETATS.includes(champ(f, "etat")) ? champ(f, "etat") : "";
+    const r = await env.DB.prepare("INSERT INTO articles (site, nom, description, categorie, prix, prix_barre, etat, marque) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(site, nom, champ(f, "description").slice(0, 2000), champ(f, "categorie").slice(0, 60), prix, barre && barre > prix ? barre : null, mode === "unique" ? etat : "", champ(f, "marque").slice(0, 60)).run();
     const id = r.meta.last_row_id;
+    if (mode === "unique") {
+      // Une pièce = une taille, un exemplaire.
+      await env.DB.prepare("INSERT INTO declinaisons (site, article, taille, couleur, stock) VALUES (?, ?, ?, '', 1)").bind(site, id, champ(f, "taille").slice(0, 30)).run();
+      return retour(`/article/${id}`);
+    }
     const tailles = listeSeparee(champ(f, "tailles"), 20);
     const couleurs = listeSeparee(champ(f, "couleurs"), 20);
     const stock = Math.max(0, Math.min(99999, Number.parseInt(champ(f, "stock"), 10) || 0));
@@ -649,6 +852,17 @@ async function actionBoutique(requete, env, site, chemin, url) {
       const barre = centimes(champ(f, "prix_barre"));
       await env.DB.prepare("UPDATE articles SET nom = ?, categorie = ?, prix = ?, prix_barre = ?, description = ?, actif = ? WHERE id = ?")
         .bind(champ(f, "nom").slice(0, 120), champ(f, "categorie").slice(0, 60), prix, barre && barre > prix ? barre : null, champ(f, "description").slice(0, 2000), champ(f, "actif") === "oui" ? 1 : 0, id).run();
+      if (f.has("taille")) {
+        // Pièce unique : taille, état et marque modifiables ici.
+        await env.DB.prepare("UPDATE articles SET etat = ?, marque = ? WHERE id = ?").bind(ETATS.includes(champ(f, "etat")) ? champ(f, "etat") : "", champ(f, "marque").slice(0, 60), id).run();
+        await env.DB.prepare("UPDATE declinaisons SET taille = ? WHERE article = ? AND site = ?").bind(champ(f, "taille").slice(0, 30), id, site).run();
+      }
+    } else if (action === "/vendu") {
+      await env.DB.prepare("UPDATE declinaisons SET stock = 0 WHERE article = ? AND site = ?").bind(id, site).run();
+    } else if (action === "/remettre") {
+      // Pas pendant qu'un client est en train de la payer.
+      const enCours = await env.DB.prepare("SELECT 1 FROM lignes_ventes l JOIN ventes v ON v.id = l.vente WHERE l.article = ? AND v.reserve = 1 AND v.statut = 'en_attente'").bind(id).first();
+      if (!enCours) await env.DB.prepare("UPDATE declinaisons SET stock = 1 WHERE article = ? AND site = ? AND stock <= 0").bind(id, site).run();
     } else if (action === "/stocks") {
       for (const [k, v] of f) {
         const d = k.match(/^stock_(\d+)$/);

@@ -301,7 +301,7 @@ const faqLd = {
           ajouter(ligne) {
             const l = window.Panier.lire();
             const deja = l.find((x) => x.declinaison === ligne.declinaison);
-            if (deja) deja.quantite = Math.min(20, deja.quantite + ligne.quantite); else l.push(ligne);
+            if (deja) deja.quantite = ligne.unique ? 1 : Math.min(20, deja.quantite + ligne.quantite); else l.push(ligne);
             window.Panier.ecrire(l);
           },
           vider() { window.Panier.ecrire([]); },
