@@ -1,0 +1,99 @@
+{
+  "slug": "demo-metier-garage",
+  "projet_pages": "demo-metier-garage",
+  "entreprise": {
+    "nom": "Garage Moreau (exemple)",
+    "metier": "Garage automobile",
+    "ville": "Nîmes",
+    "code_postal": "30000",
+    "adresse": "1 avenue de l'Exemple",
+    "telephone": "04 00 00 00 00",
+    "email": "contact@exemple.fr",
+    "siret": "000 000 000 00000",
+    "forme_juridique": "Entreprise individuelle",
+    "dirigeant": "Paul Moreau",
+    "horaires": [
+      {
+        "jours": "Lundi au vendredi",
+        "heures": "8h - 12h et 14h - 18h30"
+      },
+      {
+        "jours": "Samedi",
+        "heures": "8h - 12h"
+      }
+    ],
+    "zone_intervention": [
+      "Nîmes",
+      "Caissargues",
+      "Bouillargues",
+      "Milhaud",
+      "Marguerittes",
+      "Saint-Gilles"
+    ]
+  },
+  "couleurs": {
+    "principale": "#1d3fd6",
+    "accent": "#ffcf24"
+  },
+  "style": "energique",
+  "animation": "aucune",
+  "avis": [],
+  "textes": {
+    "seo": {
+      "titre": "Garage automobile à Nîmes · Entretien et réparation · Garage Moreau",
+      "description": "Entretien, vidange, freins, pneus, climatisation et diagnostic à Nîmes. Devis gratuit, rendez-vous en ligne au Garage Moreau."
+    },
+    "accueil": {
+      "titre": "Votre garage à Nîmes, toutes marques",
+      "sous_titre": "Entretien, réparation et diagnostic, avec un devis clair avant chaque intervention.",
+      "appel_action": "Demander un devis gratuit"
+    },
+    "services": [
+      {
+        "titre": "Entretien et vidange",
+        "description": "Révision selon le carnet du constructeur, vidange, filtres et contrôle des niveaux."
+      },
+      {
+        "titre": "Freins et pneus",
+        "description": "Plaquettes, disques, pneumatiques et géométrie, pour rouler en sécurité."
+      },
+      {
+        "titre": "Diagnostic électronique",
+        "description": "Lecture des codes défaut et recherche de panne quand un voyant s'allume."
+      },
+      {
+        "titre": "Climatisation",
+        "description": "Recharge et contrôle du circuit de climatisation."
+      },
+      {
+        "titre": "Préparation au contrôle technique",
+        "description": "Vérification des points contrôlés et réparations avant le passage au contrôle."
+      }
+    ],
+    "a_propos": "Le Garage Moreau entretient et répare les véhicules de toutes marques à Nîmes. Avant chaque intervention, nous vous expliquons ce que nous avons trouvé et vous remettons un devis : rien n'est fait sans votre accord. Déposez votre véhicule le matin, nous vous appelons dès qu'il est prêt. Pour gagner du temps, prenez rendez-vous en ligne ou envoyez une photo du problème avec votre demande de devis.",
+    "points_forts": [
+      "Devis gratuit avant toute intervention",
+      "Toutes marques",
+      "Rendez-vous en ligne",
+      "Ouvert le samedi matin"
+    ],
+    "faq": [
+      {
+        "question": "Faites-vous un devis avant de réparer ?",
+        "reponse": "Oui, toujours. Rien n'est fait sans votre accord sur le devis."
+      },
+      {
+        "question": "Travaillez-vous sur toutes les marques ?",
+        "reponse": "Oui, nous entretenons et réparons les véhicules de toutes marques."
+      },
+      {
+        "question": "Êtes-vous ouverts le samedi ?",
+        "reponse": "Oui, le samedi de 8h à 12h."
+      },
+      {
+        "question": "Puis-je envoyer une photo du problème ?",
+        "reponse": "Oui : joignez jusqu'à 3 photos à votre demande de devis, cela nous aide à vous répondre plus vite."
+      }
+    ]
+  }
+}

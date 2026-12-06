@@ -2,6 +2,7 @@
 import Base from "../layouts/Base.astro";
 import Fond3D from "../components/Fond3D.astro";
 import { site, formEndpoint, apiSite, telLien } from "../site";
+import { voc, lienPlan } from "../vocabulaire";
 const e = site.entreprise;
 const t = site.textes;
 
@@ -43,8 +44,12 @@ const moyenne = site.avis.length ? site.avis.reduce((s, a) => s + a.note, 0) / s
         ) : (
           <div class="hero-carte">
             <div class="hero-carte-entete"><span class="point"></span>{e.nom}</div>
-            <p class="hero-carte-titre">Intervient à</p>
-            <ul class="puces">{e.zone_intervention.slice(0, 8).map((z) => <li>{z}</li>)}</ul>
+            <p class="hero-carte-titre">{voc.zoneTitre}</p>
+            {voc.surPlace ? (
+              <p class="hero-carte-adresse">{e.adresse && <>{e.adresse}<br /></>}{e.code_postal} {e.ville}<br /><a href={lienPlan} target="_blank" rel="noopener">Itinéraire ↗</a></p>
+            ) : (
+              <ul class="puces">{e.zone_intervention.slice(0, 8).map((z) => <li>{z}</li>)}</ul>
+            )}
             <p class="hero-carte-titre">Horaires</p>
             <ul class="horaires">{e.horaires.map((h) => <li><span>{h.jours}</span><strong>{h.heures}</strong></li>)}</ul>
             <a class="hero-carte-tel" href={telLien}>{e.telephone}</a>
@@ -64,8 +69,8 @@ const moyenne = site.avis.length ? site.avis.reduce((s, a) => s + a.note, 0) / s
   <section id="services" class="section-alt">
     <div class="conteneur">
       <div class="entete-section revele">
-        <span class="surtitre">Services</span>
-        <h2>Ce que nous faisons pour vous</h2>
+        <span class="surtitre">{voc.servicesNav}</span>
+        <h2>{voc.servicesTitre}</h2>
       </div>
       <div class="services">
         {t.services.map((s, i) => (
@@ -93,10 +98,18 @@ const moyenne = site.avis.length ? site.avis.reduce((s, a) => s + a.note, 0) / s
         <ul class="atouts">
           {t.points_forts.map((p) => <li><span class="coche"><Fragment set:html={coche} /></span>{p}</li>)}
         </ul>
-        <div class="zone">
-          <p><strong>Zone d'intervention</strong> · {e.zone_intervention.length} communes</p>
-          <ul class="puces">{e.zone_intervention.map((z) => <li>{z}</li>)}</ul>
-        </div>
+        {voc.surPlace ? (
+          <div class="zone">
+            <p><strong>Adresse</strong></p>
+            <p>{e.adresse && <>{e.adresse}, </>}{e.code_postal} {e.ville} · <a href={lienPlan} target="_blank" rel="noopener">Voir le plan ↗</a></p>
+            {e.zone_intervention.length > 1 && <p class="doux-zone">Clients de {e.zone_intervention.slice(0, 6).join(", ")}{e.zone_intervention.length > 6 ? "…" : ""}</p>}
+          </div>
+        ) : (
+          <div class="zone">
+            <p><strong>Zone d'intervention</strong> · {e.zone_intervention.length} communes</p>
+            <ul class="puces">{e.zone_intervention.map((z) => <li>{z}</li>)}</ul>
+          </div>
+        )}
       </div>
     </div>
   </section>
@@ -106,8 +119,8 @@ const moyenne = site.avis.length ? site.avis.reduce((s, a) => s + a.note, 0) / s
     <section id="realisations" class="section-alt" hidden={site.photos.realisations.length === 0}>
       <div class="conteneur">
         <div class="entete-section">
-          <span class="surtitre">Réalisations</span>
-          <h2>Quelques chantiers récents</h2>
+          <span class="surtitre">{voc.realisationsSurtitre}</span>
+          <h2>{voc.realisationsTitre}</h2>
         </div>
         <div class="galerie" id="galerie-liste">
           {site.photos.realisations.map((r) => (
@@ -126,9 +139,9 @@ const moyenne = site.avis.length ? site.avis.reduce((s, a) => s + a.note, 0) / s
     <section id="tarifs" class="tarifs" hidden>
       <div class="conteneur">
         <div class="entete-section">
-          <span class="surtitre">Tarifs</span>
-          <h2>Des prix clairs, sans surprise</h2>
-          <p>Prix indicatifs : le montant exact vous est confirmé avant toute intervention.</p>
+          <span class="surtitre">{voc.tarifsSurtitre}</span>
+          <h2>{voc.tarifsTitre}</h2>
+          <p>{voc.tarifsNote}</p>
         </div>
         <div class="tarifs-grille" id="tarifs-liste"></div>
       </div>
@@ -224,13 +237,11 @@ const moyenne = site.avis.length ? site.avis.reduce((s, a) => s + a.note, 0) / s
     <section id="rendez-vous">
       <div class="conteneur rdv-grille">
         <div class="revele">
-          <span class="surtitre">Rendez-vous</span>
-          <h2>Choisissez votre créneau</h2>
-          <p class="rdv-intro">Indiquez le jour et le moment qui vous arrangent : nous vous rappelons pour confirmer l'heure exacte.</p>
+          <span class="surtitre">{voc.rdvSurtitre}</span>
+          <h2>{voc.rdvTitre}</h2>
+          <p class="rdv-intro">{voc.rdvIntro}</p>
           <ul class="atouts">
-            <li><span class="coche"><Fragment set:html={coche} /></span>Réponse rapide</li>
-            <li><span class="coche"><Fragment set:html={coche} /></span>Devis gratuit</li>
-            <li><span class="coche"><Fragment set:html={coche} /></span>Sans engagement</li>
+            {voc.rdvAtouts.map((a) => <li><span class="coche"><Fragment set:html={coche} /></span>{a}</li>)}
           </ul>
         </div>
         <form class="formulaire revele" method="post" action={`${apiSite}/rendez-vous`}>
@@ -253,7 +264,7 @@ const moyenne = site.avis.length ? site.avis.reduce((s, a) => s + a.note, 0) / s
           </div>
           <label>E-mail <small>(facultatif)</small><input name="email" type="email" autocomplete="email" /></label>
           <label>Précisions <small>(facultatif)</small><textarea name="message" rows="3"></textarea></label>
-          <button class="bouton" type="submit">Demander ce rendez-vous</button>
+          <button class="bouton" type="submit">{voc.rdvBouton}</button>
           <p class="mention">Vos données servent uniquement à organiser le rendez-vous. <a href="/mentions-legales/">En savoir plus</a>.</p>
           <p class="retour" id="retour-rdv" role="status"></p>
         </form>
@@ -324,9 +335,11 @@ const moyenne = site.avis.length ? site.avis.reduce((s, a) => s + a.note, 0) / s
           <label>E-mail <small>(facultatif)</small><input name="email" type="email" autocomplete="email" /></label>
           <label>Prestation<select name="prestation"><option value="">Autre demande</option>{t.services.map((s) => <option>{s.titre}</option>)}</select></label>
           <label>Votre demande<textarea name="message" rows="5" required placeholder="Décrivez votre besoin en quelques mots"></textarea></label>
-          <label class="photos-devis">Photos <small>(facultatif, 3 au plus : elles aident à chiffrer le devis)</small>
-            <input name="photos" type="file" accept="image/*" multiple />
-          </label>
+          {voc.photosDevis && (
+            <label class="photos-devis">Photos <small>(facultatif, 3 au plus : {voc.photosDevis})</small>
+              <input name="photos" type="file" accept="image/*" multiple />
+            </label>
+          )}
           <p class="mention" id="photos-choisies" hidden></p>
           <button class="bouton" type="submit">Envoyer ma demande</button>
           <p class="mention">Vos données servent uniquement à répondre à votre demande. <a href="/mentions-legales/">En savoir plus</a>.</p>
@@ -339,7 +352,7 @@ const moyenne = site.avis.length ? site.avis.reduce((s, a) => s + a.note, 0) / s
             else if (p.get("erreur")) { zone.textContent = "L'envoi n'a pas fonctionné. Appelez-nous directement, merci."; zone.className = "ko"; }
             // Photos : 3 au plus, réduites à 1600 px (JPEG) avant l'envoi, pour un envoi rapide depuis un téléphone.
             const formContact = document.getElementById("form-contact");
-            const champPhotos = formContact.querySelector("[name=photos]");
+            const champPhotos = formContact.querySelector("[name=photos]") || { files: [], addEventListener() {} };
             const infoPhotos = document.getElementById("photos-choisies");
             let reduites = false;
             champPhotos.addEventListener("change", () => {

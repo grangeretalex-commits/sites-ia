@@ -1,0 +1,102 @@
+{
+  "slug": "demo-metier-coiffure",
+  "projet_pages": "demo-metier-coiffure",
+  "entreprise": {
+    "nom": "Salon Léa (exemple)",
+    "metier": "Coiffeuse",
+    "ville": "Montpellier",
+    "code_postal": "34000",
+    "adresse": "1 rue de l'Exemple",
+    "telephone": "04 00 00 00 00",
+    "email": "contact@exemple.fr",
+    "siret": "000 000 000 00000",
+    "forme_juridique": "Entreprise individuelle",
+    "dirigeant": "Léa Martin",
+    "horaires": [
+      {
+        "jours": "Mardi au vendredi",
+        "heures": "9h - 19h"
+      },
+      {
+        "jours": "Samedi",
+        "heures": "9h - 17h"
+      },
+      {
+        "jours": "Dimanche et lundi",
+        "heures": "Fermé"
+      }
+    ],
+    "zone_intervention": [
+      "Montpellier",
+      "Castelnau-le-Lez",
+      "Lattes",
+      "Pérols",
+      "Juvignac"
+    ]
+  },
+  "couleurs": {
+    "principale": "#8a3b2e",
+    "accent": "#e9b872"
+  },
+  "style": "chaleureux",
+  "animation": "aucune",
+  "avis": [],
+  "textes": {
+    "seo": {
+      "titre": "Salon de coiffure à Montpellier · Salon Léa",
+      "description": "Coupe, couleur, mèches et coiffure de mariage à Montpellier. Prenez rendez-vous en ligne au Salon Léa, du mardi au samedi."
+    },
+    "accueil": {
+      "titre": "Votre salon de coiffure à Montpellier",
+      "sous_titre": "Coupes, couleurs et coiffures de fête, dans un salon calme où l'on prend le temps de vous écouter.",
+      "appel_action": "Prendre rendez-vous"
+    },
+    "services": [
+      {
+        "titre": "Coupe femme",
+        "description": "Shampooing, coupe et brushing adaptés à votre visage et à votre quotidien. On en parle avant de couper."
+      },
+      {
+        "titre": "Coupe homme et barbe",
+        "description": "Coupe aux ciseaux ou à la tondeuse, finitions soignées et taille de barbe."
+      },
+      {
+        "titre": "Couleur et mèches",
+        "description": "Coloration, balayage ou mèches, avec un diagnostic de vos cheveux avant de commencer."
+      },
+      {
+        "titre": "Coiffure de mariage et de soirée",
+        "description": "Chignons et coiffures pour vos grands jours, avec un essai sur rendez-vous."
+      },
+      {
+        "titre": "Soins du cheveu",
+        "description": "Soins profonds pour cheveux secs, abîmés ou colorés, conseillés selon votre type de cheveux."
+      }
+    ],
+    "a_propos": "Le Salon Léa vous accueille au cœur de Montpellier, du mardi au samedi. Ici, chaque rendez-vous commence par un vrai échange : ce que vous aimez, ce que vous voulez changer, le temps que vous avez le matin pour vous coiffer. Nous vous proposons ensuite une coupe ou une couleur qui vous ressemble, et des conseils simples pour la garder belle chez vous. Les rendez-vous se prennent par téléphone ou directement en ligne, en quelques secondes.",
+    "points_forts": [
+      "Un temps d'échange avant chaque prestation",
+      "Rendez-vous en ligne en quelques secondes",
+      "Conseils pour entretenir votre coiffure chez vous",
+      "Ouvert le samedi"
+    ],
+    "faq": [
+      {
+        "question": "Faut-il prendre rendez-vous ?",
+        "reponse": "C'est préférable : vous choisissez votre créneau en ligne ou par téléphone, et vous n'attendez pas au salon."
+      },
+      {
+        "question": "Êtes-vous ouverts le samedi ?",
+        "reponse": "Oui, le samedi de 9h à 17h. Le salon est fermé le dimanche et le lundi."
+      },
+      {
+        "question": "Peut-on faire un essai pour un mariage ?",
+        "reponse": "Oui, un essai se prévoit sur rendez-vous quelques semaines avant le jour J. Appelez-nous pour en parler."
+      },
+      {
+        "question": "Combien de temps dure une couleur ?",
+        "reponse": "Cela dépend de la longueur et de la technique. Nous vous donnons une durée précise au moment de la prise de rendez-vous."
+      }
+    ]
+  }
+}
