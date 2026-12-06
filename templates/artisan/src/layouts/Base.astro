@@ -3,7 +3,7 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/manrope";
 import "@fontsource-variable/fraunces";
 import "../styles/sections.css";
-import { site, telLien, initiales } from "../site";
+import { site, telLien, initiales, apiSite } from "../site";
 const { titre, description } = Astro.props;
 const e = site.entreprise;
 
@@ -155,6 +155,7 @@ const faqLd = {
           <a href="/#a-propos">À propos</a>
           {site.photos.realisations.length > 0 && <a href="/#realisations">Réalisations</a>}
           <a href="/#faq">Questions</a>
+          {apiSite && <a href="/#rendez-vous">Rendez-vous</a>}
           <a href="/#contact">Contact</a>
         </nav>
         <a class="bouton" href={telLien}>
@@ -163,6 +164,7 @@ const faqLd = {
         </a>
       </div>
     </header>
+    {apiSite && <div class="annonce" id="annonce" role="status" hidden></div>}
     <main><slot /></main>
     <footer class="pied">
       <div class="conteneur">
@@ -190,11 +192,55 @@ const faqLd = {
     </footer>
     <div class="appel-mobile">
       <a class="bouton" href={telLien}>Appeler</a>
-      <a class="bouton secondaire" href="/#contact">Devis</a>
+      <a class="bouton secondaire" href={apiSite ? "/#rendez-vous" : "/#contact"}>{apiSite ? "Rendez-vous" : "Devis"}</a>
     </div>
     <script is:inline>
       const obs = new IntersectionObserver((entrees) => entrees.forEach((x) => { if (x.isIntersecting) { x.target.classList.add("visible"); obs.unobserve(x.target); } }), { threshold: 0.12 });
       document.querySelectorAll(".revele").forEach((el) => obs.observe(el));
     </script>
+    {apiSite && (
+      <script is:inline define:vars={{ apiSite }}>
+        // Contenu modifiable par l'artisan depuis son espace : bandeau, actualités, avis validés.
+        const el = (tag, cls, texte) => { const n = document.createElement(tag); if (cls) n.className = cls; if (texte != null) n.textContent = texte; return n; };
+        const dateFr = (d) => new Date(d.replace(" ", "T") + "Z").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+        fetch(`${apiSite}/contenu`).then((r) => (r.ok ? r.json() : null)).then((c) => {
+          if (!c) return;
+          const annonce = document.getElementById("annonce");
+          if (annonce && c.annonce) { annonce.textContent = c.annonce; annonce.hidden = false; }
+          const actus = document.getElementById("actus-liste");
+          if (actus && c.actualites.length) {
+            c.actualites.forEach((a) => {
+              const art = el("article", "actu");
+              art.append(el("time", "", dateFr(a.publie_le)), el("h3", "", a.titre), el("p", "", a.texte));
+              actus.append(art);
+            });
+            document.getElementById("actualites").hidden = false;
+          }
+          const avis = document.getElementById("avis-liste");
+          if (avis && c.avis.length) {
+            c.avis.forEach((a) => {
+              const b = el("blockquote");
+              const et = el("p", "etoiles", "★".repeat(a.note));
+              et.setAttribute("aria-label", `${a.note} sur 5`);
+              et.append(el("span", "", "★".repeat(5 - a.note)));
+              b.append(et, el("p", "", `« ${a.texte} »`), el("cite", "", a.auteur));
+              avis.prepend(b);
+            });
+            document.getElementById("avis-vide")?.remove();
+          }
+        }).catch(() => {});
+        // Messages de retour après l'envoi d'un avis ou d'une demande de rendez-vous.
+        const p = new URLSearchParams(location.search);
+        const retour = (id, cle, ok, ko) => {
+          const z = document.getElementById(id);
+          if (!z || !p.get(cle)) return;
+          const reussi = p.get(cle) === "1";
+          z.textContent = reussi ? ok : ko;
+          z.className = "retour " + (reussi ? "ok" : "ko");
+        };
+        retour("retour-avis", "avis", "Merci pour votre avis ! Il sera publié après vérification.", "Votre avis n'a pas pu être envoyé : vérifiez la note, le nom et le texte.");
+        retour("retour-rdv", "rdv", "Merci, votre demande de rendez-vous est envoyée. Nous vous rappelons pour confirmer.", "La demande n'a pas pu être envoyée : vérifiez la date, le nom et le téléphone.");
+      </script>
+    )}
   </body>
 </html>

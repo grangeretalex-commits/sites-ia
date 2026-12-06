@@ -108,3 +108,33 @@
   #retour-formulaire.ko { color: #b91c1c; }
   @media (max-width: 900px) { .contact-grille { grid-template-columns: 1fr; } }
   @media (max-width: 520px) { .duo { grid-template-columns: 1fr; } }
+
+  /* ---------- Contenu dynamique : bandeau, actualités, avis, rendez-vous ---------- */
+  .annonce { background: var(--accent); color: #111; text-align: center; font-weight: 700; padding: 12px 20px; font-size: .98rem; }
+  .actus { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+  .actu { background: var(--carte); border: 1px solid var(--trait); border-radius: var(--rayon); padding: 26px; box-shadow: var(--ombre); }
+  .actu time { font-size: .82rem; text-transform: uppercase; letter-spacing: .08em; color: var(--doux); }
+  .actu h3 { margin: 8px 0 10px; font-size: 1.2rem; }
+  .actu p { margin: 0; white-space: pre-line; color: var(--doux); }
+  .avis-vide { color: var(--doux); }
+  .donner-avis { margin-top: 28px; max-width: 560px; }
+  .donner-avis > summary { list-style: none; cursor: pointer; display: inline-flex; }
+  .donner-avis > summary::-webkit-details-marker { display: none; }
+  .donner-avis[open] > summary { margin-bottom: 18px; }
+  .donner-avis .formulaire { box-shadow: var(--ombre); border: 1px solid var(--trait); }
+  .notation { border: 0; padding: 0; margin: 0 0 16px; }
+  .notation legend { font-weight: 600; font-size: .92rem; margin-bottom: 6px; padding: 0; }
+  .choix-etoiles { display: inline-flex; flex-direction: row-reverse; gap: 4px; }
+  .notation input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .formulaire .notation label { font-size: 2rem; line-height: 1; color: var(--trait); cursor: pointer; margin: 0; transition: color .1s ease, transform .1s ease; }
+  .choix-etoiles input:checked ~ label, .choix-etoiles label:hover, .choix-etoiles label:hover ~ label { color: #f5a524; }
+  .notation input:focus-visible + label { outline: 2px solid var(--principale); outline-offset: 2px; border-radius: 4px; }
+  .rdv-grille { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(32px, 6vw, 80px); align-items: start; }
+  .rdv-intro { color: var(--doux); font-size: 1.1rem; margin: 18px 0 26px; }
+  #rendez-vous .formulaire { box-shadow: var(--ombre); border: 1px solid var(--trait); }
+  .formulaire select { display: block; width: 100%; margin-top: 6px; padding: 13px 14px; border: 1.5px solid var(--trait); border-radius: calc(var(--rayon) * .6); font: inherit; background: var(--fond); color: var(--texte); }
+  .formulaire select:focus { outline: none; border-color: var(--principale); box-shadow: 0 0 0 4px color-mix(in srgb, var(--principale) 15%, transparent); }
+  .retour { font-weight: 700; margin: 12px 0 0; }
+  .retour.ok { color: #15803d; }
+  .retour.ko { color: #b91c1c; }
+  @media (max-width: 900px) { .rdv-grille { grid-template-columns: 1fr; } }

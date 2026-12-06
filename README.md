@@ -90,3 +90,16 @@ Avec le secret GitHub `STRIPE_SECRET_KEY` (clé de test `sk_test_…` d'abord), 
 
 Le workflow « Génération automatique des sites » prend chaque commande au statut `nouvelle`, fait rédiger les textes par Claude (`ANTHROPIC_API_KEY`), met le site en ligne, enregistre le fichier client dans le dépôt et envoie l'adresse du site par e-mail (`ALERTE_EMAIL`). La commande passe en `en_cours` (ou `a_verifier` en cas d'échec).
 Il est lancé tout de suite après chaque commande si le service de commandes a le secret `JETON_DECLENCHEUR` (jeton GitHub à granularité fine, dépôt sites-ia, droit Contents en écriture), sinon chaque heure.
+
+## Sites dynamiques (base de données)
+
+Chaque site client lit et envoie du contenu au Worker « commandes » (base D1) :
+
+- **Bandeau d'information** en haut du site (congés, fermeture, promotion).
+- **Actualités** publiées par l'artisan.
+- **Avis clients** laissés depuis le site, publiés seulement après validation de l'artisan.
+- **Demandes de rendez-vous** (date, moment, prestation), avec alerte par e-mail.
+
+L'artisan gère tout cela dans son espace : `https://commandes.pingouin2311.workers.dev/espace/<slug>`.
+Son mot de passe se crée dans `/admin/espaces` (bouton « Créer l'accès », affiché une seule fois).
+Le mot de passe d'administration ouvre aussi tous les espaces.
