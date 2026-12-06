@@ -1,0 +1,108 @@
+{
+  "slug": "demo-test-bordeaux",
+  "formule": "pro",
+  "demo": {
+    "pour": "test"
+  },
+  "entreprise": {
+    "nom": "Test",
+    "metier": "Élagueur",
+    "ville": "Bordeaux",
+    "code_postal": "33000",
+    "adresse": "",
+    "telephone": "u7865858",
+    "email": "",
+    "horaires": [
+      {
+        "jours": "Du lundi au vendredi",
+        "heures": "Sur rendez-vous"
+      }
+    ],
+    "zone_intervention": [
+      "Bordeaux",
+      "Le Bouscat",
+      "Bruges",
+      "Cenon",
+      "Eysines",
+      "Lormont",
+      "Floirac",
+      "Talence"
+    ]
+  },
+  "couleurs": {
+    "principale": "#2f5d3a",
+    "accent": "#d9a441"
+  },
+  "style": "nature",
+  "animation": "3d",
+  "photos": {
+    "realisations": []
+  },
+  "avis": [],
+  "textes": {
+    "seo": {
+      "titre": "Test, élagueur à Bordeaux et dans la métropole",
+      "description": "Test, élagueur à Bordeaux : élagage, abattage et entretien des arbres pour particuliers et professionnels au Bouscat, à Bruges, Cenon, Talence et alentours."
+    },
+    "accueil": {
+      "titre": "Élagage et entretien de vos arbres à Bordeaux",
+      "sous_titre": "Pour les particuliers et les professionnels de Bordeaux, du Bouscat, de Bruges, Cenon, Eysines, Lormont, Floirac et Talence.",
+      "appel_action": "Demander un devis"
+    },
+    "services": [
+      {
+        "titre": "Élagage",
+        "description": "Taille des branches pour alléger un arbre, dégager une toiture, une façade ou une ligne, ou redonner une forme équilibrée. Chaque intervention est adaptée à l'essence et à l'état de l'arbre."
+      },
+      {
+        "titre": "Abattage",
+        "description": "Abattage d'arbres dangereux, malades ou gênants, y compris dans les espaces restreints. Le travail est mené par étapes lorsque l'environnement l'exige."
+      },
+      {
+        "titre": "Dessouchage",
+        "description": "Retrait de la souche après abattage pour libérer le terrain. Vous pouvez ensuite replanter ou aménager l'espace."
+      },
+      {
+        "titre": "Taille de haies",
+        "description": "Taille et remise en forme de haies pour garder un jardin net et des limites de propriété dégagées."
+      },
+      {
+        "titre": "Évacuation des déchets verts",
+        "description": "Ramassage et évacuation des branches et résidus de coupe à la fin du chantier. Votre terrain est laissé propre."
+      }
+    ],
+    "a_propos": "Nous sommes Test, élagueur à Bordeaux. Nous intervenons auprès des particuliers et des professionnels pour l'entretien de leurs arbres : élagage, abattage, dessouchage, taille de haies et évacuation des déchets verts. Notre zone d'intervention couvre Bordeaux et plusieurs communes voisines : Le Bouscat, Bruges, Cenon, Eysines, Lormont, Floirac et Talence. Avant chaque chantier, nous prenons le temps d'examiner les arbres concernés et d'échanger avec vous sur vos attentes, afin de vous proposer une intervention adaptée. Nous travaillons du lundi au vendredi, sur rendez-vous. Pour toute question ou pour organiser une visite, contactez-nous par téléphone.",
+    "points_forts": [
+      "Intervention à Bordeaux et dans huit communes de la métropole",
+      "Particuliers et professionnels",
+      "Toutes les prestations courantes d'élagage, de l'élagage au dessouchage",
+      "Rendez-vous du lundi au vendredi"
+    ],
+    "faq": [
+      {
+        "question": "Intervenez-vous dans ma commune ?",
+        "reponse": "Nous intervenons à Bordeaux, au Bouscat, à Bruges, Cenon, Eysines, Lormont, Floirac et Talence. Si votre commune n'apparaît pas dans cette liste, appelez-nous pour en parler."
+      },
+      {
+        "question": "Quels sont vos horaires ?",
+        "reponse": "Nous travaillons du lundi au vendredi, uniquement sur rendez-vous. Appelez-nous pour convenir d'un créneau."
+      },
+      {
+        "question": "Travaillez-vous pour les professionnels ?",
+        "reponse": "Oui, nous intervenons aussi bien pour les particuliers que pour les professionnels."
+      },
+      {
+        "question": "Combien coûte un élagage ou un abattage ?",
+        "reponse": "Le prix dépend de la taille de l'arbre, de son accès et du travail à réaliser. Appelez-nous pour décrire votre besoin et obtenir un devis."
+      },
+      {
+        "question": "À quelle période faut-il élaguer un arbre ?",
+        "reponse": "La bonne période varie selon l'essence et le type de taille. Contactez-nous : nous vous conseillerons en fonction de vos arbres."
+      },
+      {
+        "question": "Évacuez-vous les branches après le chantier ?",
+        "reponse": "L'évacuation des déchets verts fait partie de nos prestations. Précisez-le lors de votre demande de devis."
+      }
+    ]
+  }
+}
