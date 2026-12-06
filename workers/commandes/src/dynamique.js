@@ -67,18 +67,43 @@ function cors() {
   return { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Max-Age": "86400" };
 }
 
+// ---------- Réglages du site ----------
+
+export async function lireReglage(env, site, cle) {
+  return (await env.DB.prepare("SELECT valeur FROM reglages WHERE site = ? AND cle = ?").bind(site, cle).first("valeur")) || null;
+}
+export async function ecrireReglage(env, site, cle, valeur) {
+  if (!valeur) return env.DB.prepare("DELETE FROM reglages WHERE site = ? AND cle = ?").bind(site, cle).run();
+  return env.DB.prepare(
+    "INSERT INTO reglages (site, cle, valeur) VALUES (?, ?, ?) ON CONFLICT (site, cle) DO UPDATE SET valeur = excluded.valeur, modifie_le = datetime('now')",
+  ).bind(site, cle, valeur).run();
+}
+
+/** Lien vers la fiche ou le formulaire d'avis Google : seules les adresses Google sont acceptées. */
+export function lienGoogleValide(texte) {
+  try {
+    const u = new URL(String(texte).trim());
+    if (u.protocol !== "https:") return null;
+    if (!/(^|\.)(google\.(com|fr|be|ch|lu|ca|re)|g\.page|goo\.gl)$/.test(u.hostname)) return null;
+    return u.toString().slice(0, 500);
+  } catch {
+    return null;
+  }
+}
+
 // ---------- API publique ----------
 
 async function contenu(env, site) {
-  const [annonce, actualites, avis, photos, tarifs] = await Promise.all([
+  const [annonce, actualites, avis, photos, tarifs, google] = await Promise.all([
     env.DB.prepare("SELECT texte FROM annonces WHERE site = ?").bind(site).first(),
     env.DB.prepare("SELECT titre, texte, publie_le FROM actualites WHERE site = ? ORDER BY id DESC LIMIT 6").bind(site).all(),
     env.DB.prepare("SELECT auteur, note, texte, recu_le FROM avis WHERE site = ? AND statut = 'publie' ORDER BY id DESC LIMIT 12").bind(site).all(),
     env.DB.prepare("SELECT id, legende FROM photos WHERE site = ? ORDER BY id DESC LIMIT 24").bind(site).all(),
     env.DB.prepare("SELECT categorie, intitule, prix, detail FROM tarifs WHERE site = ? ORDER BY ordre, id LIMIT 80").bind(site).all(),
+    lireReglage(env, site, "avis_google"),
   ]);
   return Response.json(
-    { annonce: annonce?.texte || null, actualites: actualites.results, avis: avis.results, photos: photos.results, tarifs: tarifs.results },
+    { annonce: annonce?.texte || null, actualites: actualites.results, avis: avis.results, photos: photos.results, tarifs: tarifs.results, avis_google: google },
     { headers: { ...cors(), "Cache-Control": "public, max-age=30" } },
   );
 }
@@ -286,6 +311,13 @@ async function espaceArtisan(requete, env, site, reste, marque) {
       }
       return retour;
     }
+    if (reste === "/avis-google") {
+      const brut = champ(f, "lien");
+      const lien = lienGoogleValide(brut);
+      if (brut && !lien) return redirection(`/espace/${site}?google=invalide#avis`);
+      await ecrireReglage(env, site, "avis_google", lien);
+      return redirection(`/espace/${site}${lien ? "?google=ok" : ""}#avis`);
+    }
     if (reste === "/actualites") {
       const titre = champ(f, "titre").slice(0, 120);
       const texte = champ(f, "texte").slice(0, 1500);
@@ -365,7 +397,7 @@ async function espaceArtisan(requete, env, site, reste, marque) {
   if (reste !== "" && reste !== "/") return new Response("Page introuvable.", { status: 404 });
 
   const q = (sql) => env.DB.prepare(sql).bind(site);
-  const [annonce, rdv, avis, actualites, messages, photos, agenda, tarifs] = await Promise.all([
+  const [annonce, rdv, avis, actualites, messages, photos, agenda, tarifs, google] = await Promise.all([
     q("SELECT texte FROM annonces WHERE site = ?").first(),
     q("SELECT * FROM rendez_vous WHERE site = ? ORDER BY statut = 'a_traiter' DESC, date_souhaitee, id DESC LIMIT 100").all(),
     q("SELECT * FROM avis WHERE site = ? ORDER BY statut = 'en_attente' DESC, id DESC LIMIT 100").all(),
@@ -374,6 +406,7 @@ async function espaceArtisan(requete, env, site, reste, marque) {
     q("SELECT id, legende FROM photos WHERE site = ? ORDER BY id DESC").all(),
     q("SELECT * FROM agendas WHERE site = ?").first(),
     q("SELECT * FROM tarifs WHERE site = ? ORDER BY ordre, id").all(),
+    lireReglage(env, site, "avis_google"),
   ]);
   const carteModif = await carteModifications(env, site);
   const lignesTarifs = tarifs.results
@@ -426,6 +459,7 @@ async function espaceArtisan(requete, env, site, reste, marque) {
   const aValider = avis.results.filter((a) => a.statut === "en_attente").length;
 
   const kpi = (valeur, libelle, lien, alerte) => `<a class="kpi${alerte ? " alerte" : ""}" href="${lien}"><b>${valeur}</b><span>${libelle}</span></a>`;
+  const etatGoogle = { ok: '<p class="badge ok">Bouton Google ajouté à votre site ✓</p>', invalide: '<p class="badge ko">Ce lien n\'est pas une adresse Google. Copiez le lien depuis votre fiche Google.</p>' }[new URL(requete.url).searchParams.get("google")] || "";
   return html(
     pageGestion({ marque, sousTitre: "Espace client", titre: `Mon site · ${site}`,
       onglets: [
@@ -456,7 +490,15 @@ async function espaceArtisan(requete, env, site, reste, marque) {
 
       <section class="carte" id="avis"><h2>Avis clients</h2>
         ${lignesAvis ? `<div class="tableau"><table><tr><th>Note</th><th>Avis</th><th>État</th></tr>${lignesAvis}</table></div>` : "<p>Aucun avis pour l'instant.</p>"}
-        <p class="doux">Un avis n'apparaît sur votre site qu'après avoir cliqué sur « Publier ».</p></section>
+        <p class="doux">Un avis n'apparaît sur votre site qu'après avoir cliqué sur « Publier ».</p>
+        <form method="post" action="/espace/${site}/avis-google" style="margin-top:22px;padding-top:18px;border-top:1px solid var(--l)">
+          <h3 style="margin:0 0 6px">Avis Google</h3>
+          ${etatGoogle}
+          <label>Lien vers votre fiche Google <small>Sur Google Maps, ouvrez votre fiche d'entreprise, touchez « Demander des avis » (ou « Partager le formulaire d'avis ») et collez le lien ici. Votre site affichera un bouton « Laisser un avis Google », et chaque client qui laisse un avis sur votre site sera invité à le publier aussi sur Google.</small>
+          <input name="lien" type="url" maxlength="500" placeholder="https://g.page/r/…/review" value="${echapper(google || "")}"></label>
+          <button>${google ? "Mettre à jour" : "Ajouter le bouton"}</button>${google ? ` <a class="bouton-lien" href="${echapper(google)}" target="_blank" rel="noopener">Tester le lien ↗</a>` : ""}
+          <p class="doux">Laissez vide puis enregistrez pour retirer le bouton.</p>
+        </form></section>
 
       <section class="carte" id="photos"><h2>Photos de vos réalisations</h2>
         <form method="post" action="/espace/${site}/photos" enctype="multipart/form-data" id="envoi-photo">

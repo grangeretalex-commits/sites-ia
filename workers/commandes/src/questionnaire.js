@@ -334,7 +334,7 @@ try {
   const p = new URLSearchParams(location.search);
   ["nom", "metier", "ville", "code_postal", "telephone"].forEach((k) => {
     const c = form.querySelector('[name="' + k + '"]');
-    if (c && p.get(k) && !c.value) c.value = p.get(k).slice(0, 100);
+    if (c && p.get(k)) c.value = p.get(k).slice(0, 100);
   });
 } catch {}
 
