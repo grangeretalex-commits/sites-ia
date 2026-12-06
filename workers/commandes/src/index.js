@@ -5,6 +5,7 @@ import { courriel } from "./email.js";
 import { apiModifications } from "./modifications.js";
 import { adminDemos, textePourProspect } from "./demos.js";
 import { adminRapport, envoyerRapports } from "./stats.js";
+import { apiDomaines } from "./domaines.js";
 
 // Worker « commandes » : questionnaire de commande public + espace d'administration.
 //
@@ -341,6 +342,8 @@ async function admin(requete, env, url, marque) {
   }
   const modifs = await apiModifications(requete, env, url);
   if (modifs) return modifs;
+  const domaines = await apiDomaines(requete, env, url, marque);
+  if (domaines) return domaines;
   const genere = url.pathname.match(/^\/admin\/api\/commande\/(\d+)\/genere$/);
   if (genere && requete.method === "POST") {
     const { ok, site, slug } = await requete.json();

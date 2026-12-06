@@ -134,3 +134,12 @@ test("assistant IA : historique nettoyé et consigne sans fait inventé", async 
   assert.match(c, /Ne donne jamais de prix/);
   assert.ok(c.includes(site.entreprise.telephone));
 });
+
+test("nom de domaine du client : validation", async () => {
+  const { domaineValide } = await import("../workers/commandes/src/domaines.js");
+  assert.equal(domaineValide("https://WWW.Plomberie-Dupont.fr/"), "www.plomberie-dupont.fr");
+  assert.equal(domaineValide("mon-entreprise.com"), "mon-entreprise.com");
+  assert.equal(domaineValide("site-x.pages.dev"), null);
+  assert.equal(domaineValide("pas un domaine"), null);
+  assert.equal(domaineValide("-x.fr"), null);
+});

@@ -1,0 +1,49 @@
+# Noms de domaine des clients : branchement sur Cloudflare Pages, suivi de la validation, retrait.
+# Déclenché tout de suite depuis l'espace client (secret JETON_DECLENCHEUR), et vérifié toutes les heures.
+name: Domaines des sites
+
+on:
+  repository_dispatch:
+    types: [brancher-domaine]
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: domaines-sites
+  cancel-in-progress: false
+
+jobs:
+  domaines:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Brancher, suivre et retirer les domaines
+        id: domaines
+        env:
+          ADMIN_MOT_DE_PASSE: ${{ secrets.ADMIN_MOT_DE_PASSE }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          COMMANDES_URL: ${{ vars.COMMANDES_URL }}
+          FORM_ENDPOINT: ${{ vars.FORM_ENDPOINT || 'https://commandes.pingouin2311.workers.dev/contact' }}
+        run: node scripts/domaines.mjs
+      - name: Enregistrer les fiches modifiées dans le dépôt
+        if: steps.domaines.outputs.fichiers != ''
+        run: |
+          git config user.name "domaines-sites"
+          git config user.email "domaines-sites@users.noreply.github.com"
+          git add clients/
+          git commit -m "Noms de domaine des clients : ${{ steps.domaines.outputs.fichiers }}"
+          for essai in 1 2 3 4 5; do
+            git pull --rebase && git push && exit 0
+            sleep $((essai * 5))
+          done
+          exit 1
