@@ -7,7 +7,7 @@ const titre = `${marque} · Le site de votre entreprise en 48 h, sans engagement
 const description = "Site professionnel pour artisans et indépendants : rédigé pour vous, en ligne en 48 h, visible sur Google. Dès 190 € puis 19 €/mois, sans engagement.";
 
 const etapes = [
-  { n: "1", titre: "Vous répondez au questionnaire", texte: "10 minutes, depuis votre téléphone : vos services, votre zone, vos horaires. Pas besoin de savoir écrire un site." },
+  { n: "1", titre: "Vous répondez au questionnaire", texte: "10 minutes, depuis votre téléphone : adresse, communes et services vous sont proposés. Pas besoin de savoir écrire un site." },
   { n: "2", titre: "Nous rédigeons et construisons", texte: "Textes écrits pour vos clients et pour Google, design au choix. Vous relisez avant toute mise en ligne." },
   { n: "3", titre: "Votre site est en ligne", texte: "En 48 h. Les demandes de vos clients arrivent directement chez vous. On s'occupe de tout le reste." },
 ];
@@ -16,7 +16,7 @@ const faq = [
   { q: "Est-ce que je suis engagé ?", r: "Non. L'abonnement mensuel est sans engagement : vous arrêtez quand vous voulez." },
   { q: "Les textes sont-ils écrits par une IA ?", r: "Une IA nous aide à rédiger à partir de vos réponses, puis tout est relu. Nous n'inventons rien : pas de faux avis, pas de chiffres imaginaires. Vous validez le site avant sa mise en ligne." },
   { q: "Mon site sera-t-il trouvé sur Google ?", r: "Le site est construit pour les recherches locales (« votre métier + votre ville ») : textes, structure et données lisibles par Google et par les assistants IA. Le classement dépend aussi de votre fiche Google et de vos avis : nous vous expliquons quoi faire." },
-  { q: "Puis-je demander des modifications ?", r: "Oui, selon votre formule : un horaire, un nouveau service, des photos de chantier. Vous nous écrivez, c'est fait." },
+  { q: "Puis-je demander des modifications ?", r: "Oui. Les photos, actualités et messages de congés, vous les changez vous-même depuis votre espace. Pour le reste (un horaire, un nouveau service), vous nous écrivez, c'est fait." },
   { q: "Et si j'ai déjà un nom de domaine ?", r: "Nous le branchons sur votre nouveau site. Sinon nous l'achetons à votre nom : il reste à vous." },
 ];
 ---
@@ -94,8 +94,8 @@ const faq = [
         <div class="conteneur">
           <div class="entete">
             <span class="surtitre">Exemples</span>
-            <h2>Trois styles, à vos couleurs</h2>
-            <p>Cliquez pour visiter les sites de démonstration, sur ordinateur ou sur téléphone.</p>
+            <h2>Six styles, à vos couleurs</h2>
+            <p>Cliquez pour visiter les sites de démonstration, sur ordinateur ou sur téléphone. Vous hésitez ? Nous choisissons pour vous le style qui va avec votre métier.</p>
           </div>
           <div class="exemples">
             {exemples.map((x) => (
@@ -117,8 +117,10 @@ const faq = [
           <div class="atouts">
             <article><h3>Trouvé sur Google</h3><p>Construit pour « votre métier + votre ville », et lisible par les assistants IA que vos clients utilisent de plus en plus.</p></article>
             <article><h3>Pensé pour le téléphone</h3><p>Vos clients vous cherchent souvent depuis leur téléphone : bouton d'appel toujours visible.</p></article>
-            <article><h3>Rapide et sécurisé</h3><p>Hébergé sur un réseau mondial, chargé en un clin d'œil, sans plugin à mettre à jour.</p></article>
-            <article><h3>Rien à gérer</h3><p>Hébergement, sécurité, mises à jour, modifications : on s'en occupe.</p></article>
+            <article><h3>Rendez-vous en ligne</h3><p>Vos clients choisissent un jour et un moment, vous recevez la demande et rappelez pour confirmer.</p></article>
+            <article><h3>Des avis qui rassurent</h3><p>Vos clients laissent un avis sur votre site. Rien n'est publié sans votre accord.</p></article>
+            <article><h3>Vous gardez la main</h3><p>Depuis votre espace : photos de chantiers prises au téléphone, actualités, message de congés. En un clic.</p></article>
+            <article><h3>Rien à gérer</h3><p>Hébergement rapide et sécurisé, mises à jour, modifications : on s'en occupe.</p></article>
           </div>
         </div>
       </section>
@@ -248,7 +250,7 @@ const faq = [
       .exemple span { color: var(--principale); font-weight: 700; }
       @media (max-width: 860px) { .exemples { grid-template-columns: 1fr; } }
 
-      .atouts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+      .atouts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px 24px; }
       .atouts article { border-top: 3px solid var(--principale); padding-top: 20px; }
       .atouts h3 { margin-bottom: 10px; }
       .atouts p { color: var(--doux); margin: 0; }
