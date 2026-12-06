@@ -12,6 +12,7 @@
 //   POST /admin/espaces/<site>/acces     crée ou renouvelle le mot de passe de l'artisan (affiché une fois)
 
 import { courriel } from "./email.js";
+import { actionModification, carteModifications } from "./modifications.js";
 import { creneauxLibres, creneauDisponible, enregistrerAgenda, carteAgenda } from "./agenda.js";
 import { pageGestion, ongletsAdmin, champ, echapper, html, redirection, envoyerEmail, egaliteConstante, ajouterParam, motDePasseBasic } from "./outils.js";
 
@@ -286,6 +287,8 @@ async function espaceArtisan(requete, env, site, reste, marque) {
       if (titre && texte) await env.DB.prepare("INSERT INTO actualites (site, titre, texte) VALUES (?, ?, ?)").bind(site, titre, texte).run();
       return retour;
     }
+    const modif = await actionModification(env, site, reste, f);
+    if (modif) return modif;
     if (reste === "/tarifs") {
       const intitule = champ(f, "intitule").slice(0, 120);
       const prix = champ(f, "prix").slice(0, 40);
@@ -367,6 +370,7 @@ async function espaceArtisan(requete, env, site, reste, marque) {
     q("SELECT * FROM agendas WHERE site = ?").first(),
     q("SELECT * FROM tarifs WHERE site = ? ORDER BY ordre, id").all(),
   ]);
+  const carteModif = await carteModifications(env, site);
   const lignesTarifs = tarifs.results
     .map(
       (t, i, tout) => `<tr><td>${echapper(t.categorie || "")}</td><td><strong>${echapper(t.intitule)}</strong>${t.detail ? `<br><small class="doux">${echapper(t.detail)}</small>` : ""}</td><td><strong>${echapper(t.prix)}</strong></td>
@@ -421,6 +425,7 @@ async function espaceArtisan(requete, env, site, reste, marque) {
     pageGestion({ marque, sousTitre: "Espace client", titre: `Mon site · ${site}`,
       onglets: [
         { href: "#rendez-vous", libelle: "Rendez-vous", nombre: aTraiter },
+        { href: "#modifier", libelle: "Modifier mon site" },
         { href: "#agenda", libelle: "Agenda" },
         { href: "#avis", libelle: "Avis", nombre: aValider },
         { href: "#photos", libelle: "Photos" },
@@ -439,6 +444,8 @@ async function espaceArtisan(requete, env, site, reste, marque) {
       <section class="carte" id="rendez-vous"><h2>Demandes de rendez-vous</h2>
         ${lignesRdv ? `<div class="tableau"><table><tr><th>Date souhaitée</th><th>Client</th><th>Demande</th><th>État</th></tr>${lignesRdv}</table></div>` : "<p>Aucune demande pour l'instant.</p>"}
         <p class="doux">Sans heure précise, appelez le client pour la fixer, puis passez la demande à « Confirmé ».</p></section>
+
+      ${carteModif}
 
       ${carteAgenda(site, agenda)}
 
