@@ -66,14 +66,15 @@ function cors() {
 // ---------- API publique ----------
 
 async function contenu(env, site) {
-  const [annonce, actualites, avis, photos] = await Promise.all([
+  const [annonce, actualites, avis, photos, tarifs] = await Promise.all([
     env.DB.prepare("SELECT texte FROM annonces WHERE site = ?").bind(site).first(),
     env.DB.prepare("SELECT titre, texte, publie_le FROM actualites WHERE site = ? ORDER BY id DESC LIMIT 6").bind(site).all(),
     env.DB.prepare("SELECT auteur, note, texte, recu_le FROM avis WHERE site = ? AND statut = 'publie' ORDER BY id DESC LIMIT 12").bind(site).all(),
     env.DB.prepare("SELECT id, legende FROM photos WHERE site = ? ORDER BY id DESC LIMIT 24").bind(site).all(),
+    env.DB.prepare("SELECT categorie, intitule, prix, detail FROM tarifs WHERE site = ? ORDER BY ordre, id LIMIT 80").bind(site).all(),
   ]);
   return Response.json(
-    { annonce: annonce?.texte || null, actualites: actualites.results, avis: avis.results, photos: photos.results },
+    { annonce: annonce?.texte || null, actualites: actualites.results, avis: avis.results, photos: photos.results, tarifs: tarifs.results },
     { headers: { ...cors(), "Cache-Control": "public, max-age=30" } },
   );
 }
@@ -285,6 +286,34 @@ async function espaceArtisan(requete, env, site, reste, marque) {
       if (titre && texte) await env.DB.prepare("INSERT INTO actualites (site, titre, texte) VALUES (?, ?, ?)").bind(site, titre, texte).run();
       return retour;
     }
+    if (reste === "/tarifs") {
+      const intitule = champ(f, "intitule").slice(0, 120);
+      const prix = champ(f, "prix").slice(0, 40);
+      const nombre = await env.DB.prepare("SELECT COUNT(*) AS n FROM tarifs WHERE site = ?").bind(site).first("n");
+      if (intitule && prix && nombre < 80) {
+        await env.DB.prepare("INSERT INTO tarifs (site, categorie, intitule, prix, detail, ordre) VALUES (?, ?, ?, ?, ?, ?)")
+          .bind(site, champ(f, "categorie").slice(0, 60) || null, intitule, prix, champ(f, "detail").slice(0, 300) || null, nombre)
+          .run();
+      }
+      return redirection(`/espace/${site}#tarifs`);
+    }
+    const t = reste.match(/^\/tarifs\/(\d+)\/(supprimer|monter|descendre)$/);
+    if (t) {
+      const id = Number(t[1]);
+      if (t[2] === "supprimer") {
+        await env.DB.prepare("DELETE FROM tarifs WHERE id = ? AND site = ?").bind(id, site).run();
+      } else {
+        // Échange de place avec la ligne voisine.
+        const { results } = await env.DB.prepare("SELECT id FROM tarifs WHERE site = ? ORDER BY ordre, id").bind(site).all();
+        const ids = results.map((r) => r.id);
+        const i = ids.indexOf(id), j = t[2] === "monter" ? i - 1 : i + 1;
+        if (i >= 0 && j >= 0 && j < ids.length) {
+          [ids[i], ids[j]] = [ids[j], ids[i]];
+          await env.DB.batch(ids.map((x, k) => env.DB.prepare("UPDATE tarifs SET ordre = ? WHERE id = ? AND site = ?").bind(k, x, site)));
+        }
+      }
+      return redirection(`/espace/${site}#tarifs`);
+    }
     if (reste === "/photos") {
       const fichier = f.get("photo");
       const nombre = await env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE site = ?").bind(site).first("n");
@@ -328,7 +357,7 @@ async function espaceArtisan(requete, env, site, reste, marque) {
   if (reste !== "" && reste !== "/") return new Response("Page introuvable.", { status: 404 });
 
   const q = (sql) => env.DB.prepare(sql).bind(site);
-  const [annonce, rdv, avis, actualites, messages, photos, agenda] = await Promise.all([
+  const [annonce, rdv, avis, actualites, messages, photos, agenda, tarifs] = await Promise.all([
     q("SELECT texte FROM annonces WHERE site = ?").first(),
     q("SELECT * FROM rendez_vous WHERE site = ? ORDER BY statut = 'a_traiter' DESC, date_souhaitee, id DESC LIMIT 100").all(),
     q("SELECT * FROM avis WHERE site = ? ORDER BY statut = 'en_attente' DESC, id DESC LIMIT 100").all(),
@@ -336,7 +365,15 @@ async function espaceArtisan(requete, env, site, reste, marque) {
     q("SELECT recu_le, nom, telephone, email, message FROM messages WHERE site = ? ORDER BY id DESC LIMIT 50").all(),
     q("SELECT id, legende FROM photos WHERE site = ? ORDER BY id DESC").all(),
     q("SELECT * FROM agendas WHERE site = ?").first(),
+    q("SELECT * FROM tarifs WHERE site = ? ORDER BY ordre, id").all(),
   ]);
+  const lignesTarifs = tarifs.results
+    .map(
+      (t, i, tout) => `<tr><td>${echapper(t.categorie || "")}</td><td><strong>${echapper(t.intitule)}</strong>${t.detail ? `<br><small class="doux">${echapper(t.detail)}</small>` : ""}</td><td><strong>${echapper(t.prix)}</strong></td>
+        <td style="white-space:nowrap">${i > 0 ? `<form method="post" action="/espace/${site}/tarifs/${t.id}/monter" style="display:inline"><button class="petit" title="Monter">↑</button></form>` : ""}${i < tout.length - 1 ? ` <form method="post" action="/espace/${site}/tarifs/${t.id}/descendre" style="display:inline"><button class="petit" title="Descendre">↓</button></form>` : ""}
+        <form method="post" action="/espace/${site}/tarifs/${t.id}/supprimer" style="display:inline" onsubmit="return confirm('Retirer ce tarif du site ?')"><button class="petit danger">Supprimer</button></form></td></tr>`,
+    )
+    .join("");
   const vignettes = photos.results
     .map(
       (p) => `<figure class="vignette"><img src="/api/sites/${site}/photos/${p.id}" alt="" loading="lazy">
@@ -387,6 +424,7 @@ async function espaceArtisan(requete, env, site, reste, marque) {
         { href: "#agenda", libelle: "Agenda" },
         { href: "#avis", libelle: "Avis", nombre: aValider },
         { href: "#photos", libelle: "Photos" },
+        { href: "#tarifs", libelle: "Tarifs" },
         { href: "#actualites", libelle: "Actualités" },
         { href: "#annonce", libelle: "Bandeau" },
         { href: "#messages", libelle: "Messages" },
@@ -439,6 +477,17 @@ async function espaceArtisan(requete, env, site, reste, marque) {
             } catch (e) { etat.textContent = "Échec : " + (e.message || "réessayez avec une autre photo"); }
           });
         </script></section>
+
+      <section class="carte" id="tarifs"><h2>Tarifs affichés sur le site</h2>
+        <p class="doux">Les prix clairs rassurent les clients et attirent plus de demandes. Écrivez le prix comme vous voulez : « 89 € », « à partir de 120 € », « sur devis ».</p>
+        <form method="post" action="/espace/${site}/tarifs">
+          <div class="duo"><label>Prestation<input name="intitule" maxlength="120" required placeholder="Ex. : Débouchage de canalisation"></label>
+          <label>Prix<input name="prix" maxlength="40" required placeholder="Ex. : à partir de 90 €"></label></div>
+          <div class="duo"><label>Catégorie <small>(facultatif)</small><input name="categorie" maxlength="60" list="categories-tarifs" placeholder="Ex. : Dépannage"></label>
+          <label>Précision <small>(facultatif)</small><input name="detail" maxlength="300" placeholder="Ex. : déplacement inclus dans un rayon de 15 km"></label></div>
+          <datalist id="categories-tarifs">${[...new Set(tarifs.results.map((t) => t.categorie).filter(Boolean))].map((c) => `<option value="${echapper(c)}">`).join("")}</datalist>
+          <button>Ajouter au site</button></form>
+        ${lignesTarifs ? `<div class="tableau" style="margin-top:18px"><table><tr><th>Catégorie</th><th>Prestation</th><th>Prix</th><th></th></tr>${lignesTarifs}</table></div>` : "<p>Aucun tarif pour l'instant : la rubrique « Tarifs » reste masquée sur le site.</p>"}</section>
 
       <section class="carte" id="actualites"><h2>Actualités</h2>
         <form method="post" action="/espace/${site}/actualites">
