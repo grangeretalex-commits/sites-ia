@@ -101,8 +101,8 @@ export function pageQuestionnaire(marque, formules, formuleChoisie) {
 <form method="post" action="/commande" id="commande" novalidate>
   <div class="bandeau-parrain" id="bandeau-parrain" hidden>🎁 Vous êtes parrainé : <strong>votre premier mois d'abonnement est offert.</strong></div>
   <section class="etape" data-titre="Formule">
-    <h1>Votre site professionnel, prêt en 48 h</h1>
-    <p class="intro">Répondez à quelques questions, nous rédigeons et mettons en ligne votre site. Vous le voyez avant de payer quoi que ce soit.</p>
+    <h1>Votre site professionnel, en ligne en quelques minutes</h1>
+    <p class="intro">Répondez à quelques questions, nous rédigeons et mettons en ligne votre site dans la foulée. Vous le voyez avant de payer quoi que ce soit.</p>
     <h2>Choisissez votre formule</h2>
     <div class="grille-formules">${cartesFormules}</div>
   </section>

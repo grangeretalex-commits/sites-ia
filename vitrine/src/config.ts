@@ -1,6 +1,6 @@
 // Réglages du site commercial. Le nom de l'entreprise n'est pas encore choisi :
 // MARQUE se règle dans les variables GitHub (Settings → Variables) le jour venu.
-export const marque = process.env.MARQUE || "Site Pro 48 h";
+export const marque = process.env.MARQUE || "Site Pro";
 export const commande = process.env.COMMANDE_URL || "https://commandes.pingouin2311.workers.dev";
 
 export const offres = [
