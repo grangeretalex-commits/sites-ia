@@ -1,14 +1,17 @@
 ---
-// Fond animé en 3D (WebGL, sans bibliothèque) : une houle de points en perspective aux couleurs du site,
-// qui suit doucement la souris. Coupé si l'utilisateur limite les animations, sans WebGL,
-// ou quand l'en-tête n'est plus visible (économie de batterie).
+// Fond animé en 3D (WebGL, sans bibliothèque), aux couleurs du site :
+// - une houle de points en perspective, qui ondule sous le curseur et lance une onde de choc au clic ;
+// - des formes géométriques en fil de fer qui flottent, tournent et dérivent (effet de profondeur) ;
+// - des étincelles qui montent doucement ;
+// - au défilement, la caméra plonge dans la houle.
+// Coupé si l'utilisateur limite les animations, sans WebGL, ou quand l'en-tête n'est plus visible.
 import { site } from "../site";
 const { principale, accent } = site.couleurs;
 ---
 <canvas class="fond-3d" aria-hidden="true" data-p={principale} data-a={accent}></canvas>
 <style>
-  .fond-3d { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1.2s ease; -webkit-mask-image: linear-gradient(to bottom, transparent 30%, #000 80%); mask-image: linear-gradient(to bottom, transparent 30%, #000 80%); }
-  .fond-3d.pret { opacity: .9; }
+  .fond-3d { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1.4s ease; }
+  .fond-3d.pret { opacity: 1; }
 </style>
 <script is:inline>
 (() => {
@@ -16,57 +19,187 @@ const { principale, accent } = site.couleurs;
   if (!c || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const gl = c.getContext("webgl", { antialias: true, alpha: true, premultipliedAlpha: false });
   if (!gl) return;
+  const hero = c.parentElement;
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-  const clair = getComputedStyle(c.parentElement).color.match(/\d+/g).slice(0, 3).reduce((s, x) => s + +x, 0) < 384; // texte sombre = fond clair
-  const vs = `attribute vec2 p; uniform float t; uniform vec2 souris; uniform float ratio; varying float h; varying float prof;
+  const clair = getComputedStyle(hero).color.match(/\d+/g).slice(0, 3).reduce((s, x) => s + +x, 0) < 384; // texte sombre = fond clair
+  const mobile = innerWidth < 900;
+  const dpr = Math.min(devicePixelRatio || 1, 1.5).toFixed(2);
+
+  // Projection commune : perspective simple, caméra fixe (z = profondeur).
+  const projection = `uniform float ratio; vec4 projeter(vec3 v){ return vec4(v.x/ratio*1.25, v.y*1.25 + 0.05, 0.0, v.z); }`;
+
+  // ---------- Points : houle + étincelles ----------
+  const vsPoints = `attribute vec3 p; uniform float t; uniform vec2 souris; uniform vec3 impact; uniform vec3 onde; uniform float defil;
+    varying float h; varying float alpha; varying float eclat; ${projection}
     void main(){
-      float x = p.x, z = p.y;
-      float y = sin(x*0.9 + t*0.8)*0.16 + cos(z*1.3 + t*0.6)*0.14 + sin((x+z)*1.8 - t*1.1)*0.06;
-      h = y;
+      float x = p.x, z = p.y, y;
+      if (p.z > 0.0) {
+        // Étincelle : monte, oscille, scintille, renaît en bas.
+        float s = p.z, vie = fract(t*0.035*(0.6 + s) + s*7.31);
+        x += sin(t*0.4 + s*21.0)*0.25; y = -0.55 + vie*2.6;
+        h = 0.3; eclat = 1.0;
+        alpha = sin(vie*3.1416) * (0.55 + 0.45*sin(t*2.5 + s*57.0));
+      } else {
+        float amp = 1.0 + defil*1.6;
+        y = (sin(x*0.9 + t*0.8)*0.16 + cos(z*1.3 + t*0.6)*0.14 + sin((x+z)*1.8 - t*1.1)*0.06) * amp;
+        // Ondulation sous le curseur.
+        float d = distance(vec2(x, z), impact.xy);
+        float bosse = impact.z * exp(-d*1.4);
+        y += bosse * (0.22 + 0.08*sin(d*7.0 - t*6.0));
+        // Onde de choc au clic : un anneau qui s'élargit et s'éteint.
+        float age = t - onde.z, r = age*3.2;
+        float d2 = distance(vec2(x, z), onde.xy);
+        y += 0.35*exp(-abs(d2 - r)*3.0) * exp(-age*0.9) * step(0.0, age);
+        h = y; eclat = clamp(bosse*2.5, 0.0, 1.0);
+        alpha = 1.0;
+      }
       float ry = souris.x*0.12;
-      vec3 v = vec3(x*cos(ry)-z*sin(ry)*0.2, y - 0.62 - souris.y*0.08, z);
-      prof = v.z;
-      gl_Position = vec4(v.x/ratio*1.25, v.y*1.25 + 0.05, 0.0, v.z);
-      gl_PointSize = (5.0 / v.z) * ${Math.min(devicePixelRatio || 1, 1.5).toFixed(2)};
+      vec3 v = vec3(x*cos(ry) - z*sin(ry)*0.2, y - 0.62 - souris.y*0.08 + defil*0.25, z - defil*0.9);
+      if (v.z < 0.45) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+      gl_Position = projeter(v);
+      float sy = gl_Position.y / gl_Position.w;
+      // La houle s'efface vers le haut pour laisser le texte lisible.
+      if (p.z <= 0.0) alpha *= smoothstep(0.1, -0.55, sy) * clamp(1.4 - v.z*0.16, 0.08, 1.0);
+      else alpha *= smoothstep(-0.6, 0.2, sy) * 0.7;
+      gl_PointSize = (p.z > 0.0 ? 9.0 : 5.0 + eclat*4.0) / v.z * ${dpr};
     }`;
-  const fs = `precision mediump float; uniform vec3 c1; uniform vec3 c2; uniform float alphaMax; varying float h; varying float prof;
+  const fsPoints = `precision mediump float; uniform vec3 c1; uniform vec3 c2; uniform float alphaMax; varying float h; varying float alpha; varying float eclat;
     void main(){
-      vec2 d = gl_PointCoord - 0.5; if (dot(d,d) > 0.25) discard;
-      vec3 col = mix(c1, c2, smoothstep(-0.25, 0.3, h));
-      gl_FragColor = vec4(col, alphaMax * clamp(1.4 - prof*0.16, 0.08, 1.0));
+      vec2 d = gl_PointCoord - 0.5; float r = dot(d, d);
+      if (r > 0.25) discard;
+      float doux = smoothstep(0.25, 0.0, r);
+      vec3 col = mix(c1, c2, clamp(smoothstep(-0.25, 0.3, h) + eclat, 0.0, 1.0));
+      gl_FragColor = vec4(col + eclat*0.15, alphaMax * alpha * mix(1.0, doux, 0.6));
     }`;
-  const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-  const prog = gl.createProgram();
-  gl.attachShader(prog, shader(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
-  gl.useProgram(prog);
-  const NX = innerWidth < 700 ? 90 : 160, NZ = innerWidth < 700 ? 40 : 60, pts = [];
-  for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) pts.push((i / (NX - 1)) * 12 - 6, 1.1 + (j / (NZ - 1)) * 6.5);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts), gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(prog, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  const u = (n) => gl.getUniformLocation(prog, n);
-  // Sur fond sombre, la couleur principale se confond avec le fond : on l'éclaircit.
+
+  // ---------- Formes en fil de fer ----------
+  const vsFormes = `attribute vec3 q; uniform float alphaF; varying float a; ${projection}
+    void main(){ gl_Position = projeter(q); a = alphaF * clamp(1.6 - q.z*0.18, 0.2, 1.0); gl_PointSize = 12.0 / q.z * ${dpr}; }`;
+  const fsFormes = `precision mediump float; uniform vec3 couleur; uniform float rond; varying float a;
+    void main(){
+      if (rond > 0.5) { vec2 d = gl_PointCoord - 0.5; float r = dot(d, d); if (r > 0.25) discard; gl_FragColor = vec4(couleur, a * smoothstep(0.25, 0.0, r)); }
+      else gl_FragColor = vec4(couleur, a * 0.85);
+    }`;
+
+  const compiler = (vs, fs) => {
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog);
+    return gl.getProgramParameter(prog, gl.LINK_STATUS) ? prog : null;
+  };
+  const progP = compiler(vsPoints, fsPoints), progF = compiler(vsFormes, fsFormes);
+  if (!progP || !progF) return;
+  const u = (prog, n) => gl.getUniformLocation(prog, n);
+
+  // Houle + étincelles.
+  const NX = mobile ? 90 : 170, NZ = mobile ? 40 : 64, NE = mobile ? 60 : 140, pts = [];
+  for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) pts.push((i / (NX - 1)) * 12 - 6, 1.1 + (j / (NZ - 1)) * 6.5, 0);
+  for (let k = 0; k < NE; k++) pts.push(Math.random() * 10 - 5, 1.6 + Math.random() * 5, 0.05 + Math.random() * 0.95);
+  const bufP = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bufP); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts), gl.STATIC_DRAW);
+
+  // Polyèdres : sommets + arêtes (paires de sommets à la plus courte distance).
+  const or = (1 + Math.sqrt(5)) / 2;
+  const SOLIDES = {
+    ico: [[-1, or, 0], [1, or, 0], [-1, -or, 0], [1, -or, 0], [0, -1, or], [0, 1, or], [0, -1, -or], [0, 1, -or], [or, 0, -1], [or, 0, 1], [-or, 0, -1], [-or, 0, 1]],
+    octa: [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]],
+    cube: [[-1, -1, -1], [1, -1, -1], [-1, 1, -1], [1, 1, -1], [-1, -1, 1], [1, -1, 1], [-1, 1, 1], [1, 1, 1]],
+    tetra: [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]],
+  };
+  const aretes = (s) => {
+    const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    let min = Infinity; s.forEach((a, i) => s.forEach((b, j) => { if (i < j) min = Math.min(min, dist(a, b)); }));
+    const e = []; s.forEach((a, i) => s.forEach((b, j) => { if (i < j && dist(a, b) < min * 1.01) e.push(i, j); }));
+    const n = Math.max(...s.flat().map(Math.abs)); return { sommets: s.map((v) => v.map((x) => x / n)), e };
+  };
+  // Position à l'écran (sx, sy de -1 à 1), profondeur z, taille, vitesse de rotation.
+  const FORMES = (mobile
+    ? [["ico", 0.72, 0.86, 3.0, 0.4, 0.25], ["octa", 0.9, 0.05, 3.2, 0.3, -0.35], ["cube", -0.7, -0.75, 3.6, 0.3, 0.2]]
+    : [["ico", 0.22, 0.74, 3.2, 0.36, 0.22], ["octa", 1.0, 0.45, 3.0, 0.42, -0.3], ["cube", 0.64, 0.8, 4.2, 0.3, 0.35], ["ico", 0.86, -0.84, 3.6, 0.36, -0.18], ["tetra", 0.13, -0.12, 3.4, 0.16, 0.45], ["octa", -0.78, 0.86, 5.0, 0.3, 0.4]]
+  ).map(([type, sx, sy, z, taille, vitesse], i) => ({ ...aretes(SOLIDES[type]), sx, sy, z, taille, vitesse, phase: i * 1.7 }));
+  const nbLignes = FORMES.reduce((n, f) => n + f.e.length, 0), nbSommets = FORMES.reduce((n, f) => n + f.sommets.length, 0);
+  const lignes = new Float32Array(nbLignes * 3), sommets = new Float32Array(nbSommets * 3);
+  const bufL = gl.createBuffer(), bufS = gl.createBuffer();
+
+  // Couleurs : sur fond sombre, la couleur principale se confond avec le fond, on l'éclaircit.
   const p = rgb(c.dataset.p), a = rgb(c.dataset.a);
-  gl.uniform3fv(u("c1"), clair ? p : p.map((x) => x * 0.4 + 0.6));
-  gl.uniform3fv(u("c2"), a);
-  gl.uniform1f(u("alphaMax"), clair ? 0.55 : 0.75);
-  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-  let souris = [0, 0], cible = [0, 0], actif = true, debut = performance.now();
-  addEventListener("pointermove", (e) => { cible = [e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5]; }, { passive: true });
+  gl.useProgram(progP);
+  gl.uniform3fv(u(progP, "c1"), clair ? p : p.map((x) => x * 0.4 + 0.6));
+  gl.uniform3fv(u(progP, "c2"), a);
+  gl.uniform1f(u(progP, "alphaMax"), clair ? 0.55 : 0.6);
+  gl.useProgram(progF);
+  gl.uniform3fv(u(progF, "couleur"), clair ? p : a);
+  gl.uniform1f(u(progF, "alphaF"), mobile ? 0.6 : clair ? 0.6 : 0.85);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, clair ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE); // lueur additive sur fond sombre
+
+  // ---------- Interactions ----------
+  let souris = [0, 0], cible = [0, 0], dedans = false, force = 0, impact = [0, 4], onde = [0, 4, -99], defil = 0, actif = true;
+  const debut = performance.now(), temps = () => (performance.now() - debut) / 1000;
+  // Point de la houle sous le curseur (inverse de la projection, houle supposée à plat).
+  const versHoule = (e) => {
+    const r = c.getBoundingClientRect(), mx = ((e.clientX - r.left) / r.width) * 2 - 1, my = 1 - ((e.clientY - r.top) / r.height) * 2;
+    if (my > -0.03) return null;
+    const z = -0.725 / my; return [mx * z * (c.width / c.height) / 1.25, z];
+  };
+  addEventListener("pointermove", (e) => {
+    cible = [e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5];
+    const v = versHoule(e); dedans = !!v; if (v) impact = [impact[0] + (v[0] - impact[0]) * 0.5, impact[1] + (v[1] - impact[1]) * 0.5];
+  }, { passive: true });
+  hero.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("a, button, input, select, textarea")) return;
+    const v = versHoule(e); if (v) onde = [v[0], v[1], temps()];
+  });
+  addEventListener("scroll", () => { defil = Math.min(1, scrollY / Math.max(1, hero.offsetHeight)); }, { passive: true });
   new IntersectionObserver(([e]) => { actif = e.isIntersecting; if (actif) requestAnimationFrame(image); }).observe(c);
+
+  // Carte de l'en-tête inclinée selon la souris (ordinateur seulement).
+  const carte = !mobile && hero.querySelector(".hero-carte");
+
   const taille = () => {
     const r = Math.min(devicePixelRatio || 1, 1.5);
     c.width = c.clientWidth * r; c.height = c.clientHeight * r; gl.viewport(0, 0, c.width, c.height);
-    gl.uniform1f(u("ratio"), c.width / c.height);
+    for (const prog of [progP, progF]) { gl.useProgram(prog); gl.uniform1f(u(prog, "ratio"), c.width / c.height); }
   };
   addEventListener("resize", taille); taille();
-  function image(now) {
+
+  const attrib = (prog, nom, buf) => { const l = gl.getAttribLocation(prog, nom); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 0, 0); };
+
+  function image() {
     if (!actif) return;
-    souris = souris.map((s, i) => s + (cible[i] - s) * 0.04);
-    gl.uniform1f(u("t"), (now - debut) / 1000); gl.uniform2fv(u("souris"), souris);
-    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.POINTS, 0, pts.length / 2);
+    const t = temps(), ratio = c.width / c.height;
+    souris = souris.map((s, i) => s + (cible[i] - s) * 0.05);
+    force += ((dedans ? 1 : 0) - force) * 0.06;
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+
+    // Houle + étincelles.
+    gl.useProgram(progP);
+    gl.uniform1f(u(progP, "t"), t); gl.uniform2fv(u(progP, "souris"), souris);
+    gl.uniform3fv(u(progP, "impact"), [impact[0], impact[1], force]);
+    gl.uniform3fv(u(progP, "onde"), onde); gl.uniform1f(u(progP, "defil"), defil);
+    attrib(progP, "p", bufP); gl.drawArrays(gl.POINTS, 0, pts.length / 3);
+
+    // Formes : dérive lente, rotation, parallaxe avec la souris et le défilement.
+    let il = 0, is = 0;
+    for (const f of FORMES) {
+      const sx = f.sx + Math.sin(t * 0.11 + f.phase) * 0.12 - souris[0] * 0.12 * (4 / f.z);
+      const sy = f.sy + Math.cos(t * 0.09 + f.phase) * 0.08 + souris[1] * 0.1 * (4 / f.z) + defil * 0.9 * (4 / f.z);
+      const cx = sx * f.z * ratio / 1.25, cy = (sy * f.z - 0.05) / 1.25;
+      const ax = t * f.vitesse + f.phase, ay = t * f.vitesse * 0.7 + f.phase * 2;
+      const [sa, ca, sb, cb] = [Math.sin(ax), Math.cos(ax), Math.sin(ay), Math.cos(ay)];
+      const tourne = ([x, y, z]) => { const y1 = y * ca - z * sa, z1 = y * sa + z * ca; return [x * cb + z1 * sb, y1, -x * sb + z1 * cb]; };
+      const monde = f.sommets.map((v) => { const [x, y, z] = tourne(v); return [cx + x * f.taille, cy + y * f.taille, f.z + z * f.taille]; });
+      for (let k = 0; k < f.e.length; k++) lignes.set(monde[f.e[k]], (il++) * 3);
+      for (const v of monde) sommets.set(v, (is++) * 3);
+    }
+    gl.useProgram(progF);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufL); gl.bufferData(gl.ARRAY_BUFFER, lignes, gl.DYNAMIC_DRAW); attrib(progF, "q", bufL);
+    gl.uniform1f(u(progF, "rond"), 0); gl.drawArrays(gl.LINES, 0, nbLignes);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufS); gl.bufferData(gl.ARRAY_BUFFER, sommets, gl.DYNAMIC_DRAW); attrib(progF, "q", bufS);
+    gl.uniform1f(u(progF, "rond"), 1); gl.drawArrays(gl.POINTS, 0, nbSommets);
+
+    if (carte) carte.style.transform = `perspective(1000px) rotateY(${(souris[0] * 10).toFixed(2)}deg) rotateX(${(-souris[1] * 8).toFixed(2)}deg) rotate(1.2deg)`;
     requestAnimationFrame(image);
   }
-  requestAnimationFrame((t) => { image(t); c.classList.add("pret"); });
+  requestAnimationFrame(() => { image(); c.classList.add("pret"); });
 })();
 </script>
