@@ -53,6 +53,8 @@ for (const fichier of fichiers) {
   // L'adresse de production est celle sans le préfixe de déploiement (ex. 7d536235.).
   const production = adresse?.replace(/^https:\/\/[a-z0-9]+\.(?=[a-z0-9-]+\.pages\.dev)/, "https://");
   resultats.push({
+    fichier,
+    slug: site.slug,
     nom: site.entreprise.nom,
     projet,
     ok: deploiement.status === 0,
@@ -69,4 +71,6 @@ console.log(`\n${tableau}`);
 if (process.env.GITHUB_STEP_SUMMARY) {
   fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Sites déployés\n\n${tableau}\n`);
 }
+// Résultats lisibles par un autre script (génération automatique).
+if (process.env.RESULTATS_JSON) fs.writeFileSync(process.env.RESULTATS_JSON, JSON.stringify(resultats, null, 2));
 if (resultats.some((r) => !r.ok)) process.exit(1);

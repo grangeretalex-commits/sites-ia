@@ -67,7 +67,7 @@ const site = Site.parse({
   textes,
 });
 
-const sortie = path.join("clients", `${site.slug}.site.json`);
+const sortie = process.env.SORTIE ?? path.join("clients", `${site.slug}.site.json`);
 fs.mkdirSync("clients", { recursive: true });
 fs.writeFileSync(sortie, JSON.stringify(site, null, 2));
 console.log(`Contenu généré : ${sortie}`);
