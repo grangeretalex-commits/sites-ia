@@ -144,6 +144,7 @@ td select{width:auto;margin:0;padding:6px 8px}
 button,.bouton{display:inline-block;background:var(--p);color:#fff;border:0;border-radius:9px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none}
 button.secondaire,.bouton.secondaire{background:#fff;color:var(--t);box-shadow:inset 0 0 0 1.5px var(--l)}
 button.petit{padding:5px 11px;font-size:.82rem;border-radius:7px}button.danger{background:#fff;color:var(--ko);box-shadow:inset 0 0 0 1.5px #fecaca}
+.bouton-lien{display:inline-block;padding:10px 16px;border-radius:9px;background:#eef2ff;color:#3730a3;font-weight:700;text-decoration:none}button:disabled{opacity:.5;cursor:not-allowed}
 form.enligne{display:inline}
 .actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .grille2{display:grid;grid-template-columns:1fr 1fr;gap:20px}@media(max-width:860px){.grille2{grid-template-columns:1fr}}

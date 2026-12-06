@@ -2,6 +2,7 @@ import { pageGestion, ongletsAdmin, LIMITE, page, champ, echapper, html, redirec
 import { routeDynamique, adminEspaces, creerAcces } from "./dynamique.js";
 import { pageQuestionnaire, STYLES } from "./questionnaire.js";
 import { courriel } from "./email.js";
+import { apiModifications } from "./modifications.js";
 
 // Worker « commandes » : questionnaire de commande public + espace d'administration.
 //
@@ -301,6 +302,8 @@ async function admin(requete, env, url, marque) {
     ).all();
     return Response.json(results.map((c) => ({ id: c.id, questionnaire: JSON.parse(c.questionnaire) })));
   }
+  const modifs = await apiModifications(requete, env, url);
+  if (modifs) return modifs;
   const genere = url.pathname.match(/^\/admin\/api\/commande\/(\d+)\/genere$/);
   if (genere && requete.method === "POST") {
     const { ok, site, slug } = await requete.json();
