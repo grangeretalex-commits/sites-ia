@@ -109,3 +109,10 @@ test("avis Google : seules les adresses Google sont acceptées", async () => {
   assert.equal(lienGoogleValide("https://evilgoogle.com/x"), null);
   assert.equal(lienGoogleValide("https://google.x.io/x"), null);
 });
+
+test("rapport mensuel : bornes des mois", async () => {
+  const { bornesMois } = await import("../workers/commandes/src/stats.js");
+  const d = new Date("2027-01-01T07:00:00Z");
+  assert.deepEqual(bornesMois(-1, d), { debut: "2026-12-01", fin: "2027-01-01", nom: "décembre 2026" });
+  assert.deepEqual(bornesMois(0, new Date("2026-03-31T23:00:00Z")), { debut: "2026-03-01", fin: "2026-04-01", nom: "mars 2026" });
+});

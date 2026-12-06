@@ -13,6 +13,7 @@
 
 import { courriel } from "./email.js";
 import { actionModification, carteModifications } from "./modifications.js";
+import { enregistrerStat, carteFrequentation } from "./stats.js";
 import { creneauxLibres, creneauDisponible, enregistrerAgenda, carteAgenda } from "./agenda.js";
 import { pageGestion, ongletsAdmin, champ, echapper, html, redirection, envoyerEmail, egaliteConstante, ajouterParam, motDePasseBasic, ipDe, compter, lireCompteur, tropDeTentatives } from "./outils.js";
 
@@ -30,7 +31,7 @@ const sitesConnus = (env) => JSON.parse(env.DESTINATAIRES || "{}");
 export async function routeDynamique(requete, env, url, marque) {
   const photo = url.pathname.match(/^\/api\/sites\/([a-z0-9-]+)\/photos\/(\d+)$/);
   if (photo && requete.method === "GET") return imagePhoto(env, photo[1], Number(photo[2]));
-  const api = url.pathname.match(/^\/api\/sites\/([a-z0-9-]+)\/(contenu|avis|rendez-vous|creneaux)$/);
+  const api = url.pathname.match(/^\/api\/sites\/([a-z0-9-]+)\/(contenu|avis|rendez-vous|creneaux|stat)$/);
   if (api) {
     const [, site, action] = api;
     if (!(site in sitesConnus(env))) return new Response("Site inconnu.", { status: 404, headers: cors() });
@@ -39,6 +40,7 @@ export async function routeDynamique(requete, env, url, marque) {
     if (action === "creneaux" && requete.method === "GET") {
       return Response.json((await creneauxLibres(env, site)) || { jours: [] }, { headers: { ...cors(), "Cache-Control": "no-store" } });
     }
+    if (action === "stat" && requete.method === "POST") return enregistrerStat(requete, env, site);
     if (action === "avis" && requete.method === "POST") return nouvelAvis(requete, env, site);
     if (action === "rendez-vous" && requete.method === "POST") return nouveauRendezVous(requete, env, site);
     return new Response("Méthode refusée.", { status: 405 });
@@ -409,6 +411,7 @@ async function espaceArtisan(requete, env, site, reste, marque) {
     lireReglage(env, site, "avis_google"),
   ]);
   const carteModif = await carteModifications(env, site);
+  const frequentation = await carteFrequentation(env, site);
   const lignesTarifs = tarifs.results
     .map(
       (t, i, tout) => `<tr><td>${echapper(t.categorie || "")}</td><td><strong>${echapper(t.intitule)}</strong>${t.detail ? `<br><small class="doux">${echapper(t.detail)}</small>` : ""}</td><td><strong>${echapper(t.prix)}</strong></td>
@@ -464,6 +467,7 @@ async function espaceArtisan(requete, env, site, reste, marque) {
     pageGestion({ marque, sousTitre: "Espace client", titre: `Mon site · ${site}`,
       onglets: [
         { href: "#rendez-vous", libelle: "Rendez-vous", nombre: aTraiter },
+        { href: "#frequentation", libelle: "Fréquentation" },
         { href: "#modifier", libelle: "Modifier mon site" },
         { href: "#agenda", libelle: "Agenda" },
         { href: "#avis", libelle: "Avis", nombre: aValider },
@@ -479,6 +483,8 @@ async function espaceArtisan(requete, env, site, reste, marque) {
         ${kpi(messages.results.length, "messages reçus", "#messages")}
         ${kpi(photos.results.length, "photos en ligne", "#photos")}
       </div>
+
+      ${frequentation}
 
       <section class="carte" id="rendez-vous"><h2>Demandes de rendez-vous</h2>
         ${lignesRdv ? `<div class="tableau"><table><tr><th>Date souhaitée</th><th>Client</th><th>Demande</th><th>État</th></tr>${lignesRdv}</table></div>` : "<p>Aucune demande pour l'instant.</p>"}

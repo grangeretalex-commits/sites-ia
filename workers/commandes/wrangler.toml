@@ -4,6 +4,10 @@ name = "commandes"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 
+# Rapports mensuels : le 1er de chaque mois à 7 h UTC.
+[triggers]
+crons = ["0 7 1 * *"]
+
 [[d1_databases]]
 binding = "DB"
 database_name = "commandes"

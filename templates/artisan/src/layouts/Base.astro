@@ -263,6 +263,11 @@ const faqLd = {
         // Contenu modifiable par l'artisan depuis son espace : bandeau, actualités, avis validés.
         const el = (tag, cls, texte) => { const n = document.createElement(tag); if (cls) n.className = cls; if (texte != null) n.textContent = texte; return n; };
         const dateFr = (d) => new Date(d.replace(" ", "T") + "Z").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+        // Mesure d'audience sans cookie : une visite par page, et les clics sur le numéro.
+        if (navigator.sendBeacon && !/^(localhost|127\.|apercu-)/.test(location.hostname)) {
+          navigator.sendBeacon(`${apiSite}/stat`, "vue");
+          document.addEventListener("click", (ev) => { if (ev.target.closest?.('a[href^="tel:"]')) navigator.sendBeacon(`${apiSite}/stat`, "appel"); });
+        }
         fetch(`${apiSite}/contenu`).then((r) => (r.ok ? r.json() : null)).then((c) => {
           if (!c) return;
           const annonce = document.getElementById("annonce");
