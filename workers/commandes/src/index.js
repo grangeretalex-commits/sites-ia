@@ -2,7 +2,7 @@ import { pageGestion, ongletsAdmin, LIMITE, page, champ, echapper, html, redirec
 import { routeDynamique, adminEspaces, creerAcces } from "./dynamique.js";
 import { pageQuestionnaire, STYLES } from "./questionnaire.js";
 import { courriel } from "./email.js";
-import { apiModifications } from "./modifications.js";
+import { apiModifications, declencher } from "./modifications.js";
 import { adminDemos, textePourProspect } from "./demos.js";
 import { adminRapport, envoyerRapports } from "./stats.js";
 import { apiDomaines } from "./domaines.js";
@@ -12,7 +12,7 @@ import { formuleDuSite, permis } from "./formules.js";
 import { adminDepenses } from "./depenses.js";
 import { adminSuppression } from "./suppression.js";
 import { adminSuspension, suspendre, siteDeCommande } from "./suspension.js";
-import { pagePartage, apiBoutique, webhookConnect } from "./boutique.js";
+import { pagePartage, apiBoutique, webhookConnect, nettoyerReservations } from "./boutique.js";
 
 // Worker « commandes » : questionnaire de commande public + espace d'administration.
 //
@@ -67,7 +67,12 @@ const TARIFS = {
 export default {
   // Le 1er de chaque mois à 7 h (UTC) : rapports du mois écoulé.
   async scheduled(evenement, env, ctx) {
-    ctx.waitUntil(envoyerRapports(env, env.ORIGINE || "https://commandes.pingouin2311.workers.dev"));
+    // Le 1er du mois : rapports de fréquentation.
+    if (evenement.cron === "0 7 1 * *") return ctx.waitUntil(envoyerRapports(env, env.ORIGINE || "https://commandes.pingouin2311.workers.dev"));
+    // Chaque heure : réservations de boutique restées bloquées ; vers 3 h (Paris), sauvegarde de la base.
+    // Le planning de GitHub saute parfois des passages : le cron de Cloudflare, lui, est fiable.
+    ctx.waitUntil(nettoyerReservations(env).catch((e) => console.error(e)));
+    if (new Date(evenement.scheduledTime).getUTCHours() === 1) ctx.waitUntil(declencher(env, "sauvegarde"));
   },
   async fetch(requete, env) {
     const url = new URL(requete.url);

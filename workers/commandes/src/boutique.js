@@ -395,6 +395,33 @@ async function suiviVente(env, site, id, cle) {
   });
 }
 
+/**
+ * Filet de sécurité (cron horaire du worker) : une vente restée « en attente » plus d'une heure garde ses
+ * articles réservés si le webhook d'expiration de Stripe s'est perdu. On relit la session : payée → vente
+ * finalisée, sinon paiement fermé et articles rendus. Une erreur Stripe laisse la vente pour le passage suivant.
+ */
+export async function nettoyerReservations(env) {
+  const { results } = await env.DB.prepare(
+    "SELECT id, site, stripe_session FROM ventes WHERE statut = 'en_attente' AND reserve = 1 AND cree_le < datetime('now', '-1 hour') ORDER BY id LIMIT 50",
+  ).all();
+  let rendues = 0;
+  for (const v of results) {
+    try {
+      if (v.stripe_session && env.STRIPE_SECRET_KEY) {
+        const compte = await reglage(env, v.site, "stripe_compte");
+        const s = await stripeConnect(env, `checkout/sessions/${v.stripe_session}`, { compte, methode: "GET" });
+        if (s.payment_status === "paid") { await finaliserVente(env, v.id, s.payment_intent); continue; }
+        if (s.status === "open") await stripeConnect(env, `checkout/sessions/${v.stripe_session}/expire`, { compte });
+      }
+      await annulerVente(env, v.id, "Paiement non terminé");
+      rendues++;
+    } catch (e) {
+      console.error(`vente ${v.id}`, e);
+    }
+  }
+  return rendues;
+}
+
 /** Retour du client depuis Stripe sans payer : on ferme le paiement et on rend les articles réservés. */
 async function abandonVente(requete, env, site, id) {
   const { cle } = await requete.json().catch(() => ({}));

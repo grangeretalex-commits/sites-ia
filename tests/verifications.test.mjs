@@ -277,3 +277,12 @@ test("boutique : demande de réservation tant que le paiement n'est pas ouvert",
   // L'espace reconnaît ces demandes (réponse « Confirmer par e-mail » au lieu d'un devis).
   assert.ok(fs.readFileSync(path.resolve("workers/commandes/src/dynamique.js"), "utf8").includes(`"${RESERVATION}"`));
 });
+
+test("boutique : une réservation bloquée depuis plus d'une heure est rendue", async () => {
+  const { nettoyerReservations } = await import("../workers/commandes/src/boutique.js");
+  const requetes = [];
+  const DB = { prepare: (sql) => { requetes.push(sql); const r = { all: async () => ({ results: sql.includes("FROM ventes WHERE statut = 'en_attente'") ? [{ id: 7, site: "x", stripe_session: null }] : [] }), run: async () => ({ meta: { changes: 1 } }), first: async () => null }; return { ...r, bind: () => r }; } };
+  assert.equal(await nettoyerReservations({ DB }), 1);
+  assert.ok(requetes.some((q) => q.startsWith("UPDATE ventes SET statut = 'annulee'")));
+  assert.ok(requetes.some((q) => q.includes("SET stock = stock +") || q.includes("FROM lignes_ventes")));
+});
