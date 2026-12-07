@@ -1,0 +1,36 @@
+# Vérifie que le questionnaire, l'API des boutiques et chaque site client répondent en ligne.
+# Après chaque mise en ligne, toutes les 6 heures, ou à la main. Lecture seule (accès Cloudflare pour lire
+# l'adresse réelle de chaque projet).
+# En cas d'échec, GitHub prévient par e-mail ; le détail est dans le résumé de l'exécution.
+name: Surveillance en ligne
+
+on:
+  workflow_run:
+    workflows: ["Mise en ligne des sites", "Mise en ligne des commandes"]
+    types: [completed]
+  schedule:
+    - cron: "37 */6 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: surveillance
+  cancel-in-progress: true
+
+jobs:
+  surveiller:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Laisser le temps aux sites de se mettre à jour
+        if: github.event_name == 'workflow_run'
+        run: sleep 30
+      - name: Vérifier les adresses en ligne
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/surveiller.mjs
