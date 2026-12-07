@@ -12,7 +12,7 @@ import { formuleDuSite, permis } from "./formules.js";
 import { adminDepenses } from "./depenses.js";
 import { adminSuppression } from "./suppression.js";
 import { adminSuspension, suspendre, siteDeCommande } from "./suspension.js";
-import { apiBoutique, webhookConnect } from "./boutique.js";
+import { pagePartage, apiBoutique, webhookConnect } from "./boutique.js";
 
 // Worker « commandes » : questionnaire de commande public + espace d'administration.
 //
@@ -85,6 +85,7 @@ export default {
       if (url.pathname === "/stripe/webhook-connect" && requete.method === "POST") {
         return await webhookConnect(requete, env, signatureValide, marque);
       }
+      if (url.pathname.startsWith("/partage/") && requete.method === "GET") return pagePartage(env, url);
       const boutique = await apiBoutique(requete, env, url, marque);
       if (boutique) return boutique;
       if (url.pathname === "/paiement/merci" && requete.method === "GET") {

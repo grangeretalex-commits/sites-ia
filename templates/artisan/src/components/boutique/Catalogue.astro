@@ -24,6 +24,7 @@ const { limite = 0 } = Astro.props;
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
         <div class="quantite" id="fiche-quantite-zone"><button type="button" data-q="-1" aria-label="Un de moins">−</button><span id="fiche-quantite">1</span><button type="button" data-q="1" aria-label="Un de plus">+</button></div>
         <button class="bouton" type="button" id="fiche-ajouter">Ajouter au panier</button>
+        <button class="bouton secondaire" type="button" id="fiche-partager">Partager</button>
       </div>
       <p id="fiche-retour" class="message-ok" aria-live="polite"></p>
       <p class="description" id="fiche-description"></p>
@@ -60,6 +61,7 @@ const { limite = 0 } = Astro.props;
     const section = grille.closest("section");
     if (!articles.length) {
       if (limite && section) section.hidden = true;
+      document.querySelectorAll('a[href="#nouveautes"]').forEach((a) => (a.style.display = "none"));
       grille.replaceChildren(el("p", { class: "boutique-vide" }, "Nos articles arrivent très bientôt. Passez nous voir en boutique !"));
       return;
     }
@@ -177,6 +179,15 @@ const { limite = 0 } = Astro.props;
       const r = $("fiche-retour");
       r.replaceChildren("Ajouté au panier ✓ ", el("a", { href: "/panier/" }, "Voir le panier"));
       if (unique) { $("fiche-ajouter").disabled = true; $("fiche-ajouter").textContent = "Dans votre panier"; }
+    });
+    // Partage : le lien passe par une page d'aperçu (photo et prix visibles sur les réseaux sociaux).
+    if (!donnees.partage) $("fiche-partager").style.display = "none";
+    $("fiche-partager").addEventListener("click", async () => {
+      const url = donnees.partage + courant.id, b = $("fiche-partager");
+      try {
+        if (navigator.share) await navigator.share({ title: `${courant.nom} · ${euros(courant.prix)}`, url });
+        else { await navigator.clipboard.writeText(url); b.textContent = "Lien copié ✓"; setTimeout(() => (b.textContent = "Partager"), 2500); }
+      } catch {}
     });
     const lien = location.hash.match(/^#article-(\d+)$/);
     if (lien) { const a = articles.find((x) => x.id === Number(lien[1])); if (a) ouvrir(a); }

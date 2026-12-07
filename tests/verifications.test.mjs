@@ -260,3 +260,10 @@ test("boutique : pièces uniques par défaut pour la seconde main", async () => 
   const demo = JSON.parse(fs.readFileSync(path.resolve("clients/demo-friperie.site.json"), "utf8"));
   assert.equal(Site.parse(demo).formule, "boutique");
 });
+
+test("boutique : page de partage d'un article", async () => {
+  const { pagePartage } = await import("../workers/commandes/src/boutique.js");
+  const env = { DESTINATAIRES: JSON.stringify({ "ma-boutique": "a@b.fr" }) };
+  assert.equal((await pagePartage(env, new URL("https://x.dev/partage/inconnue/3"))).status, 404);
+  assert.equal((await pagePartage(env, new URL("https://x.dev/partage/ma-boutique/abc"))).status, 404);
+});

@@ -26,6 +26,8 @@ const TAILLES_COURANTES = ["XS", "S", "M", "L", "XL", "XXL"];
 /** Tailles proposées à la saisie d'une pièce unique (le commerçant peut écrire autre chose). */
 const TAILLES_PROPOSEES = [...TAILLES_COURANTES, "34", "36", "38", "40", "42", "44", "46", "48", "Taille unique", "3 ans", "6 ans", "8 ans", "10 ans", "12 ans", "37", "38", "39", "40", "41", "42"];
 export const ETATS = ["Neuf avec étiquette", "Neuf sans étiquette", "Très bon état", "Bon état", "Satisfaisant"];
+/** Adresse publique du site (projet Cloudflare Pages). */
+const adresseSite = (site) => `https://${fiches[site]?.projet || `site-${site}`.slice(0, 58)}.pages.dev`;
 const SECONDE_MAIN = /fripe|friperie|seconde main|occasion|depot|dépôt|vintage|revente|troc/i;
 
 export const STATUTS_VENTE = {
@@ -173,6 +175,7 @@ export async function apiBoutique(requete, env, url, marque) {
     const visibles = mode === "unique" ? articles.filter((a) => a.declinaisons.some((d) => d.stock > 0)) : articles;
     return json({
       mode,
+      partage: `${url.origin}/partage/${site}/`,
       articles: visibles.map(({ actif, ...a }) => a),
       livraison: { modes: modesLivraison(l, 0), gratuite_des: l.gratuite_des || null, pays: l.pays, retours_jours: l.retours_jours },
       paiement: !!compte && !!env.STRIPE_SECRET_KEY,
@@ -276,7 +279,7 @@ async function nouvelleVente(requete, env, site) {
   }
 
   // Paiement Stripe sur le compte du commerçant.
-  const origine = /^https:\/\/[a-z0-9.-]+$/i.test(requete.headers.get("Origin") || "") ? requete.headers.get("Origin") : `https://site-${site}.pages.dev`;
+  const origine = /^https:\/\/[a-z0-9.-]+$/i.test(requete.headers.get("Origin") || "") ? requete.headers.get("Origin") : adresseSite(site);
   const params = {
     mode: "payment",
     locale: "fr",
@@ -434,6 +437,54 @@ async function demandeRetour(requete, env, site, marque) {
   return json({ ok: true, message: "Votre demande de retour est enregistrée. La boutique vous recontacte avec l'adresse de renvoi." });
 }
 
+// ---------- Partage d'un article (Facebook, Instagram, WhatsApp…) ----------
+
+/**
+ * Page d'aperçu d'un article : titre, prix et photo lus par les réseaux sociaux (balises Open Graph),
+ * puis redirection immédiate vers la fiche de l'article sur le site.
+ */
+export async function pagePartage(env, url) {
+  const m = url.pathname.match(/^\/partage\/([a-z0-9-]+)\/(\d+)\/?$/);
+  if (!m || !(m[1] in sitesConnus(env))) return new Response("Article introuvable.", { status: 404 });
+  const [, site, id] = m;
+  const a = (await articlesDuSite(env, site)).find((x) => x.id === Number(id));
+  const cible = `${adresseSite(site)}/boutique/${a ? `#article-${a.id}` : ""}`;
+  if (!a) return Response.redirect(cible, 302);
+  const boutiqueNom = fiches[site]?.nom || "la boutique";
+  const vendu = !a.declinaisons.some((d) => d.stock > 0);
+  const taille = a.declinaisons.length === 1 ? a.declinaisons[0].taille : "";
+  const detail = [taille && (/^taille/i.test(taille) ? taille : `Taille ${taille}`), a.etat, a.marque, vendu && "Déjà vendu"].filter(Boolean).join(" · ");
+  const titre = `${a.nom} · ${euros(a.prix)}`;
+  const image = a.photos[0] ? `${url.origin}/api/sites/${site}/boutique/photo/${a.photos[0]}` : "";
+  return new Response(`<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<title>${echapper(titre)} | ${echapper(boutiqueNom)}</title>
+<meta name="robots" content="noindex">
+<meta property="og:type" content="product"><meta property="og:site_name" content="${echapper(boutiqueNom)}">
+<meta property="og:title" content="${echapper(titre)}">
+<meta property="og:description" content="${echapper(`${detail ? `${detail}. ` : ""}${(a.description || "").slice(0, 160)}`)}">
+${image ? `<meta property="og:image" content="${image}"><meta name="twitter:card" content="summary_large_image">` : ""}
+<meta property="og:url" content="${echapper(cible)}"><link rel="canonical" href="${echapper(cible)}">
+<meta http-equiv="refresh" content="0;url=${echapper(cible)}">
+</head><body style="font-family:system-ui,sans-serif;text-align:center;padding:40px">
+<p><a href="${echapper(cible)}">Voir « ${echapper(a.nom)} » sur ${echapper(boutiqueNom)}</a></p>
+<script>location.replace(${JSON.stringify(cible)})</script></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" } });
+}
+
+/** Bouton « Partager » : partage natif sur téléphone, sinon lien copié. */
+const SCRIPT_PARTAGE = `<script>
+document.addEventListener("click", async (ev) => {
+  const b = ev.target.closest("[data-partage]");
+  if (!b) return;
+  const url = b.dataset.partage, titre = b.dataset.titre || "";
+  try {
+    if (navigator.share) await navigator.share({ title: titre, url });
+    else { await navigator.clipboard.writeText(url); b.textContent = "Lien copié ✓"; }
+  } catch {}
+});
+</script>`;
+const boutonPartage = (url, site, a, classe = "petit secondaire") =>
+  `<button type="button" class="${classe}" data-partage="${url.origin}/partage/${site}/${a.id}" data-titre="${echapper(`${a.nom} · ${euros(a.prix)}`)}">Partager</button>`;
+
 // ---------- Webhook Stripe des comptes connectés ----------
 
 export async function webhookConnect(requete, env, signatureValide, marque) {
@@ -539,13 +590,14 @@ async function tableauBoutique(requete, env, site, marque, url) {
   const messages = {
     stripe: { retour: stripe.actif ? '<p class="badge ok">Votre compte Stripe est relié : la boutique accepte les paiements ✓</p>' : '<p class="badge att">Stripe vérifie encore vos informations. Revenez dans quelques minutes ; si un élément manque, cliquez sur « Terminer la configuration ».</p>' },
     article: { supprime: '<p class="badge ok">Article supprimé.</p>', invalide: '<p class="badge ko">Indiquez au moins un titre et un prix (ex. : 12,50).</p>' },
-    ajoute: { 1: '<p class="badge ok">Article en ligne ✓ Au suivant !</p>' },
     mode: { ok: '<p class="badge ok">Type de boutique enregistré ✓</p>' },
     promo: { existe: '<p class="badge ko">Ce code existe déjà.</p>', invalide: '<p class="badge ko">Code ou valeur invalide.</p>' },
     livraison: { ok: '<p class="badge ok">Livraison enregistrée ✓</p>', invalide: '<p class="badge ko">Prix invalide : écrivez par exemple 5,90.</p>' },
     remboursement: { ok: '<p class="badge ok">Remboursement envoyé ✓</p>', erreur: `<p class="badge ko">Remboursement refusé par Stripe${p.get("detail") ? ` : ${echapper(p.get("detail"))}` : ""}.</p>` },
   };
-  const bandeau = Object.entries(messages).map(([k, v]) => v[p.get(k)] || "").join("");
+  const ajoutee = p.get("ajoute") && articles.find((a) => a.id === Number(p.get("ajoute")));
+  const bandeau = Object.entries(messages).map(([k, v]) => v[p.get(k)] || "").join("")
+    + (ajoutee ? `<p class="badge ok" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">« ${echapper(ajoutee.nom)} » est en ligne ✓ ${boutonPartage(url, site, ajoutee)} <span>Au suivant !</span></p>` : "");
 
   const kpi = (valeur, libelle, ancre, alerte) => `<a class="kpi${alerte ? " alerte" : ""}" href="${ancre}"><b>${valeur}</b><span>${libelle}</span></a>`;
 
@@ -591,14 +643,14 @@ async function tableauBoutique(requete, env, site, marque, url) {
         <a href="${lien(site, `/article/${a.id}`)}" style="flex:none">${a.photos[0] ? `<img src="/api/sites/${site}/boutique/photo/${a.photos[0]}" alt="" style="width:60px;height:75px;object-fit:cover;border-radius:8px;display:block">` : '<span class="doux" style="display:grid;place-items:center;width:60px;height:75px;border-radius:8px;background:#f1f5f9;font-size:.75rem">Photo</span>'}</a>
         <div style="flex:1;min-width:0"><a href="${lien(site, `/article/${a.id}`)}"><strong>${echapper(a.nom)}</strong></a>
           <div class="doux" style="font-size:.9rem">${echapper([d?.taille && (/^taille/i.test(d.taille) ? d.taille : `Taille ${d.taille}`), a.etat, a.marque].filter(Boolean).join(" · "))}</div>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px"><strong>${euros(a.prix)}</strong> ${etatPiece(a)}</div></div></div>`;
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px"><strong>${euros(a.prix)}</strong> ${etatPiece(a)} ${a.actif && d && d.stock > 0 ? boutonPartage(url, site, a) : ""}</div></div></div>`;
     }
     return `<tr><td>${a.photos[0] ? `<img src="/api/sites/${site}/boutique/photo/${a.photos[0]}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px">` : '<span class="doux">Sans photo</span>'}</td>
       <td><a href="${lien(site, `/article/${a.id}`)}"><strong>${echapper(a.nom)}</strong></a><br><span class="doux">${echapper(a.categorie || "Sans catégorie")}</span></td>
       <td>${euros(a.prix)}${a.prix_barre ? ` <s class="doux">${euros(a.prix_barre)}</s>` : ""}</td>
       <td>${stock > 0 ? `${stock} en stock` : '<span class="badge ko">Épuisé</span>'}</td>
       <td>${a.actif ? '<span class="badge ok">En ligne</span>' : '<span class="badge">Masqué</span>'}</td>
-      <td><a class="bouton secondaire" href="${lien(site, `/article/${a.id}`)}">Modifier</a></td></tr>`;
+      <td><div class="actions"><a class="bouton secondaire" href="${lien(site, `/article/${a.id}`)}">Modifier</a>${a.actif && stock > 0 ? boutonPartage(url, site, a) : ""}</div></td></tr>`;
   }).join("");
   const categories = [...new Set(articles.map((a) => a.categorie).filter(Boolean))];
 
@@ -612,8 +664,18 @@ async function tableauBoutique(requete, env, site, marque, url) {
     <td><div class="actions"><form class="enligne" method="post" action="${lien(site, `/promo/${c.id}/basculer`)}"><button class="petit secondaire">${c.actif ? "Désactiver" : "Activer"}</button></form>
     <form class="enligne" method="post" action="${lien(site, `/promo/${c.id}/supprimer`)}" onsubmit="return confirm('Supprimer ce code ?')"><button class="petit danger">Supprimer</button></form></div></td></tr>`).join("");
 
+  // Premiers pas : affichés tant que la boutique n'est pas complètement lancée.
+  const google = await reglage(env, site, "avis_google");
+  const etapes = [
+    [stripe.actif, "Relier votre compte Stripe pour encaisser", "#paiement"],
+    [articles.length >= 3, unique ? "Mettre en vente vos 3 premières pièces" : "Ajouter vos 3 premiers articles", unique ? "#ajouter" : "#articles"],
+    [!!google, "Créer votre fiche Google (gratuit) et coller son lien dans votre espace", `/espace/${site}#avis`],
+    [ventes.results.length > 0, "Partager vos articles sur Facebook, Instagram ou WhatsApp avec le bouton « Partager »", "#articles"],
+  ];
+  const premiersPas = etapes.every(([fait]) => fait) ? "" : `<section class="carte" style="border-color:var(--p)"><h2>Premiers pas</h2>
+    <ol style="padding-left:20px;margin:0">${etapes.map(([fait, texte, ancre]) => `<li style="margin:8px 0">${fait ? `<s class="doux">${texte}</s> ✓` : `<a href="${ancre}">${texte}</a>`}</li>`).join("")}</ol></section>`;
   return html(pageGestion({ marque, sousTitre: "Espace client", titre: "Ma boutique", onglets: ongletsBoutique(site),
-    contenu: `${bandeau}
+    contenu: `${SCRIPT_PARTAGE}${bandeau}${premiersPas}
     <div class="kpis">
       ${kpi(aPreparer, "commandes à préparer", "#ventes", aPreparer > 0)}
       ${kpi(retoursOuverts, "retours en cours", "#retours", retoursOuverts > 0)}
@@ -733,7 +795,7 @@ function sectionPiecesUniques(site, lignesArticles, categories) {
             fd.append("photo", await c.convertToBlob({ type: "image/jpeg", quality: 0.84 }), "photo.jpg");
             await fetch(formAjout.action + "/" + m[1] + "/photo", { method: "POST", body: fd, credentials: "same-origin" });
           }
-          location.href = "${lien(site, "?ajoute=1#ajouter")}";
+          location.href = "${lien(site, "?ajoute=")}" + m[1] + "#ajouter";
         } catch (e) { etat.textContent = "Échec : " + (e.message || "réessayez"); bouton.disabled = false; }
       });
     </script></section>
@@ -754,7 +816,8 @@ async function pageArticle(env, site, id, marque, url) {
   const stocks = a.declinaisons.map((d) => `<tr><td>${echapper(d.taille || "Taille unique")}</td><td>${echapper(d.couleur || "—")}</td>
     <td><input name="stock_${d.id}" type="number" min="0" max="99999" value="${d.stock}" style="max-width:110px;margin:0"></td></tr>`).join("");
   return html(pageGestion({ marque, sousTitre: "Espace client", titre: a.nom, onglets: [{ href: lien(site, "#articles"), libelle: "← Ma boutique" }],
-    contenu: `${erreur ? `<p class="badge ko">${erreur}</p>` : ""}${url.searchParams.get("ok") ? '<p class="badge ok">Enregistré ✓</p>' : ""}
+    contenu: `${SCRIPT_PARTAGE}${erreur ? `<p class="badge ko">${erreur}</p>` : ""}${url.searchParams.get("ok") ? '<p class="badge ok">Enregistré ✓</p>' : ""}
+    ${a.actif && a.declinaisons.some((d) => d.stock > 0) ? `<p class="actions" style="align-items:center">${boutonPartage(url, site, a, "secondaire")} <span class="doux">Sur Facebook, Instagram ou WhatsApp, le lien affiche la photo et le prix.</span></p>` : ""}
     <section class="carte"><h2>Photos</h2>
       <p class="doux">La première photo est celle de la boutique. Photographiez l'article à la lumière du jour, sur fond uni.</p>
       <div class="vignettes">${a.photos.map((pid, i) => `<figure class="vignette"><img src="/api/sites/${site}/boutique/photo/${pid}" alt="Photo ${i + 1}">
