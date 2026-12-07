@@ -5,8 +5,9 @@ main = "src/index.js"
 compatibility_date = "2026-12-01"
 
 # Rapports mensuels : le 1er de chaque mois à 7 h UTC.
+# Chaque heure : nettoyage des réservations de boutique, et à 1 h UTC lancement de la sauvegarde.
 [triggers]
-crons = ["0 7 1 * *"]
+crons = ["0 7 1 * *", "11 * * * *"]
 
 [[d1_databases]]
 binding = "DB"

@@ -4,8 +4,12 @@
 name: Sauvegarde des données
 
 on:
+  # Lancée chaque nuit vers 2 h (heure de Paris) par le cron du service des commandes (fiable),
+  # et vers 4 h par le planning de GitHub en secours (il saute parfois des passages).
+  repository_dispatch:
+    types: [sauvegarde]
   schedule:
-    - cron: "17 2 * * *" # chaque nuit vers 3 h (heure de Paris)
+    - cron: "17 3 * * *"
   workflow_dispatch:
 
 concurrency:
