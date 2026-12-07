@@ -65,7 +65,7 @@ for (const f of fiches) {
   const accueil = await lire(`${adresse}/`);
   const texte = decoder(accueil.texte);
   // Un site mis hors ligne (abonnement résilié) montre une page « momentanément indisponible » : c'est attendu.
-  const horsLigne = /momentanément indisponible/i.test(texte);
+  const horsLigne = texte.includes("Ce site est momentanément indisponible."); // texte exact de deployer.mjs (pageIndisponible)
   noter(nom, `${adresse}/`, accueil.statut === 200 && (texte.includes(nom) || horsLigne), accueil.erreur || `HTTP ${accueil.statut}${horsLigne ? " (hors ligne)" : ""}`);
   if (accueil.statut !== 200 || horsLigne) continue;
 
