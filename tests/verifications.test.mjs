@@ -267,3 +267,13 @@ test("boutique : page de partage d'un article", async () => {
   assert.equal((await pagePartage(env, new URL("https://x.dev/partage/inconnue/3"))).status, 404);
   assert.equal((await pagePartage(env, new URL("https://x.dev/partage/ma-boutique/abc"))).status, 404);
 });
+
+test("boutique : demande de réservation tant que le paiement n'est pas ouvert", async () => {
+  const { apiBoutique, RESERVATION } = await import("../workers/commandes/src/boutique.js");
+  const env = { DESTINATAIRES: JSON.stringify({ "ma-boutique": "a@b.fr" }), DB: { prepare: () => ({ bind: () => ({ first: async () => ({ n: 1 }), run: async () => ({}) }) }) } };
+  const requete = (corps) => new Request("https://x.dev/api/sites/ma-boutique/boutique/reservation", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
+  const r = await apiBoutique(requete({ lignes: [{ declinaison: 1 }], client: { nom: "Julie" } }), env, new URL("https://x.dev/api/sites/ma-boutique/boutique/reservation"));
+  assert.equal(r.status, 400); // téléphone obligatoire pour être rappelé
+  // L'espace reconnaît ces demandes (réponse « Confirmer par e-mail » au lieu d'un devis).
+  assert.ok(fs.readFileSync(path.resolve("workers/commandes/src/dynamique.js"), "utf8").includes(`"${RESERVATION}"`));
+});

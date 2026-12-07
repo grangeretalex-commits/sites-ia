@@ -8,6 +8,7 @@
 //   GET  /api/sites/<site>/boutique/photo/<id>         photo d'un article
 //   POST /api/sites/<site>/boutique/promo              {code, sous_total} → remise
 //   POST /api/sites/<site>/boutique/commande           panier + client → lien de paiement Stripe
+//   POST /api/sites/<site>/boutique/reservation        panier + client → demande de réservation (tant que le paiement n'est pas ouvert)
 //   GET  /api/sites/<site>/boutique/vente/<id>?cle=…   suivi de la commande (vérifie le paiement au retour de Stripe)
 //   POST /api/sites/<site>/boutique/retour             demande de retour (n° de commande + e-mail)
 // Stripe (comptes connectés) :
@@ -195,6 +196,7 @@ export async function apiBoutique(requete, env, url, marque) {
     return json(r.erreur ? { erreur: r.erreur } : { code: ligne.code, ...r });
   }
   if (reste === "/commande" && requete.method === "POST") return nouvelleVente(requete, env, site);
+  if (reste === "/reservation" && requete.method === "POST") return demandeReservation(requete, env, site, marque);
   const abandon = reste.match(/^\/vente\/(\d+)\/abandon$/);
   if (abandon && requete.method === "POST") return abandonVente(requete, env, site, Number(abandon[1]));
   const vente = reste.match(/^\/vente\/(\d+)$/);
@@ -413,6 +415,72 @@ async function abandonVente(requete, env, site, id) {
     console.error(e);
     return json({ ok: false, statut: v.statut }, 502); // la réservation tombera à l'expiration (30 min)
   }
+}
+
+export const RESERVATION = "Réservation boutique";
+
+/**
+ * Tant que le commerçant n'a pas lié son compte Stripe, le panier envoie une demande de réservation :
+ * elle arrive dans « Demandes » de son espace (et par e-mail), il rappelle le client pour le paiement.
+ * Aucun stock n'est retenu : le commerçant confirme ou non.
+ */
+async function demandeReservation(requete, env, site, marque) {
+  if ((await compter(env, `reservation:${ipDe(requete)}`, 60)) > 5) return json({ erreur: "Trop de demandes en peu de temps, réessayez plus tard." }, 429);
+  const corps = await requete.json().catch(() => null);
+  if (!corps) return json({ erreur: "Demande illisible." }, 400);
+  const c = corps.client || {};
+  const texte = (v, max = 200) => String(v ?? "").trim().slice(0, max);
+  const client = { nom: texte(c.nom, 100), email: texte(c.email), telephone: texte(c.telephone, 30), adresse: texte(c.adresse), code_postal: texte(c.code_postal, 10), ville: texte(c.ville, 120), pays: texte(c.pays, 2) || "FR" };
+  if (!client.nom || !client.telephone) return json({ erreur: "Indiquez votre nom et votre téléphone pour que la boutique vous rappelle." }, 400);
+  if (client.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(client.email)) return json({ erreur: "Cette adresse e-mail ne semble pas valide." }, 400);
+
+  const { mode: modeVente } = await modeBoutique(env, site);
+  const lignes = (Array.isArray(corps.lignes) ? corps.lignes : []).slice(0, MAX_LIGNES_PANIER)
+    .map((l) => ({ declinaison: Number(l.declinaison), quantite: modeVente === "unique" ? 1 : Math.max(1, Math.min(20, Math.floor(Number(l.quantite) || 1))) }))
+    .filter((l) => l.declinaison > 0);
+  if (!lignes.length) return json({ erreur: "Votre panier est vide." }, 400);
+  const details = [];
+  for (const l of lignes) {
+    const d = await env.DB.prepare(
+      "SELECT d.id, d.taille, d.couleur, d.stock, a.nom, a.prix FROM declinaisons d JOIN articles a ON a.id = d.article WHERE d.id = ? AND d.site = ? AND a.actif = 1",
+    ).bind(l.declinaison, site).first();
+    if (!d) return json({ erreur: "Un article de votre panier n'est plus en vente. Retirez-le puis réessayez." }, 409);
+    if (d.stock < 1) return json({ erreur: `« ${d.nom} » vient d'être vendu. Retirez-le de votre panier.`, vendu: d.id }, 409);
+    details.push({ ...d, quantite: Math.min(l.quantite, d.stock) });
+  }
+  const sousTotal = details.reduce((s, d) => s + d.prix * d.quantite, 0);
+  const l = await livraisonDuSite(env, site);
+  const mode = modesLivraison(l, sousTotal).find((x) => x.id === corps.livraison) || modesLivraison(l, sousTotal)[0];
+  if (mode?.id === "domicile" && (!client.adresse || !client.code_postal || !client.ville)) return json({ erreur: "Indiquez votre adresse de livraison complète." }, 400);
+
+  const articles = details.map((d) => `• ${d.nom}${[d.taille, d.couleur].filter(Boolean).length ? ` (${[d.taille, d.couleur].filter(Boolean).join(", ")})` : ""}${d.quantite > 1 ? ` × ${d.quantite}` : ""} : ${euros(d.prix * d.quantite)}`);
+  const message = [
+    "Demande de réservation depuis la boutique :",
+    ...articles,
+    `Sous-total : ${euros(sousTotal)}`,
+    ...(mode ? [`${mode.libelle} : ${mode.prix ? euros(mode.prix) : "offert"}`] : []),
+    ...(mode?.id === "domicile" ? [`Adresse : ${client.adresse}, ${client.code_postal} ${client.ville} (${PAYS_LIVRAISON[client.pays] || client.pays})`] : []),
+    ...(corps.code ? [`Code promo indiqué : ${texte(corps.code, 30).toUpperCase()}`] : []),
+    `Total estimé : ${euros(sousTotal + (mode?.prix || 0))}`,
+    ...(texte(corps.message, 500) ? ["", `Message : ${texte(corps.message, 500)}`] : []),
+  ].join("\n");
+
+  await env.DB.prepare("INSERT INTO messages (site, nom, telephone, email, message, prestation) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(site, client.nom, client.telephone, client.email || null, message, RESERVATION).run();
+  await envoyerEmail(env, {
+    a: env.ALERTE_EMAIL || sitesConnus(env)[site],
+    repondreA: client.email || undefined,
+    ...courriel({
+      marque: marque || env.MARQUE || "Votre site pro",
+      sujet: `${env.ALERTE_EMAIL ? `[${site}] ` : ""}Demande de réservation de ${client.nom} : ${euros(sousTotal)}`,
+      etiquette: "Réservation", ton: "info",
+      titre: `${client.nom} souhaite réserver ${details.length > 1 ? `${details.length} articles` : "un article"}`,
+      intro: "Le paiement en ligne n'est pas encore ouvert : rappelez votre client pour confirmer la réservation et convenir du paiement. Pensez à marquer les pièces vendues dans votre espace.",
+      details: [["Articles", articles.join("\n")], ["Livraison", mode?.libelle || ""], ["Téléphone", client.telephone], ["E-mail", client.email || "non renseigné"]],
+      boutons: [{ texte: `Appeler ${client.nom}`, url: `tel:${client.telephone.replace(/[^\d+]/g, "")}` }, ...(client.email ? [{ texte: "Répondre par e-mail", url: `mailto:${client.email}` }] : [])],
+    }),
+  }).catch(() => {});
+  return json({ ok: true, message: "Votre demande de réservation est envoyée. La boutique vous rappelle rapidement pour la confirmer et convenir du paiement." });
 }
 
 async function demandeRetour(requete, env, site, marque) {

@@ -559,15 +559,20 @@ async function espaceArtisan(requete, env, site, reste, marque) {
   const lignesMessages = messages.results
     .map((m) => {
       const photosM = pieces.filter((p) => p.message_id === m.id);
-      const corps = `Bonjour ${m.nom},\n\nSuite à votre demande${m.prestation ? ` (${m.prestation})` : ""}, voici ma proposition :\n\nTravaux : \nMontant : € TTC\nDélai : \n\nJe reste à votre disposition.\nCordialement`;
-      const mailto = m.email ? `mailto:${m.email}?subject=${encodeURIComponent(m.prestation ? `Votre devis : ${m.prestation}` : "Votre demande")}&body=${encodeURIComponent(corps)}` : "";
+      // Demande de réservation venue de la boutique : réponse de confirmation, pas de devis.
+      const reservation = m.prestation === "Réservation boutique";
+      const corps = reservation
+        ? `Bonjour ${m.nom},\n\nMerci pour votre demande de réservation. Vos articles vous sont réservés.\n\nPour le paiement : \n\nÀ très vite,\nCordialement`
+        : `Bonjour ${m.nom},\n\nSuite à votre demande${m.prestation ? ` (${m.prestation})` : ""}, voici ma proposition :\n\nTravaux : \nMontant : € TTC\nDélai : \n\nJe reste à votre disposition.\nCordialement`;
+      const sujet = reservation ? "Votre réservation" : m.prestation ? `Votre devis : ${m.prestation}` : "Votre demande";
+      const mailto = m.email ? `mailto:${m.email}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps)}` : "";
       return `<tr${m.statut === "nouveau" ? ' class="neuf"' : ""}><td>${echapper(m.recu_le.slice(0, 16))}</td>
         <td><strong>${echapper(m.nom)}</strong><br><a href="tel:${echapper(m.telephone)}">${echapper(m.telephone)}</a>${m.email ? `<br><a href="mailto:${echapper(m.email)}">${echapper(m.email)}</a>` : ""}</td>
         <td>${m.prestation ? `<span class="badge info">${echapper(m.prestation)}</span><br>` : ""}<span style="white-space:pre-wrap">${echapper(m.message)}</span>
           ${photosM.length ? `<div class="vignettes" style="grid-template-columns:repeat(auto-fill,minmax(90px,1fr));margin-top:10px">${photosM.map((p) => `<a href="/espace/${site}/pieces/${p.id}" target="_blank"><img src="/espace/${site}/pieces/${p.id}" alt="Photo jointe" loading="lazy" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px"></a>`).join("")}</div>` : ""}</td>
         <td><span class="badge ${TONS_DEMANDE[m.statut] || ""}">${STATUTS_DEMANDE[m.statut] || echapper(m.statut)}</span>
           <form method="post" action="/espace/${site}/messages/${m.id}/statut" style="margin-top:6px"><select name="statut" onchange="this.form.submit()" aria-label="Suivi">${Object.entries(STATUTS_DEMANDE).map(([v, l]) => `<option value="${v}" ${v === m.statut ? "selected" : ""}>${l}</option>`).join("")}</select></form>
-          <div class="actions" style="margin-top:6px"><a class="bouton-lien" href="tel:${echapper(m.telephone.replace(/[^\d+]/g, ""))}">Appeler</a>${mailto ? `<a class="bouton-lien" href="${echapper(mailto)}">Répondre avec un devis</a>` : ""}</div></td></tr>`;
+          <div class="actions" style="margin-top:6px"><a class="bouton-lien" href="tel:${echapper(m.telephone.replace(/[^\d+]/g, ""))}">Appeler</a>${mailto ? `<a class="bouton-lien" href="${echapper(mailto)}">${reservation ? "Confirmer par e-mail" : "Répondre avec un devis"}</a>` : ""}</div></td></tr>`;
     })
     .join("");
   const demandesNouvelles = messages.results.filter((m) => m.statut === "nouveau").length;

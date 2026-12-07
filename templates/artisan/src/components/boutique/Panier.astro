@@ -15,8 +15,8 @@ import { apiSite } from "../../site";
     <fieldset>
       <legend>Vos coordonnées</legend>
       <label>Nom et prénom *<input name="nom" required maxlength="120" autocomplete="name" /></label>
-      <label>E-mail *<input name="email" type="email" required maxlength="200" autocomplete="email" /></label>
-      <label>Téléphone<input name="telephone" type="tel" maxlength="30" autocomplete="tel" /></label>
+      <label><span id="libelle-email">E-mail *</span><input name="email" type="email" required maxlength="200" autocomplete="email" /></label>
+      <label><span id="libelle-tel">Téléphone</span><input name="telephone" type="tel" maxlength="30" autocomplete="tel" /></label>
       <div id="adresse-livraison" hidden>
         <label>Adresse *<input name="adresse" maxlength="200" autocomplete="street-address" /></label>
         <div class="duo"><label>Code postal *<input name="code_postal" maxlength="10" autocomplete="postal-code" inputmode="numeric" /></label><label>Ville *<input name="ville" maxlength="120" autocomplete="address-level2" /></label></div>
@@ -29,10 +29,11 @@ import { apiSite } from "../../site";
       <p id="etat-code" class="message-ok" aria-live="polite" style="margin:6px 0 0;font-size:.9rem"></p>
     </fieldset>
     <ul class="totaux" id="totaux"></ul>
-    <label class="accepte"><input type="checkbox" name="cgv" required /> <span>J'ai lu et j'accepte les <a href="/conditions-generales-de-vente/" target="_blank">conditions générales de vente</a>.</span></label>
+    <label id="message-reservation" hidden>Un message pour la boutique (facultatif)<textarea name="message" maxlength="500" rows="3"></textarea></label>
+    <label class="accepte" id="accepte-cgv"><input type="checkbox" name="cgv" required /> <span>J'ai lu et j'accepte les <a href="/conditions-generales-de-vente/" target="_blank">conditions générales de vente</a>.</span></label>
     <p class="message-erreur" id="erreur-commande" role="alert"></p>
     <button class="bouton" id="payer">Payer</button>
-    <p class="paiement-surete">🔒 Paiement sécurisé par Stripe. Vos coordonnées bancaires ne nous sont jamais transmises.</p>
+    <p class="paiement-surete" id="paiement-surete">🔒 Paiement sécurisé par Stripe. Vos coordonnées bancaires ne nous sont jamais transmises.</p>
   </form>
 </div>
 <script is:inline define:vars={{ apiSite }}>
@@ -128,7 +129,7 @@ import { apiSite } from "../../site";
         ...(r ? [el("li", {}, el("span", {}, `Code ${remise.code}`), el("span", {}, "-" + euros(r)))] : []),
         el("li", {}, el("span", {}, mode?.libelle || "Livraison"), el("span", {}, frais ? euros(frais) : "Offerte")),
         el("li", { class: "total" }, el("span", {}, "Total TTC"), el("span", {}, euros(st - r + frais))));
-      $("payer").textContent = `Payer ${euros(st - r + frais)}`;
+      $("payer").textContent = reservation ? "Envoyer ma demande de réservation" : `Payer ${euros(st - r + frais)}`;
     }
     $("pays").append(...(donnees.livraison.pays || ["FR"]).map((p) => el("option", { value: p }, PAYS[p] || p)));
     $("appliquer-code").addEventListener("click", async () => {
@@ -145,29 +146,36 @@ import { apiSite } from "../../site";
       }
       totaux();
     });
-    if (!donnees.paiement) {
-      $("payer").disabled = true;
-      $("erreur-commande").textContent = "Le paiement en ligne ouvre très bientôt. En attendant, appelez-nous pour réserver vos articles.";
+    // Paiement en ligne pas encore ouvert (compte Stripe non lié) : le panier devient une demande de réservation.
+    const reservation = !donnees.paiement;
+    if (reservation) {
+      $("libelle-tel").textContent = "Téléphone *";
+      $("libelle-email").textContent = "E-mail";
+      form.telephone.required = true; form.email.required = false;
+      $("message-reservation").hidden = false;
+      $("accepte-cgv").hidden = true;
+      $("paiement-surete").textContent = "Le paiement en ligne ouvre bientôt : la boutique vous rappelle pour confirmer votre réservation et convenir du paiement. Rien n'est payé maintenant.";
     }
     form.addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const erreur = $("erreur-commande");
       erreur.textContent = "";
       const domicile = modeChoisi() === "domicile";
-      const requis = ["nom", "email", ...(domicile ? ["adresse", "code_postal", "ville"] : [])];
+      const requis = ["nom", reservation ? "telephone" : "email", ...(domicile ? ["adresse", "code_postal", "ville"] : [])];
       const manquant = requis.find((n) => !form[n].value.trim() || !form[n].checkValidity());
       if (manquant) { form[manquant].focus(); erreur.textContent = "Complétez vos coordonnées" + (domicile ? " et votre adresse de livraison." : "."); return; }
-      if (!form.cgv.checked) { erreur.textContent = "Merci d'accepter les conditions générales de vente."; return; }
+      if (reservation && form.email.value.trim() && !form.email.checkValidity()) { form.email.focus(); erreur.textContent = "Cette adresse e-mail ne semble pas valide."; return; }
+      if (!reservation && !form.cgv.checked) { erreur.textContent = "Merci d'accepter les conditions générales de vente."; return; }
       const l = lignes();
       if (l.some((x) => x.retire || x.stock <= 0 || x.quantite > x.stock)) { erreur.textContent = "Un article de votre panier n'est plus disponible dans cette quantité."; return; }
       const bouton = $("payer");
-      bouton.disabled = true; bouton.textContent = "Redirection vers le paiement…";
+      bouton.disabled = true; bouton.textContent = reservation ? "Envoi en cours…" : "Redirection vers le paiement…";
       try {
-        const r = await fetch(`${apiSite}/boutique/commande`, {
+        const r = await fetch(`${apiSite}/boutique/${reservation ? "reservation" : "commande"}`, {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             lignes: l.map((x) => ({ declinaison: x.declinaison, quantite: x.quantite })),
-            livraison: modeChoisi(), code: remise?.code || "",
+            livraison: modeChoisi(), code: remise?.code || "", message: reservation ? form.message.value.trim() : undefined,
             client: Object.fromEntries(["nom", "email", "telephone", "adresse", "code_postal", "ville", "pays"].map((n) => [n, form[n].value.trim()])),
           }),
         });
@@ -178,9 +186,16 @@ import { apiSite } from "../../site";
           if (unique) window.Panier.ecrire(window.Panier.lire().filter((z) => z.declinaison !== d.vendu));
           parDeclinaison.delete(d.vendu);
           afficher();
-          throw new Error(unique && ligne ? `« ${ligne.nom} » vient d'être vendu : nous l'avons retiré de votre panier. Vous pouvez payer le reste.` : d.erreur);
+          throw new Error(unique && ligne ? `« ${ligne.nom} » vient d'être vendu : nous l'avons retiré de votre panier.${reservation ? "" : " Vous pouvez payer le reste."}` : d.erreur);
         }
-        if (!r.ok || !d.url) throw new Error(d.erreur || "Le paiement n'a pas pu démarrer.");
+        if (reservation && r.ok && d.ok) {
+          window.Panier.ecrire([]);
+          form.hidden = true; $("panier-info").hidden = true;
+          zone.replaceChildren(el("div", { class: "boutique-vide" }, el("p", {}, el("strong", {}, "Merci, votre demande est envoyée ✓")), el("p", {}, d.message), el("a", { class: "bouton", href: "/boutique/" }, "Retour à la boutique")));
+          zone.scrollIntoView({ behavior: "smooth", block: "start" });
+          return;
+        }
+        if (!r.ok || !d.url) throw new Error(d.erreur || (reservation ? "La demande n'a pas pu être envoyée. Réessayez ou appelez-nous." : "Le paiement n'a pas pu démarrer."));
         location.href = d.url;
       } catch (e) {
         erreur.textContent = e.message;
