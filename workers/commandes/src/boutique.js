@@ -16,6 +16,7 @@
 // Espace du commerçant : /espace/<site>/boutique…     (accès vérifié par dynamique.js)
 import { champ, echapper, html, redirection, envoyerEmail, ipDe, compter, pageGestion, egaliteConstante } from "./outils.js";
 import { courriel } from "./email.js";
+import { declencher } from "./modifications.js";
 import fiches from "./fiches.json" with { type: "json" };
 
 const TYPES_PHOTO = ["image/jpeg", "image/png", "image/webp"];
@@ -393,6 +394,40 @@ async function suiviVente(env, site, id, cle) {
     numero: v.id, statut: v.statut, libelle: STATUTS_VENTE[v.statut], lignes,
     sous_total: v.sous_total, remise: v.remise, code_promo: v.code_promo, livraison: v.livraison_libelle, frais_livraison: v.frais_livraison, total: v.total, suivi: v.suivi,
   });
+}
+
+/** Empreinte de ce que montrent les pages articles du site (nom, prix, photos, disponibilité…). */
+export async function empreinteCatalogue(env, site) {
+  const [articles, { mode }] = await Promise.all([articlesDuSite(env, site), modeBoutique(env, site)]);
+  const visibles = mode === "unique" ? articles.filter((a) => a.declinaisons.some((d) => d.stock > 0)) : articles;
+  const texte = JSON.stringify([mode, visibles.map((a) => [a.id, a.nom, a.description, a.categorie, a.prix, a.prix_barre, a.etat, a.marque, a.photos, a.declinaisons.map((d) => [d.taille, d.couleur, d.stock > 0])])]);
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texte));
+  return [...new Uint8Array(h)].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Cron horaire : chaque site dont les articles ont changé depuis la dernière construction est reconstruit
+ * (une page par article pour Google, plan du site à jour). Au premier passage on note seulement l'empreinte :
+ * le déploiement qui vient d'avoir lieu contient déjà les articles.
+ */
+export async function publierArticlesModifies(env) {
+  const { results } = await env.DB.prepare("SELECT DISTINCT site FROM articles").all();
+  const connus = sitesConnus(env);
+  const relances = [];
+  for (const { site } of results) {
+    if (!(site in connus)) continue;
+    const empreinte = await empreinteCatalogue(env, site);
+    const avant = await reglage(env, site, "articles_publies");
+    if (avant === empreinte) continue;
+    await ecrire(env, site, "articles_publies", empreinte);
+    if (avant) {
+      await declencher(env, "publier-articles", { site });
+      relances.push(site);
+      // Un seul site par passage : GitHub ne garde qu'une mise en ligne en attente, les autres passeront l'heure suivante.
+      break;
+    }
+  }
+  return relances;
 }
 
 /**

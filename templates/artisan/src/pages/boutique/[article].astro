@@ -1,0 +1,108 @@
+---
+// Une page par article de la boutique : lisible par Google (fiche produit), partageable, et reliée au panier.
+// La disponibilité est revérifiée dans le navigateur : une pièce vendue depuis la construction l'indique.
+import Base from "../../layouts/Base.astro";
+import { site, apiSite, boutique } from "../../site";
+import { articlesPublies, modeUnique, cheminArticle, photoArticle, prixTexte, type Article } from "../../catalogue";
+
+export function getStaticPaths() {
+  return boutique ? articlesPublies.map((a) => ({ params: { article: cheminArticle(a).split("/")[2] }, props: { a: a } })) : [];
+}
+const { a } = Astro.props as { a: Article };
+const e = site.entreprise;
+const libelleTaille = (t?: string) => (t ? (/^taille/i.test(t) ? t : `Taille ${t}`) : "");
+const enStock = a.declinaisons.some((d) => d.stock > 0);
+const tailles = [...new Set(a.declinaisons.map((d) => d.taille).filter(Boolean))];
+const couleurs = [...new Set(a.declinaisons.map((d) => d.couleur).filter(Boolean))];
+const neuf = /^neuf/i.test(a.etat || "") || (!modeUnique && !a.etat);
+const details = modeUnique
+  ? [["Taille", a.declinaisons[0]?.taille || ""], ["État", a.etat || ""], ["Marque", a.marque || ""]]
+  : [["Tailles", tailles.join(", ")], ["Couleurs", couleurs.join(", ")], ["Marque", a.marque || ""]];
+const resume = (a.description || "").replace(/\s+/g, " ").trim();
+const description = `${a.nom}${modeUnique && a.declinaisons[0]?.taille ? `, ${libelleTaille(a.declinaisons[0].taille).toLowerCase()}` : ""} à ${prixTexte(a.prix)}. ${resume ? resume.slice(0, 120) + (resume.length > 120 ? "…" : "") + " " : ""}${e.nom}, ${e.metier.toLowerCase()} à ${e.ville}.`;
+const url = Astro.site ? new URL(cheminArticle(a), Astro.site).toString() : cheminArticle(a);
+const produit = {
+  "@context": "https://schema.org",
+  "@type": "Product",
+  name: a.nom,
+  ...(a.description && { description: a.description }),
+  ...(a.photos.length && { image: a.photos.map(photoArticle) }),
+  ...(a.categorie && { category: a.categorie }),
+  ...(a.marque && { brand: { "@type": "Brand", name: a.marque } }),
+  ...(modeUnique && a.declinaisons[0]?.taille && { size: a.declinaisons[0].taille }),
+  sku: String(a.id),
+  offers: {
+    "@type": "Offer",
+    url,
+    price: (a.prix / 100).toFixed(2),
+    priceCurrency: "EUR",
+    availability: enStock ? "https://schema.org/InStock" : "https://schema.org/SoldOut",
+    itemCondition: neuf ? "https://schema.org/NewCondition" : "https://schema.org/UsedCondition",
+    seller: { "@type": "Organization", name: e.nom },
+  },
+};
+---
+<Base titre={`${a.nom} · ${prixTexte(a.prix)} | ${e.nom}`} description={description} image={a.photos[0] ? photoArticle(a.photos[0]) : undefined} donnees={produit}>
+  <section class="page-boutique page-article">
+    <div class="conteneur">
+      <nav class="fil-ariane" aria-label="Fil d'Ariane"><a href="/boutique/">La boutique</a>{a.categorie && <> › <a href={`/boutique/?rayon=${encodeURIComponent(a.categorie)}`}>{a.categorie}</a></>} › <span>{a.nom}</span></nav>
+      <article class="fiche-grille fiche-page">
+        <div class="fiche-photos">
+          {a.photos.length ? <img class="principale" id="page-photo" src={photoArticle(a.photos[0])} alt={a.nom} width="800" height="1000" /> : <div class="principale sans-photo">Photo à venir</div>}
+          {a.photos.length > 1 && (
+            <div class="miniatures">
+              {a.photos.map((p, i) => <button type="button" data-photo={photoArticle(p)} aria-current={i === 0 ? "true" : "false"} aria-label={`Photo ${i + 1}`}><img src={photoArticle(p)} alt="" loading="lazy" /></button>)}
+            </div>
+          )}
+        </div>
+        <div class="fiche-texte">
+          <h1>{a.nom}</h1>
+          <div class="prix-article">{a.prix_barre && <s>{prixTexte(a.prix_barre)}</s>} <strong>{prixTexte(a.prix)}</strong></div>
+          {details.some(([, v]) => v) && <ul class="fiche-piece">{details.filter(([, v]) => v).map(([l, v]) => <li><span>{l}</span><strong>{v}</strong></li>)}</ul>}
+          <p class="fiche-stock" id="page-stock">{enStock ? (modeUnique ? "Pièce unique" : "En stock") : modeUnique ? "Cette pièce a été vendue." : "Épuisé pour le moment."}</p>
+          <div class="fiche-actions">
+            {modeUnique
+              ? <button class="bouton" type="button" id="page-ajouter" disabled={!enStock}>Ajouter au panier</button>
+              : <a class="bouton" id="page-choisir" href={`/boutique/#article-${a.id}`}>{tailles.length > 1 || couleurs.length > 1 ? "Choisir ma taille" : "Commander"}</a>}
+            <a class="bouton secondaire" href="/boutique/">Voir toute la boutique</a>
+          </div>
+          <p id="page-retour" class="message-ok" aria-live="polite"></p>
+          {a.description && <p class="description">{a.description}</p>}
+        </div>
+      </article>
+    </div>
+  </section>
+  <script is:inline define:vars={{ apiSite, id: a.id, unique: modeUnique, nom: a.nom, prix: a.prix, photo: a.photos[0] || null }}>
+    (async () => {
+      const $ = (x) => document.getElementById(x);
+      document.querySelectorAll(".miniatures button").forEach((b) => b.addEventListener("click", () => {
+        $("page-photo").src = b.dataset.photo;
+        document.querySelectorAll(".miniatures button").forEach((x) => x.setAttribute("aria-current", String(x === b)));
+      }));
+      // Disponibilité du moment (la page a pu être construite avant une vente).
+      let a;
+      try { a = (await (await fetch(`${apiSite}/boutique`)).json()).articles.find((x) => x.id === id); } catch { return; }
+      const d = a?.declinaisons.find((x) => x.stock > 0);
+      if (!d) {
+        $("page-stock").textContent = unique ? "Cette pièce a été vendue." : "Épuisé pour le moment.";
+        if ($("page-ajouter")) $("page-ajouter").disabled = true;
+        if ($("page-choisir")) $("page-choisir").hidden = true;
+        return;
+      }
+      const bouton = $("page-ajouter");
+      if (!bouton) return;
+      const majBouton = () => {
+        const dedans = window.Panier.lire().some((x) => x.declinaison === d.id);
+        bouton.disabled = dedans;
+        bouton.textContent = dedans ? "Déjà dans votre panier" : "Ajouter au panier";
+        if (dedans) { const l = document.createElement("a"); l.href = "/panier/"; l.textContent = "Voir le panier et commander →"; $("page-retour").replaceChildren(l); }
+      };
+      bouton.disabled = false;
+      bouton.addEventListener("click", () => {
+        window.Panier.ajouter({ declinaison: d.id, quantite: 1, unique: true, article: id, nom, taille: d.taille, couleur: d.couleur, prix: a.prix ?? prix, photo });
+        majBouton();
+      });
+      majBouton();
+    })();
+  </script>
+</Base>
