@@ -91,6 +91,16 @@ for (const f of fiches) {
   }
 }
 
+// ---------- Sauvegarde de nuit ----------
+// Lancée chaque nuit par le cron du service des commandes : une sauvegarde réussie doit dater de moins de 48 h.
+if (process.env.GITHUB_TOKEN && process.env.GITHUB_REPOSITORY) {
+  const url = `https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/actions/workflows/sauvegarde.yml/runs?status=success&per_page=1`;
+  const r = await fetch(url, { headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json" } }).then((x) => x.json()).catch(() => null);
+  const derniere = r?.workflow_runs?.[0]?.created_at;
+  const heures = derniere ? (Date.now() - Date.parse(derniere)) / 3600000 : Infinity;
+  noter("Sauvegarde de la base", "workflow « Sauvegarde des données »", heures < 48, derniere ? `dernière réussie il y a ${Math.round(heures)} h` : "aucune sauvegarde réussie trouvée");
+}
+
 const resume = [
   `## Surveillance en ligne : ${problemes ? `${problemes} problème(s)` : "tout répond"}`,
   "",

@@ -73,7 +73,10 @@ export default {
     // Le planning de GitHub saute parfois des passages : le cron de Cloudflare, lui, est fiable.
     // Puis les boutiques dont les articles ont changé sont reconstruites (pages articles pour Google).
     ctx.waitUntil(nettoyerReservations(env).then(() => publierArticlesModifies(env)).catch((e) => console.error(e)));
-    if (new Date(evenement.scheduledTime).getUTCHours() === 1) ctx.waitUntil(declencher(env, "sauvegarde"));
+    const heure = new Date(evenement.scheduledTime).getUTCHours();
+    if (heure === 1) ctx.waitUntil(declencher(env, "sauvegarde"));
+    // Toutes les 6 h : surveillance en ligne des sites (workflow GitHub, lecture seule).
+    if (heure % 6 === 3) ctx.waitUntil(declencher(env, "surveillance"));
   },
   async fetch(requete, env) {
     const url = new URL(requete.url);
