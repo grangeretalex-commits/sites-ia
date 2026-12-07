@@ -59,7 +59,9 @@ dialog.fiche-article::backdrop { background: rgba(10, 14, 20, .55); }
 .panier-resume fieldset { border: 0; padding: 0; margin: 0 0 18px; }
 .panier-resume legend { font-weight: 700; margin-bottom: 8px; }
 .panier-resume label { display: block; font-weight: 600; font-size: .92rem; margin-bottom: 10px; }
-.panier-resume input, .panier-resume select { display: block; width: 100%; margin-top: 4px; padding: 11px 12px; border: 1.5px solid var(--trait); border-radius: 10px; font: inherit; background: #fff; color: #16202b; }
+.panier-resume input, .panier-resume select, .panier-resume textarea { display: block; width: 100%; margin-top: 4px; padding: 11px 12px; border: 1.5px solid var(--trait); border-radius: 10px; font: inherit; background: #fff; color: #16202b; }
+.panier-resume textarea { resize: vertical; min-height: 70px; }
+.panier-resume label[hidden], .panier-resume [hidden] { display: none; }
 .panier-resume .mode { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1.5px solid var(--trait); border-radius: 10px; margin-bottom: 8px; cursor: pointer; font-weight: 500; }
 .panier-resume .mode input { width: auto; margin: 4px 0 0; }
 .panier-resume .mode small { display: block; color: var(--doux); }
