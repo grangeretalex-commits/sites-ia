@@ -101,3 +101,14 @@ dialog.fiche-article::backdrop { background: rgba(10, 14, 20, .55); }
 .panier-info { background: #fff6e5; border: 1px solid #f0d49b; color: #6b4a00; border-radius: 10px; padding: 12px 14px; margin: 0 0 16px; }
 .panier-info[hidden] { display: none; }
 .quantite[hidden], .fiche-piece[hidden] { display: none; }
+
+/* ---------- Page d'un article (/boutique/<id>-<nom>/) ---------- */
+.fil-ariane { font-size: .9rem; color: var(--doux); margin-bottom: 18px; }
+.fil-ariane a { color: inherit; }
+.fiche-page { background: var(--carte); border: 1px solid var(--trait); border-radius: var(--rayon); overflow: hidden; box-shadow: var(--ombre); }
+.fiche-page h1 { font-size: clamp(1.6rem, 3vw, 2.3rem); }
+.fiche-page .principale.sans-photo { display: grid; place-items: center; color: var(--doux); }
+.fiche-page .prix-article s { color: var(--doux); font-size: 1rem; margin-right: 6px; }
+.fiche-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.fiche-actions [hidden] { display: none; }
+@media (max-width: 760px) { .fiche-page.fiche-grille { grid-template-columns: 1fr; } }

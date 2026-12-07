@@ -12,7 +12,7 @@ import { formuleDuSite, permis } from "./formules.js";
 import { adminDepenses } from "./depenses.js";
 import { adminSuppression } from "./suppression.js";
 import { adminSuspension, suspendre, siteDeCommande } from "./suspension.js";
-import { pagePartage, apiBoutique, webhookConnect, nettoyerReservations } from "./boutique.js";
+import { pagePartage, apiBoutique, webhookConnect, nettoyerReservations, publierArticlesModifies } from "./boutique.js";
 
 // Worker « commandes » : questionnaire de commande public + espace d'administration.
 //
@@ -71,7 +71,8 @@ export default {
     if (evenement.cron === "0 7 1 * *") return ctx.waitUntil(envoyerRapports(env, env.ORIGINE || "https://commandes.pingouin2311.workers.dev"));
     // Chaque heure : réservations de boutique restées bloquées ; vers 3 h (Paris), sauvegarde de la base.
     // Le planning de GitHub saute parfois des passages : le cron de Cloudflare, lui, est fiable.
-    ctx.waitUntil(nettoyerReservations(env).catch((e) => console.error(e)));
+    // Puis les boutiques dont les articles ont changé sont reconstruites (pages articles pour Google).
+    ctx.waitUntil(nettoyerReservations(env).then(() => publierArticlesModifies(env)).catch((e) => console.error(e)));
     if (new Date(evenement.scheduledTime).getUTCHours() === 1) ctx.waitUntil(declencher(env, "sauvegarde"));
   },
   async fetch(requete, env) {

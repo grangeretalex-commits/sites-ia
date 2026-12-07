@@ -70,7 +70,7 @@ const { limite = 0 } = Astro.props;
     $("fiche-retours").textContent = `✓ Retours acceptés sous ${l.retours_jours || 14} jours`;
     $("fiche-livraison").textContent = "✓ " + (l.modes || []).map((m) => m.libelle + (m.prix ? ` (${euros(m.prix)})` : " (offert)")).join(" ou ") + (l.gratuite_des ? ` · livraison offerte dès ${euros(l.gratuite_des)}` : "");
 
-    let rayon = "";
+    let rayon = limite ? "" : new URLSearchParams(location.search).get("rayon") || "";
     function afficher() {
       const liste = articles.filter((a) => !rayon || a.categorie === rayon).slice(0, limite || undefined);
       grille.replaceChildren(...liste.map((a) => {

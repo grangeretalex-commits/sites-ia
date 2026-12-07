@@ -8,7 +8,8 @@ import "../styles/boutique.css";
 import { mp } from "../mise-en-page";
 import { site, telLien, initiales, apiSite, formEndpoint, boutique, enLigneSeulement } from "../site";
 import { voc } from "../vocabulaire";
-const { titre, description } = Astro.props;
+// image : photo de partage propre à la page ; donnees : données structurées en plus (ex. fiche produit).
+const { titre, description, image, donnees } = Astro.props;
 const e = site.entreprise;
 // Démo de prospection : bandeau « aperçu » et lien vers le questionnaire déjà rempli.
 const commander = site.demo && formEndpoint
@@ -60,14 +61,16 @@ const faqLd = {
     <meta name="theme-color" content={site.couleurs.principale} />
     <meta property="og:title" content={titre} />
     <meta property="og:description" content={description} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={donnees ? "product" : "website"} />
     <meta property="og:locale" content="fr_FR" />
     {Astro.site && <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site).toString()} />}
     {Astro.site && <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site).toString()} />}
-    {site.photos.accueil && <meta property="og:image" content={Astro.site ? new URL(`/photos/${site.photos.accueil}`, Astro.site).toString() : `/photos/${site.photos.accueil}`} />}
+    {image && <meta property="og:image" content={image} />}
+    {!image && site.photos.accueil && <meta property="og:image" content={Astro.site ? new URL(`/photos/${site.photos.accueil}`, Astro.site).toString() : `/photos/${site.photos.accueil}`} />}
     <link rel="icon" href={`data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${site.couleurs.principale}"/><text x="50%" y="54%" text-anchor="middle" dominant-baseline="middle" font-family="Arial" font-weight="700" font-size="28" fill="#fff">${initiales}</text></svg>`)}`} />
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+    {donnees && <script type="application/ld+json" set:html={JSON.stringify(donnees)} />}
     <style is:global define:vars={{ principale: site.couleurs.principale, accent: site.couleurs.accent }}>
       /* ---------- Réglages par style ---------- */
       :root {
