@@ -69,7 +69,8 @@ const faqLd = {
     {!image && site.photos.accueil && <meta property="og:image" content={Astro.site ? new URL(`/photos/${site.photos.accueil}`, Astro.site).toString() : `/photos/${site.photos.accueil}`} />}
     <link rel="icon" href={`data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${site.couleurs.principale}"/><text x="50%" y="54%" text-anchor="middle" dominant-baseline="middle" font-family="Arial" font-weight="700" font-size="28" fill="#fff">${initiales}</text></svg>`)}`} />
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
-    <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+    {/* FAQ de l'accueil : seulement sur la page qui l'affiche (règle Google sur les données structurées). */}
+    {Astro.url.pathname === "/" && site.textes.faq.length > 0 && <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />}
     {donnees && <script type="application/ld+json" set:html={JSON.stringify(donnees)} />}
     <style is:global define:vars={{ principale: site.couleurs.principale, accent: site.couleurs.accent }}>
       /* ---------- Réglages par style ---------- */
