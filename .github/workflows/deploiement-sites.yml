@@ -15,6 +15,7 @@ on:
       - "templates/**"
       - "scripts/**"
       - "!scripts/deployer-commandes.mjs"
+      - "!scripts/surveiller.mjs"
       - "package-lock.json"
       - ".github/workflows/deploiement-sites.yml"
   repository_dispatch:

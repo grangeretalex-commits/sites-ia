@@ -3,8 +3,11 @@
 // fiche article (photos, tailles, couleurs, stock) et ajout au panier.
 // limite > 0 : aperçu (accueil) ; sinon catalogue complet avec filtres par rayon.
 import { apiSite } from "../../site";
+import { articlesPublies, cheminArticle } from "../../catalogue";
 interface Props { limite?: number }
 const { limite = 0 } = Astro.props;
+// Pages articles créées à la construction : les cartes y pointent (liens lisibles par Google, ouverture dans un onglet).
+const pages = Object.fromEntries(articlesPublies.map((a) => [a.id, cheminArticle(a)]));
 ---
 <div class="catalogue" data-limite={limite}>
   {!limite && <div class="rayons" id="rayons" role="toolbar" aria-label="Rayons" hidden></div>}
@@ -36,7 +39,7 @@ const { limite = 0 } = Astro.props;
     </div>
   </div>
 </dialog>
-<script is:inline define:vars={{ apiSite, limite }}>
+<script is:inline define:vars={{ apiSite, limite, pages }}>
   (async () => {
     const $ = (id) => document.getElementById(id);
     const grille = $("grille-articles"), fiche = $("fiche-article");
@@ -78,9 +81,14 @@ const { limite = 0 } = Astro.props;
           a.photos[0] ? el("img", { src: photo(a.photos[0]), alt: a.nom, loading: "lazy", width: "400", height: "500" }) : el("span", { class: "sans-photo" }, "Photo à venir"));
         if (!enStock(a)) visuel.append(el("span", { class: "pastille" }, "Épuisé"));
         else if (a.prix_barre) visuel.append(el("span", { class: "pastille solde" }, `-${Math.round(100 - (a.prix / a.prix_barre) * 100)} %`));
-        const carte = el("button", { type: "button", class: "article-carte", "aria-label": `${a.nom}, ${euros(a.prix)}` }, visuel, el("span", { class: "nom" }, a.nom),
+        // Lien vers la page de l'article quand elle existe ; un clic simple ouvre la fiche rapide.
+        const carte = el(pages[a.id] ? "a" : "button", { ...(pages[a.id] ? { href: pages[a.id] } : { type: "button" }), class: "article-carte", "aria-label": `${a.nom}, ${euros(a.prix)}` }, visuel, el("span", { class: "nom" }, a.nom),
           unique && detailPiece(a).length ? el("span", { class: "detail-piece" }, detailPiece(a).join(" · ")) : null, prix(a));
-        carte.addEventListener("click", () => ouvrir(a));
+        carte.addEventListener("click", (ev) => {
+          if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button === 1) return; // nouvel onglet : page de l'article
+          ev.preventDefault();
+          ouvrir(a);
+        });
         return carte;
       }));
     }
