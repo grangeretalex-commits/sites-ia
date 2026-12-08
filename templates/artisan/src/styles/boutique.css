@@ -9,7 +9,7 @@
 .rayons button { border: 1.5px solid var(--trait); background: var(--carte); color: var(--texte); border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 600; font-size: .92rem; cursor: pointer; }
 .rayons button[aria-pressed="true"] { background: var(--principale); border-color: var(--principale); color: #fff; }
 .grille-articles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: clamp(16px, 2.4vw, 28px); }
-.article-carte { display: flex; flex-direction: column; gap: 10px; text-align: left; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.article-carte { text-decoration: none; display: flex; flex-direction: column; gap: 10px; text-align: left; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
 .article-carte .visuel { position: relative; aspect-ratio: 4 / 5; border-radius: var(--rayon); overflow: hidden; background: var(--fond-2); border: 1px solid var(--trait); }
 .article-carte img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s ease; }
 .article-carte:hover img { transform: scale(1.04); }
