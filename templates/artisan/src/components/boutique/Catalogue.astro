@@ -2,7 +2,7 @@
 // Catalogue de la boutique : articles servis par le Worker (gérés par le commerçant dans son espace),
 // fiche article (photos, tailles, couleurs, stock) et ajout au panier.
 // limite > 0 : aperçu (accueil) ; sinon catalogue complet avec filtres par rayon.
-import { apiSite } from "../../site";
+import { apiSite, enLigneSeulement } from "../../site";
 import { articlesPublies, cheminArticle } from "../../catalogue";
 interface Props { limite?: number }
 const { limite = 0 } = Astro.props;
@@ -39,7 +39,7 @@ const pages = Object.fromEntries(articlesPublies.map((a) => [a.id, cheminArticle
     </div>
   </div>
 </dialog>
-<script is:inline define:vars={{ apiSite, limite, pages }}>
+<script is:inline define:vars={{ apiSite, limite, pages, enLigneSeulement }}>
   (async () => {
     const $ = (id) => document.getElementById(id);
     const grille = $("grille-articles"), fiche = $("fiche-article");
@@ -65,7 +65,7 @@ const pages = Object.fromEntries(articlesPublies.map((a) => [a.id, cheminArticle
     if (!articles.length) {
       if (limite && section) section.hidden = true;
       document.querySelectorAll('a[href="#nouveautes"]').forEach((a) => (a.style.display = "none"));
-      grille.replaceChildren(el("p", { class: "boutique-vide" }, "Nos articles arrivent très bientôt. Passez nous voir en boutique !"));
+      grille.replaceChildren(el("p", { class: "boutique-vide" }, enLigneSeulement ? "Nos premières pièces arrivent très bientôt. Revenez vite !" : "Nos articles arrivent très bientôt. Passez nous voir en boutique !"));
       return;
     }
     if (section) section.hidden = false;
