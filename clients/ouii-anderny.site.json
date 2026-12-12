@@ -1,0 +1,76 @@
+{
+  "slug": "ouii-anderny",
+  "formule": "essentiel",
+  "entreprise": {
+    "nom": "Ouii",
+    "metier": "Plaquiste",
+    "ville": "Anderny",
+    "code_postal": "54560",
+    "pays": "FR",
+    "adresse": "Anderny",
+    "telephone": "06 01 75 48 96",
+    "email": "alexgrangeret@gmail.com",
+    "horaires": [],
+    "zone_intervention": [
+      "Anderny",
+      "Tucquegnieux",
+      "Malavillers",
+      "Audun-le-Roman",
+      "Mont-Bonvillers",
+      "Mairy-Mainville",
+      "Sancy",
+      "Murville"
+    ]
+  },
+  "couleurs": {
+    "principale": "#1f4e79",
+    "accent": "#f2a900"
+  },
+  "style": "energique",
+  "animation": "3d",
+  "photos": {
+    "realisations": []
+  },
+  "avis": [],
+  "textes": {
+    "seo": {
+      "titre": "Ouii – Plaquiste à Anderny (54560)",
+      "description": "Ouii, plaquiste à Anderny (54) : cloisons, doublages et plafonds. Intervention à Tucquegnieux, Audun-le-Roman, Sancy et alentours. Appelez le 06 01 75 48 96."
+    },
+    "accueil": {
+      "titre": "Votre plaquiste à Anderny",
+      "sous_titre": "Travaux de plaquiste à Anderny et dans les communes voisines, d'Audun-le-Roman à Tucquegnieux, en Meurthe-et-Moselle.",
+      "appel_action": "Demander un devis"
+    },
+    "services": [
+      {
+        "titre": "Travaux de plaquiste",
+        "description": "Pose de plaques de plâtre pour vos cloisons, doublages de murs et plafonds. Contactez-nous pour présenter votre projet et obtenir un devis."
+      }
+    ],
+    "a_propos": "Ouii est une entreprise de plaquiste installée à Anderny, en Meurthe-et-Moselle. Nous intervenons à Anderny et dans les communes voisines : Tucquegnieux, Malavillers, Audun-le-Roman, Mont-Bonvillers, Mairy-Mainville, Sancy et Murville. Chaque chantier commence par un échange pour bien comprendre votre besoin, puis par un devis clair avant le début des travaux. Vous avez un seul interlocuteur, joignable directement par téléphone, du premier contact jusqu'à la fin du chantier. Pour parler de votre projet, appelez-nous au 06 01 75 48 96 ou écrivez-nous par email : nous vous répondrons pour convenir de la suite.",
+    "points_forts": [
+      "Entreprise locale basée à Anderny",
+      "Intervention dans huit communes du secteur, dont Audun-le-Roman, Tucquegnieux et Sancy",
+      "Un interlocuteur unique, joignable directement au 06 01 75 48 96"
+    ],
+    "faq": [
+      {
+        "question": "Dans quelles communes intervenez-vous ?",
+        "reponse": "Nous intervenons à Anderny, Tucquegnieux, Malavillers, Audun-le-Roman, Mont-Bonvillers, Mairy-Mainville, Sancy et Murville. Si votre commune n'est pas dans la liste, appelez-nous pour vérifier."
+      },
+      {
+        "question": "Comment obtenir un devis ?",
+        "reponse": "Appelez-nous au 06 01 75 48 96 ou écrivez à alexgrangeret@gmail.com en décrivant votre projet. Nous reviendrons vers vous pour en discuter et établir un devis."
+      },
+      {
+        "question": "Quels sont vos délais d'intervention ?",
+        "reponse": "Les délais dépendent du chantier et de notre planning. Le plus simple est de nous appeler au 06 01 75 48 96 pour en parler."
+      },
+      {
+        "question": "Quand peut-on vous joindre ?",
+        "reponse": "Vous pouvez nous appeler au 06 01 75 48 96 ou nous écrire par email ; si nous ne pouvons pas répondre tout de suite, nous vous recontacterons."
+      }
+    ]
+  }
+}
