@@ -1,0 +1,101 @@
+{
+  "slug": "razmoket-corp-strassen",
+  "formule": "essentiel",
+  "entreprise": {
+    "nom": "Razmoket corp",
+    "metier": "Électriciens",
+    "ville": "Strassen",
+    "code_postal": "1009",
+    "pays": "LU",
+    "adresse": "Rue des raz",
+    "telephone": "0620856974",
+    "email": "arshakyan268@gmail.com",
+    "horaires": [
+      {
+        "jours": "Lundi au vendredi",
+        "heures": "8h - 18h"
+      }
+    ],
+    "zone_intervention": [
+      "Capellen",
+      "Luxembourg-ville",
+      "Strassen"
+    ]
+  },
+  "couleurs": {
+    "principale": "#1d3fd6",
+    "accent": "#ffcf24"
+  },
+  "style": "energique",
+  "animation": "aucune",
+  "photos": {
+    "realisations": []
+  },
+  "avis": [],
+  "textes": {
+    "seo": {
+      "titre": "Électricien à Strassen – Razmoket Corp",
+      "description": "Électricien à Strassen : dépannage, mise aux normes du tableau, rénovation, bornes de recharge et éclairage. Intervention à Capellen et Luxembourg-ville."
+    },
+    "accueil": {
+      "titre": "Vos électriciens à Strassen",
+      "sous_titre": "Dépannage, rénovation et installations électriques pour les particuliers de Strassen, Capellen et Luxembourg-ville.",
+      "appel_action": "Demander un devis"
+    },
+    "services": [
+      {
+        "titre": "Dépannage électrique",
+        "description": "Panne de courant, disjoncteur qui saute, prise ou interrupteur hors service : nous recherchons l'origine du problème et le réparons. Nous vous expliquons simplement ce qui s'est passé."
+      },
+      {
+        "titre": "Mise aux normes du tableau électrique",
+        "description": "Nous contrôlons votre tableau électrique et remplaçons ce qui doit l'être pour sécuriser votre installation. Le tableau est remis en ordre, avec des circuits clairement repérés."
+      },
+      {
+        "titre": "Rénovation électrique complète",
+        "description": "Nous reprenons l'installation électrique d'un logement de A à Z : câblage, tableau, prises, interrupteurs et points lumineux. Les travaux sont planifiés avec vous selon l'avancement de votre chantier."
+      },
+      {
+        "titre": "Installation de borne de recharge",
+        "description": "Nous installons une borne de recharge pour véhicule électrique à votre domicile. Nous vérifions au préalable que votre installation peut l'accueillir."
+      },
+      {
+        "titre": "Éclairage intérieur et extérieur",
+        "description": "Pose de luminaires, spots, éclairage de façade, de jardin ou d'allée. Nous vous aidons à placer la lumière là où elle est utile."
+      }
+    ],
+    "a_propos": "Razmoket Corp est une entreprise d'électriciens installée rue des Raz, à Strassen. Nous intervenons à Strassen, Capellen et Luxembourg-ville pour les dépannages, les mises aux normes de tableau, les rénovations électriques complètes, l'installation de bornes de recharge et l'éclairage. Beaucoup de nos clients ne sont pas du métier : nous prenons le temps d'expliquer clairement l'origine d'une panne et les travaux à prévoir, sans jargon. Nous travaillons notamment avec du matériel Siemens et des modules Shelly, qui permettent aussi d'ajouter des fonctions de domotique à votre installation. Nous sommes joignables du lundi au vendredi, de 8h à 18h.",
+    "points_forts": [
+      "Des explications claires, pensées pour ceux qui ne s'y connaissent pas en électricité",
+      "Une équipe basée à Strassen, qui intervient aussi à Capellen et Luxembourg-ville",
+      "Du matériel Siemens et des modules Shelly pour la domotique",
+      "Joignables du lundi au vendredi, de 8h à 18h"
+    ],
+    "faq": [
+      {
+        "question": "Ma panne électrique est-elle grave ?",
+        "reponse": "Il est difficile de le dire sans voir l'installation. En cas d'odeur de brûlé, d'étincelles ou de disjoncteur qui saute sans arrêt, coupez le courant au tableau et appelez-nous au 0620856974 : nous vous dirons quoi faire et viendrons constater le problème."
+      },
+      {
+        "question": "Dans quelles communes intervenez-vous ?",
+        "reponse": "Nous intervenons à Strassen, Capellen et Luxembourg-ville. Si vous habitez une autre commune, appelez-nous pour savoir si nous pouvons nous déplacer."
+      },
+      {
+        "question": "Quels sont vos horaires ?",
+        "reponse": "Nous sommes joignables du lundi au vendredi, de 8h à 18h, par téléphone au 0620856974 ou par e-mail à arshakyan268@gmail.com."
+      },
+      {
+        "question": "Combien coûte une intervention ?",
+        "reponse": "Le prix dépend de la nature des travaux. Contactez-nous en décrivant votre besoin : nous vous établirons un devis avant toute intervention."
+      },
+      {
+        "question": "Pouvez-vous installer une borne de recharge chez moi ?",
+        "reponse": "Oui, nous installons des bornes de recharge pour véhicules électriques. Appelez-nous pour que nous vérifiions ensemble ce que permet votre installation actuelle."
+      },
+      {
+        "question": "Pouvez-vous rendre mon installation connectée ?",
+        "reponse": "Nous travaillons avec des modules Shelly et du matériel Siemens, qui permettent d'ajouter des fonctions de domotique. Appelez-nous pour en parler selon votre logement et vos besoins."
+      }
+    ]
+  }
+}
